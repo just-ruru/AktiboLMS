@@ -27,13 +27,10 @@ export function PrototypeEnrollmentConfirmed() {
           <p className="font-display text-[10px] font-bold text-aktif-gold">
             STUDENT WORKSPACE / ENROLLMENT
           </p>
-          <div className="flex flex-col lg:flex-row lg:items-end lg:gap-4 w-full gap-4">
+          <div className="flex w-full">
             <h1 className="font-['Castoro_Titling'] text-[36px] leading-[1.2] text-text-inverse">
               You are enrolled
             </h1>
-            <Link role="button" to="/courses" className={`${GOLD_BUTTON} w-full shrink-0 lg:w-[264px]`}>
-              BACK TO COURSES
-            </Link>
           </div>
           <p className="font-display text-[13px] text-[#d1d8ee]">
             Data Fundamentals · Enrollment confirmed
