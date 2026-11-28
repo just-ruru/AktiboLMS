@@ -192,17 +192,19 @@ export function EditProfile() {
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar accountName="MY PROFILE" activePath="/account-profile" />
 
-      <section className="flex min-h-[176px] flex-col gap-2 bg-aktif-navy px-6 pb-5 pt-[22px] lg:px-[72px]">
-        <p className="font-display text-[10px] font-bold text-aktif-gold">MY ACCOUNT / EDIT PROFILE</p>
-        <h1 className="font-['Castoro_Titling'] text-[36px] leading-[1.2] text-text-inverse">
-          Edit your profile
-        </h1>
-        <p className="font-display text-[13px] text-[#d1d8ee]">
-          Keep your personal and contact information up to date.
-        </p>
-        <p role="note" className="font-display text-[11px] leading-[1.5] text-[#d1d8ee]">
-          {USE_MOCK_DATA ? MOCK_NOTICE : DISCONNECTED_NOTICE}
-        </p>
+      <section className="bg-aktif-navy">
+        <div className="mx-auto flex min-h-[176px] w-full max-w-page flex-col gap-2 px-6 pb-5 pt-[22px]">
+          <p className="font-display text-[10px] font-bold text-aktif-gold">MY ACCOUNT / EDIT PROFILE</p>
+          <h1 className="font-['Castoro_Titling'] text-[36px] leading-[1.2] text-text-inverse">
+            Edit your profile
+          </h1>
+          <p className="font-display text-[13px] text-[#d1d8ee]">
+            Keep your personal and contact information up to date.
+          </p>
+          <p role="note" className="font-display text-[11px] leading-[1.5] text-[#d1d8ee]">
+            {USE_MOCK_DATA ? MOCK_NOTICE : DISCONNECTED_NOTICE}
+          </p>
+        </div>
       </section>
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-6 px-6 pt-8 lg:flex-row lg:items-stretch lg:px-[72px]">

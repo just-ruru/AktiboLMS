@@ -89,14 +89,16 @@ export function Pricing() {
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/pricing" navIndicator="full" />
 
-      <section className="flex min-h-[176px] flex-col gap-2 bg-aktif-navy px-6 pb-5 pt-[22px] lg:px-[72px]">
-        <p className="font-display text-[10px] font-bold text-aktif-gold">PRICING & ACCESS</p>
-        <h1 className="font-['Castoro_Titling'] text-[36px] leading-[1.2] text-text-inverse">
-          Plans for active learning
-        </h1>
-        <p className="font-display text-[13px] text-[#d1d8ee]">
-          Explore the workspace that fits your learning or teaching needs.
-        </p>
+      <section className="min-h-[176px] bg-aktif-navy pb-5 pt-[22px]">
+        <div className="mx-auto flex min-h-[129px] w-full max-w-page flex-col gap-2 px-6">
+          <p className="font-display text-[10px] font-bold text-aktif-gold">PRICING & ACCESS</p>
+          <h1 className="font-['Castoro_Titling'] text-[36px] leading-[1.2] text-text-inverse">
+            Plans for active learning
+          </h1>
+          <p className="font-display text-[13px] text-[#d1d8ee]">
+            Explore the workspace that fits your learning or teaching needs.
+          </p>
+        </div>
       </section>
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-6 px-6 pt-8 lg:px-[72px]">

@@ -89,17 +89,19 @@ export function HelpSupport() {
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar />
 
-      <section className="flex flex-col gap-2 bg-aktif-navy px-6 pb-5 pt-[22px] lg:h-[176px] lg:px-[72px]">
-        <p className="font-display text-[10px] font-bold text-aktif-gold">HELP & SUPPORT</p>
-        <h1 className="font-['Castoro_Titling'] text-[36px] leading-[1.2] text-text-inverse">
-          A little help, right here
-        </h1>
-        <p className="font-display text-[13px] text-[#d1d8ee]">
-          Find an answer or prepare a support request without leaving your workspace.
-        </p>
+      <section className="bg-aktif-navy lg:h-[176px]">
+        <div className="mx-auto flex w-full max-w-page flex-col gap-2 px-6 pb-5 pt-[22px] lg:h-full">
+          <p className="font-display text-[10px] font-bold text-aktif-gold">HELP & SUPPORT</p>
+          <h1 className="font-['Castoro_Titling'] text-[36px] leading-[1.2] text-text-inverse">
+            A little help, right here
+          </h1>
+          <p className="font-display text-[13px] text-[#d1d8ee]">
+            Find an answer or prepare a support request without leaving your workspace.
+          </p>
+        </div>
       </section>
 
-      <main className="flex w-full max-w-[1368px] flex-1 flex-col px-6 pt-8 lg:pl-[72px] lg:pr-0">
+      <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-6 pt-8">
         <div className="grid w-full grid-cols-1 gap-6 lg:h-[748px] lg:grid-cols-2">
           <section
             aria-labelledby="quick-answer-title"

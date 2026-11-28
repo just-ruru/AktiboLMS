@@ -52,30 +52,32 @@ export function StudentEnrollCourse() {
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/courses/enroll" />
 
-      <section className="bg-aktif-navy px-6 pb-[36px] pt-[22px] lg:px-[72px]">
-        <div className="flex flex-col gap-[9px]">
-          <p className="font-display text-[10px] font-bold text-aktif-gold">STUDENT WORKSPACE</p>
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-[12px] lg:gap-0 w-full">
-            <h1 className="font-['Castoro_Titling'] text-[32px] leading-[1.5] text-text-inverse sm:text-[36px] whitespace-normal">
-              Courses
-            </h1>
-            <div className="self-start lg:self-auto">
-              <button
-                type="button"
-                onClick={() => setPickerOpen(true)}
-                className="bg-aktif-gold border border-black border-solid flex h-[48px] items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[264px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-              >
-                ENROLL COURSE
-              </button>
+      <section className="bg-aktif-navy">
+        <div className="mx-auto max-w-page px-6 pb-[36px] pt-[22px]">
+          <div className="flex flex-col gap-[9px]">
+            <p className="font-display text-[11px] font-bold text-aktif-gold">STUDENT WORKSPACE</p>
+            <div className="flex w-full flex-col gap-[12px] lg:flex-row lg:items-end lg:justify-between lg:gap-0">
+              <h1 className="font-['Castoro_Titling'] whitespace-normal text-[32px] leading-[1.5] text-text-inverse sm:text-[36px]">
+                Courses
+              </h1>
+              <div className="self-start lg:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="flex h-[48px] w-[264px] shrink-0 items-center justify-center whitespace-nowrap rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                >
+                  ENROLL COURSE
+                </button>
+              </div>
             </div>
+            <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee]">
+              Discover a course, explore its subjects, and keep learning actively.
+            </p>
           </div>
-          <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee]">
-            Discover a course, explore its subjects, and keep learning actively.
-          </p>
         </div>
       </section>
 
-      <main className="pl-6 pt-[32px] lg:pl-[72px]">
+      <main className="mx-auto flex-1 w-full max-w-page px-6 pt-[32px]">
         <div className="flex w-full max-w-[1296px] flex-col gap-[20px] pb-[40px]">
           {selectedCourse && (
             <p
@@ -87,16 +89,16 @@ export function StudentEnrollCourse() {
           )}
 
           {/* Actions row */}
-          <div className="flex flex-col lg:flex-row gap-[16px] lg:gap-[16px] h-[44px] items-start w-full">
+          <div className="flex min-h-[44px] w-full flex-col items-start gap-[12px] lg:flex-row lg:gap-[16px]">
             <Link
               to="/courses"
-              className="bg-aktif-gold border border-black border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[224px] lg:w-auto font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="flex h-[44px] w-[224px] shrink-0 items-center justify-center whitespace-nowrap rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               ALL COURSES {courses.length}
             </Link>
             <Link
               to="/courses"
-              className="bg-surface-white border border-border-light border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[224px] lg:w-auto font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="flex h-[44px] w-[224px] shrink-0 items-center justify-center whitespace-nowrap rounded-[9px] border border-border-light bg-surface-white font-display text-[12px] font-bold leading-[1.5] text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               MY LEARNING
             </Link>
@@ -110,18 +112,18 @@ export function StudentEnrollCourse() {
           </div>
 
           {/* Search / filter row */}
-          <div className="flex flex-col lg:flex-row lg:flex-wrap gap-[24px] lg:gap-[24px] h-[52px] items-start w-full">
-            <div className="bg-surface-white border border-border-light border-solid flex flex-col items-start overflow-clip rounded-[9px] shrink-0 w-full lg:w-[640px] pb-[17px] px-[20px] pt-[15px]">
+          <div className="flex min-h-[52px] w-full flex-col items-start gap-[24px] lg:flex-row lg:flex-wrap">
+            <div className="flex min-h-[100px] w-full shrink-0 flex-col items-start rounded-[9px] border border-border-light bg-surface-white px-[20px] py-[12px] lg:w-[640px]">
               <Label htmlFor="enroll-course-search">Search course title, code, or instructor</Label>
               <Input id="enroll-course-search" placeholder="Search course title, code, or instructor" className="w-full" />
             </div>
-            <div className="bg-surface-white border border-border-light border-solid flex gap-[122px] h-full items-start overflow-clip rounded-[9px] shrink-0 w-full lg:w-[280px] pb-[15px] pl-[16px] pr-[26px] pt-[13px]">
+            <div className="flex h-[52px] w-full shrink-0 items-start gap-[122px] rounded-[9px] border border-border-light bg-surface-white pb-[15px] pl-[16px] pr-[26px] pt-[13px] lg:w-[280px]">
               <div className="flex h-[22px] items-start pt-[2px] w-[110px]">
                 <p className="font-display text-[13px] leading-[1.5] text-text-primary whitespace-nowrap">All categories</p>
               </div>
               <p className="font-display text-[16px] leading-[1.5] text-text-secondary w-[6px]">▾</p>
             </div>
-            <div className="bg-surface-white border border-border-light border-solid flex gap-[97px] h-full items-start overflow-clip rounded-[9px] shrink-0 w-full lg:w-[328px] pb-[15px] pl-[16px] pr-[26px] pt-[13px]">
+            <div className="flex h-[52px] w-full shrink-0 items-start gap-[97px] rounded-[9px] border border-border-light bg-surface-white pb-[15px] pl-[16px] pr-[26px] pt-[13px] lg:w-[328px]">
               <div className="flex h-[22px] items-start pt-[2px] w-[183px]">
                 <p className="font-display text-[13px] leading-[1.5] text-text-primary whitespace-nowrap">Sort: Recently updated</p>
               </div>
@@ -228,7 +230,7 @@ export function StudentEnrollCourse() {
           setPickerOpen(false)
         }}
         title="Choose a course"
-        description="Pick a course from the catalogue to enrol in."
+        description="Pick a course from the catalogue to enroll in."
         options={courses.map((course) => course.courseTitle)}
       />
 

@@ -26,7 +26,7 @@ export function Navbar({ className = "", accountName, activePath, accountPath = 
 
   return (
     <header {...props} className={`relative z-10 w-full bg-aktif-navy ${className}`}>
-      <nav aria-label="Main navigation" className="mx-auto flex h-[104px] w-full max-w-page items-center justify-between gap-4 px-6 md:px-[72px]">
+      <nav aria-label="Main navigation" className="mx-auto flex h-[104px] w-full max-w-page items-center justify-between gap-4 px-6">
         <Link to="/" className="flex h-14 w-[224px] shrink-0 items-center gap-3 sm:w-[256px]">
           <img src="/assets/aktibo-symbol.png" alt="" className="size-[52px] object-contain" />
           <span className="whitespace-nowrap font-display text-[20px] text-text-inverse">AKTIBO LMS</span>
@@ -35,8 +35,8 @@ export function Navbar({ className = "", accountName, activePath, accountPath = 
           {NAV_LINKS.map(({ to, label, width }) => (
             <NavLink key={to} to={to} end={to === "/"} className={`${width} relative flex h-12 items-center justify-center rounded-[9px] font-display text-[16px] ${active(to) ? "text-aktif-gold" : "text-text-inverse"}`}>
               {label}{active(to) && (navIndicator === "full"
-                ? <span className="absolute bottom-0 left-0 h-[2px] w-full bg-aktif-gold" />
-                : <span className="absolute bottom-[3px] left-4 h-[3px] w-16 bg-aktif-gold" />)}
+                ? <span className="absolute bottom-[3px] left-0 h-[2px] w-full bg-aktif-gold" />
+                : <span className="absolute bottom-[3px] left-1/2 h-[3px] w-24 -translate-x-1/2 bg-aktif-gold" />)}
             </NavLink>
           ))}
         </div>
@@ -57,7 +57,7 @@ export function Navbar({ className = "", accountName, activePath, accountPath = 
         </div>
         <button type="button" aria-expanded={menuOpen} aria-label={menuOpen ? "Close menu" : "Open menu"} onClick={() => setMenuOpen((open) => !open)} className="rounded p-2 text-text-inverse focus-visible:ring-2 focus-visible:ring-border-focus xl:hidden">{menuOpen ? "×" : "☰"}</button>
       </nav>
-      <div className="absolute bottom-0 left-1/2 hidden h-px w-[calc(100%-48px)] max-w-[1296px] -translate-x-1/2 bg-border-divider xl:block" />
+      <div className="absolute bottom-0 left-1/2 hidden h-px w-[calc(100%-48px)] max-w-[1440px] -translate-x-1/2 bg-border-divider xl:block" />
       {menuOpen && <nav aria-label="Mobile navigation" className="absolute inset-x-0 top-full flex flex-col gap-2 bg-aktif-navy p-4 shadow-lg xl:hidden">
         {[...NAV_LINKS, { to: "/login", label: "LOG IN", width: "" }, { to: "/register", label: "REGISTER", width: "" }].map(({ to, label }) => <Link key={to} onClick={() => setMenuOpen(false)} to={to} className="rounded px-4 py-3 font-display text-text-inverse hover:bg-white/10">{label}</Link>)}
       </nav>}

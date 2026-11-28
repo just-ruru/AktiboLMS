@@ -29,11 +29,13 @@ export function InstructorAccountProfile() {
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar accountName="Instructor account" accountPath="/account/instructor-profile" />
 
-      <section className="flex flex-col items-start gap-[10px] bg-aktif-navy px-6 pb-[33px] pt-[27px] lg:h-[208px] lg:overflow-hidden lg:px-[72px]">
-        <p className="font-['Inter'] text-[12px] font-bold text-aktif-gold">YOUR ACCOUNT</p>
-        <h1 className="font-['Inter'] text-[40px] font-semibold leading-[1.4] text-text-inverse">Account profile</h1>
-        <p className="font-['Inter'] text-[18px] text-[#cdd5f0]">Manage your personal information and account details.</p>
-        <p role="status" className="font-['Inter'] text-[14px] leading-[1.4] text-[#cdd5f0]">{status}</p>
+      <section className="bg-aktif-navy lg:h-[208px] lg:overflow-hidden">
+        <div className="mx-auto flex min-h-[176px] w-full max-w-page flex-col items-start gap-[10px] px-6 pb-[33px] pt-[27px]">
+          <p className="font-['Inter'] text-[12px] font-bold text-aktif-gold">YOUR ACCOUNT</p>
+          <h1 className="font-['Inter'] text-[40px] font-semibold leading-[1.4] text-text-inverse">Account profile</h1>
+          <p className="font-['Inter'] text-[18px] text-[#cdd5f0]">Manage your personal information and account details.</p>
+          <p role="status" className="font-['Inter'] text-[14px] leading-[1.4] text-[#cdd5f0]">{status}</p>
+        </div>
       </section>
 
       <main className="mx-auto flex w-full max-w-[1296px] flex-1 flex-col items-start gap-8 px-6 py-10 lg:flex-row lg:px-0">

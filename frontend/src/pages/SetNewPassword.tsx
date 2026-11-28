@@ -100,9 +100,9 @@ export function SetNewPassword() {
             </p>
           </header>
 
-          <div className="flex h-[160px] flex-col gap-3">
+          <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-2 font-display text-[12px] font-bold leading-[1.5] text-[#15203a]" htmlFor="new-password">
-              New password <span aria-hidden="true">*</span>
+              <span>New password <span aria-hidden="true">*</span></span>
               <input
                 id="new-password"
                 name="password"
@@ -119,7 +119,7 @@ export function SetNewPassword() {
             </label>
 
             <label className="flex flex-col gap-2 font-display text-[12px] font-bold leading-[1.5] text-[#15203a]" htmlFor="confirm-password">
-              Confirm new password <span aria-hidden="true">*</span>
+              <span>Confirm new password <span aria-hidden="true">*</span></span>
               <input
                 id="confirm-password"
                 name="confirmation"
@@ -136,7 +136,7 @@ export function SetNewPassword() {
             </label>
           </div>
 
-          <div className="flex h-11 gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               onClick={fillSampleDetails}

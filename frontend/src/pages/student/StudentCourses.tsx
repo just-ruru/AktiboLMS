@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SelectOptionOverlay } from '../../components/overlays/SelectOptionOverlay'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { backend, type Course } from '../../lib/backendAdapter'
@@ -35,6 +36,8 @@ export function StudentCourses() {
   const [sort, setSort] = useState<SortMode>('updated')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [selectedCourse, setSelectedCourse] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -100,28 +103,36 @@ export function StudentCourses() {
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/courses" accountName="STUDENT" />
 
-      <section className="flex min-h-[176px] shrink-0 flex-col gap-[8px] bg-aktif-navy px-6 pb-[36px] pt-[22px] lg:px-[72px]">
-        <p className="font-display text-[11px] font-bold leading-[1.5] text-aktif-gold">
-          STUDENT WORKSPACE
-        </p>
-        <div className="flex min-h-[64px] flex-col items-start gap-4 pt-[4px] sm:flex-row">
-          <h1 className="font-['Castoro_Titling'] text-[34px] leading-[1.5] text-text-inverse lg:text-[40px]">
-            Courses
-          </h1>
-          <Link
-            to="/courses/enroll"
-            className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
-          >
-            ENROLL COURSE
-          </Link>
+      <section className="shrink-0 bg-aktif-navy">
+        <div className="mx-auto flex min-h-[176px] w-full max-w-page flex-col gap-[8px] px-6 pb-[36px] pt-[22px]">
+          <p className="font-display text-[11px] font-bold leading-[1.5] text-aktif-gold">
+            STUDENT WORKSPACE
+          </p>
+          <div className="flex min-h-[64px] flex-col items-start gap-4 pt-[4px] sm:flex-row">
+            <h1 className="font-['Castoro_Titling'] text-[34px] leading-[1.5] text-text-inverse lg:text-[40px]">
+              Courses
+            </h1>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
+            >
+              ENROLL COURSE
+            </button>
+          </div>
+          <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee]">
+            Discover a course, explore its subjects, and keep learning actively.
+          </p>
         </div>
-        <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee]">
-          Discover a course, explore its subjects, and keep learning actively.
-        </p>
       </section>
 
-      <main className="w-full pl-6 pt-8 lg:pl-[72px]">
+      <main className="mx-auto flex-1 w-full max-w-page px-6 pt-8">
         <div className="flex w-full max-w-[1296px] flex-col gap-[20px] pb-[40px]">
+          {selectedCourse && (
+            <p role="status" className="font-display text-[12px] leading-[1.5] text-text-secondary">
+              Enrolment is not connected yet — no enrolment was created for “{selectedCourse}”.
+            </p>
+          )}
           <div className="flex min-h-11 flex-wrap items-start gap-4">
             <span className="flex h-11 w-[224px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black">
               ALL COURSES&nbsp;&nbsp;{courses.length}
@@ -142,7 +153,6 @@ export function StudentCourses() {
               FILTERS
             </button>
           </div>
-
           {filtersOpen && (
             <div className="flex h-12 items-center gap-4 animate-slide-down">
               <label htmlFor="course-status-filter" className="font-display text-[12px] font-bold text-text-secondary">
@@ -300,6 +310,18 @@ export function StudentCourses() {
           )}
         </div>
       </main>
+
+      <SelectOptionOverlay
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={(option) => {
+          setSelectedCourse(option)
+          setPickerOpen(false)
+        }}
+        title="Choose a course"
+        description="Pick a course from the catalogue to enrol in."
+        options={courses.map((course) => course.courseTitle)}
+      />
 
       <div className="pt-8">
         <SiteFooter accountLabel="My account" accountPath="/account-profile" />
