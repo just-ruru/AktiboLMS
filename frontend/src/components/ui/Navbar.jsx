@@ -40,7 +40,10 @@ export function Navbar({
         aria-label="Main navigation"
         className="mx-auto flex h-[104px] w-full max-w-page items-center justify-between gap-4 px-6"
       >
-        <Link to="/" className="flex h-14 w-[224px] shrink-0 items-center gap-3 sm:w-[256px]">
+        <Link
+          to="/"
+          className="navbar-brand flex h-14 w-[224px] shrink-0 items-center gap-3 sm:w-[256px]"
+        >
           <img src="/assets/aktibo-symbol.png" alt="" className="size-[52px] object-contain" />
 
           <span className="whitespace-nowrap font-display text-[20px] text-text-inverse">
@@ -53,15 +56,15 @@ export function Navbar({
             <NavLink
               to={to}
               end={to === '/'}
-              className={`${width} relative flex h-12 items-center justify-center rounded-[9px] font-display text-[16px] ${active(to) ? 'text-aktif-gold' : 'text-text-inverse'}`}
+              className={`navbar-link ${width} relative flex h-12 items-center justify-center rounded-[9px] font-display text-[16px] ${active(to) ? 'text-aktif-gold' : 'text-text-inverse'}`}
               key={to}
             >
               {label}
               {active(to) &&
                 (navIndicator === 'full' ? (
-                  <span className="absolute bottom-[3px] left-0 h-[2px] w-full bg-aktif-gold" />
+                  <span className="navbar-indicator absolute bottom-[3px] left-0 h-[2px] w-full bg-aktif-gold" />
                 ) : (
-                  <span className="absolute bottom-[3px] left-1/2 h-[3px] w-24 -translate-x-1/2 bg-aktif-gold" />
+                  <span className="navbar-indicator absolute bottom-[3px] left-1/2 h-[3px] w-24 -translate-x-1/2 bg-aktif-gold" />
                 ))}
             </NavLink>
           ))}
@@ -73,11 +76,11 @@ export function Navbar({
               <Link
                 to={accountPath}
                 aria-current={active(accountPath) ? 'page' : undefined}
-                className={`relative flex h-12 w-40 items-center justify-center rounded-[9px] font-display text-[16px] ${active(accountPath) ? 'text-aktif-gold' : 'text-text-inverse'}`}
+                className={`navbar-link relative flex h-12 w-40 items-center justify-center rounded-[9px] font-display text-[16px] ${active(accountPath) ? 'text-aktif-gold' : 'text-text-inverse'}`}
               >
                 MY ACCOUNT
                 {active(accountPath) && (
-                  <span className="absolute bottom-0 left-0 h-[2px] w-full bg-aktif-gold" />
+                  <span className="navbar-indicator absolute bottom-0 left-0 h-[2px] w-full bg-aktif-gold" />
                 )}
               </Link>
 
@@ -90,18 +93,18 @@ export function Navbar({
               <NavLink
                 to="/login"
                 className={({ isActive }) =>
-                  `relative flex h-12 w-40 items-center justify-center rounded-[9px] font-display text-[16px] ${isActive ? 'text-aktif-gold' : 'text-text-inverse'}`
+                  `navbar-link relative flex h-12 w-40 items-center justify-center rounded-[9px] font-display text-[16px] ${isActive ? 'text-aktif-gold' : 'text-text-inverse'}`
                 }
               >
                 LOG IN
                 {active('/login') && (
-                  <span className="absolute bottom-[3px] left-4 h-[3px] w-32 bg-aktif-gold" />
+                  <span className="navbar-indicator absolute bottom-[3px] left-4 h-[3px] w-32 bg-aktif-gold" />
                 )}
               </NavLink>
 
               <Link
                 to="/register"
-                className="flex h-12 w-40 items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[16px] font-bold text-black"
+                className="navbar-cta flex h-12 w-40 items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[16px] font-bold text-black"
               >
                 REGISTER
               </Link>
@@ -114,7 +117,7 @@ export function Navbar({
           aria-expanded={menuOpen}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           onClick={() => setMenuOpen((open) => !open)}
-          className="rounded p-2 text-text-inverse focus-visible:ring-2 focus-visible:ring-border-focus xl:hidden"
+          className="navbar-menu-toggle rounded p-2 text-text-inverse focus-visible:ring-2 focus-visible:ring-border-focus xl:hidden"
         >
           {menuOpen ? '×' : '☰'}
         </button>
@@ -125,7 +128,7 @@ export function Navbar({
       {menuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="absolute inset-x-0 top-full flex flex-col gap-2 bg-aktif-navy p-4 shadow-lg xl:hidden"
+          className="absolute inset-x-0 top-full flex flex-col gap-2 bg-aktif-navy p-4 shadow-lg animate-slide-down xl:hidden"
         >
           {[
             ...NAV_LINKS,
@@ -143,7 +146,7 @@ export function Navbar({
             <Link
               onClick={() => setMenuOpen(false)}
               to={to}
-              className="rounded px-4 py-3 font-display text-text-inverse hover:bg-white/10"
+              className="navbar-mobile-link rounded px-4 py-3 font-display text-text-inverse hover:bg-white/10"
               key={to}
             >
               {label}
