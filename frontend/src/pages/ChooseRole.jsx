@@ -36,7 +36,7 @@ export function ChooseRole() {
           aria-labelledby="role-title"
           className="flex h-auto w-full max-w-[1080px] flex-col gap-6 overflow-visible rounded-[24px] bg-surface-white p-6 text-text-primary md:h-[600px] md:overflow-hidden md:p-10"
         >
-          <header className="flex h-[108px] flex-col justify-center gap-2 text-center">
+          <header className="flex min-h-[108px] flex-col justify-center gap-2 text-center">
             <p className="font-display text-[10px] font-bold text-text-secondary">
               WELCOME TO AKTIBO LMS
             </p>

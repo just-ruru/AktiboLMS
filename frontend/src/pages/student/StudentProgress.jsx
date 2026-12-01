@@ -48,36 +48,36 @@ export function StudentProgress() {
         </div>
       </section>
 
-      <main className="pl-6 pt-[32px] lg:pl-[72px]">
-        <div className="flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px]">
-          <div className="flex flex-col lg:flex-row gap-[16px] lg:gap-[16px] h-[44px] items-start w-full">
+      <main className="mx-auto w-full max-w-page flex-1 px-6 pt-[32px] lg:px-[72px]">
+        <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px]">
+          <div className="flex w-full flex-col gap-[16px] sm:flex-row sm:flex-wrap">
             <button
-              className="bg-surface-white border border-border-light border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[192px] lg:w-auto font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="bg-surface-white border border-border-light border-solid flex h-11 w-full items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:w-auto sm:px-6"
               type="button"
             >
               OVERVIEW
             </button>
 
             <button
-              className="bg-surface-white border border-border-light border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[192px] lg:w-auto font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="bg-surface-white border border-border-light border-solid flex h-11 w-full items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:w-auto sm:px-6"
               type="button"
             >
               ACTIVITY HISTORY
             </button>
 
             <button
-              className="bg-surface-white border border-border-light border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[176px] lg:w-auto font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="bg-surface-white border border-border-light border-solid flex h-11 w-full items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:w-auto sm:px-6"
               type="button"
             >
               QUIZ RESULTS
             </button>
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:flex-wrap gap-[24px] lg:gap-[24px] h-[156px] items-start w-full">
+          <div className="flex w-full flex-col items-start gap-[24px] lg:flex-row lg:flex-wrap">
             {['MODULES COMPLETE', 'QUICK CHECK AVERAGE', 'PRACTICE COMPLETED', 'LEARNING TIME'].map(
               (label) => (
                 <div
-                  className="bg-surface-white border border-border-light border-solid flex flex-col gap-[13px] h-full items-start overflow-clip pb-[18px] pt-[16px] px-[20px] relative rounded-[16px] shrink-0 w-full lg:w-[304px]"
+                  className="bg-surface-white border border-border-light border-solid flex min-h-[156px] w-full flex-col items-start gap-[13px] overflow-clip rounded-[16px] px-[20px] pb-[18px] pt-[16px] lg:w-[304px]"
                   key={label}
                 >
                   <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">

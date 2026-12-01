@@ -76,7 +76,7 @@ function WorkspacePreview() {
           <p className="pl-3">Get help</p>
         </aside>
 
-        <div className="min-w-0 pr-5 pt-6 font-sans">
+        <div className="min-w-0 pl-5 pr-5 pt-6 font-sans sm:pl-0">
           <h2 className="text-[23px] font-semibold leading-[1.45]">Welcome back.</h2>
 
           <p className="text-[13px] leading-[1.45] text-text-secondary">
@@ -119,13 +119,9 @@ export function LandingPage() {
       <main>
         <section className="min-h-[656px] bg-aktif-navy px-6 pb-12 pt-10 text-text-inverse md:px-[72px] md:pt-[72px]">
           <div className="mx-auto max-w-page">
-            <div className="mb-[18px] flex max-w-[895px] items-center justify-between gap-4">
+            <div className="mb-[18px]">
               <p className="text-[12px] font-bold leading-[1.45] text-aktif-gold">
                 A MORE FOCUSED WAY TO LEARN
-              </p>
-
-              <p className="hidden text-[11px] font-medium leading-[1.45] text-[#d1d8ee] sm:block">
-                AN EXAMPLE OF YOUR LEARNING SPACE
               </p>
             </div>
 
@@ -174,7 +170,11 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <div className="relative mt-1">
+              <div className="relative mt-1 w-full max-w-[620px]">
+                <p className="mb-3 text-right text-[11px] font-medium leading-[1.45] text-[#d1d8ee]">
+                  AN EXAMPLE OF YOUR LEARNING SPACE
+                </p>
+
                 <WorkspacePreview />
               </div>
             </div>

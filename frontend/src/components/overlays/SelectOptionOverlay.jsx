@@ -63,7 +63,7 @@ export function SelectOptionOverlay({
 
         <p className="font-display text-[12px] text-text-secondary">{description}</p>
 
-        <div className="flex flex-col gap-[12px] w-[556px]">
+        <div className="flex w-full flex-col gap-[12px]">
           {options.length === 0 && (
             <p className="font-display text-[12px] text-text-secondary">
               No options are available.
@@ -85,7 +85,7 @@ export function SelectOptionOverlay({
         <button
           type="button"
           onClick={onClose}
-          className="h-11 rounded-[9px] border border-[#dfe5f0] bg-surface-white px-[12px] py-[12px] font-display text-[11px] font-bold text-aktif-navy w-[556px] flex items-center justify-center"
+          className="flex h-11 w-full items-center justify-center rounded-[9px] border border-[#dfe5f0] bg-surface-white px-[12px] py-[12px] font-display text-[11px] font-bold text-aktif-navy"
         >
           CANCEL
         </button>

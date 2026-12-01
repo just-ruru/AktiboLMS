@@ -128,7 +128,7 @@ export function StudentEnrollCourse() {
               />
             </div>
 
-            <div className="flex h-[52px] w-full shrink-0 items-start gap-[122px] rounded-[9px] border border-border-light bg-surface-white pb-[15px] pl-[16px] pr-[26px] pt-[13px] lg:w-[280px]">
+            <div className="flex h-[52px] w-full shrink-0 items-start justify-between rounded-[9px] border border-border-light bg-surface-white pb-[15px] pl-[16px] pr-[26px] pt-[13px] lg:w-[280px]">
               <div className="flex h-[22px] items-start pt-[2px] w-[110px]">
                 <p className="font-display text-[13px] leading-[1.5] text-text-primary whitespace-nowrap">
                   All categories
@@ -140,7 +140,7 @@ export function StudentEnrollCourse() {
               </p>
             </div>
 
-            <div className="flex h-[52px] w-full shrink-0 items-start gap-[97px] rounded-[9px] border border-border-light bg-surface-white pb-[15px] pl-[16px] pr-[26px] pt-[13px] lg:w-[328px]">
+            <div className="flex h-[52px] w-full shrink-0 items-start justify-between rounded-[9px] border border-border-light bg-surface-white pb-[15px] pl-[16px] pr-[26px] pt-[13px] lg:w-[328px]">
               <div className="flex h-[22px] items-start pt-[2px] w-[183px]">
                 <p className="font-display text-[13px] leading-[1.5] text-text-primary whitespace-nowrap">
                   Sort: Recently updated

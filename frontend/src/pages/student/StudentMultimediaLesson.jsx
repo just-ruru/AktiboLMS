@@ -34,7 +34,7 @@ export function StudentMultimediaLesson() {
             <div className="self-start lg:self-auto">
               <a
                 href="/courses/practice/feedback"
-                className="bg-aktif-gold border border-black border-solid flex h-[48px] items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[264px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                className="bg-aktif-gold border border-black border-solid flex h-[48px] w-full max-w-[264px] items-center justify-center overflow-clip relative rounded-[9px] px-4 font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 GO TO QUICK CHECK
               </a>
@@ -47,8 +47,8 @@ export function StudentMultimediaLesson() {
         </div>
       </section>
 
-      <main className="pl-6 pt-[32px] lg:pl-[72px]">
-        <div className="flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px]">
+      <main className="mx-auto w-full max-w-page flex-1 px-6 pt-[32px] lg:px-[72px]">
+        <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px] lg:flex-row">
           <aside className="bg-surface-white border border-border-light border-solid flex flex-col gap-[12px] items-start overflow-clip relative rounded-[16px] shrink-0 w-full lg:w-[312px] px-[16px] pb-[68px] pt-[22px]">
             <div className="flex flex-col h-[18px] items-start pl-[8px] w-[80px]">
               <p className="font-display text-[12px] font-bold text-aktif-navy whitespace-nowrap">
@@ -90,13 +90,13 @@ export function StudentMultimediaLesson() {
             </div>
           </aside>
 
-          <div className="flex flex-col gap-[24px] h-full items-start relative shrink-0 w-full lg:w-[952px]">
-            <section className="bg-surface-white border border-border-light border-solid flex flex-col gap-[13px] h-[176px] items-start overflow-clip pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] shrink-0 w-full">
+          <div className="flex w-full min-w-0 flex-col gap-[24px] lg:flex-1">
+            <section className="bg-surface-white border border-border-light border-solid flex min-h-[176px] flex-col gap-[13px] items-start pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] w-full">
               <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
                 01 / WATCH
               </p>
 
-              <h2 className="font-display text-[20px] font-bold text-text-primary whitespace-nowrap">
+              <h2 className="font-display text-[20px] font-bold text-text-primary">
                 Video not available
               </h2>
 
@@ -108,12 +108,12 @@ export function StudentMultimediaLesson() {
               </div>
             </section>
 
-            <section className="bg-surface-white border border-border-light border-solid flex flex-col gap-[11px] h-[176px] items-start overflow-clip pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] shrink-0 w-full">
+            <section className="bg-surface-white border border-border-light border-solid flex min-h-[176px] flex-col gap-[11px] items-start pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] w-full">
               <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
                 02 / EXPLORE
               </p>
 
-              <h2 className="font-display text-[20px] font-bold text-text-primary whitespace-nowrap">
+              <h2 className="font-display text-[20px] font-bold text-text-primary">
                 Explore tips not available
               </h2>
 
@@ -124,12 +124,12 @@ export function StudentMultimediaLesson() {
               </div>
             </section>
 
-            <section className="bg-surface-white border border-border-light border-solid flex flex-col gap-[13px] h-[176px] items-start overflow-clip pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] shrink-0 w-full">
+            <section className="bg-surface-white border border-border-light border-solid flex min-h-[176px] flex-col gap-[13px] items-start pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] w-full">
               <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
                 03 / APPLY
               </p>
 
-              <h2 className="font-display text-[20px] font-bold text-text-primary whitespace-nowrap">
+              <h2 className="font-display text-[20px] font-bold text-text-primary">
                 Practice item not available
               </h2>
 
@@ -143,7 +143,7 @@ export function StudentMultimediaLesson() {
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-[12px] lg:gap-0 w-full">
               <a
                 href="/courses/practice/feedback"
-                className="bg-aktif-gold border border-black border-solid flex h-[48px] items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[264px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                className="bg-aktif-gold border border-black border-solid flex h-[48px] w-full max-w-[264px] items-center justify-center overflow-clip relative rounded-[9px] px-4 font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 START QUICK CHECK
               </a>

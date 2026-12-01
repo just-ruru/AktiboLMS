@@ -364,6 +364,12 @@ article:nth-child(6) {
 
 /* Tailwind v3 in this project is not emitting the configured semantic color utilities.
    Keep the existing token class API intact until the config pipeline is reconciled. */
+@media (min-width: 1024px) {
+  section.bg-aktif-navy[class*='lg:px-[72px]'] {
+    padding-inline: max(72px, calc((100% - 1440px) / 2 + 72px));
+  }
+}
+
 .bg-aktif-navy { background-color: var(--aktif-navy); }
 .bg-aktif-gold { background-color: var(--aktif-gold); }
 .bg-aktif-white, .bg-surface-white { background-color: var(--surface-white); }

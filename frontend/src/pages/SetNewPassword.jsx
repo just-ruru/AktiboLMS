@@ -110,7 +110,7 @@ export function SetNewPassword() {
           aria-labelledby="set-password-title"
           className="flex min-h-[700px] w-full max-w-[620px] animate-fade-in-up flex-col gap-4 rounded-[24px] bg-surface-white p-6 sm:p-8"
         >
-          <header className="flex h-[100px] flex-col gap-2">
+          <header className="flex min-h-[100px] flex-col gap-2">
             <h1
               id="set-password-title"
               className="font-['Castoro_Titling'] text-[32px] leading-[1.5] text-aktif-navy"

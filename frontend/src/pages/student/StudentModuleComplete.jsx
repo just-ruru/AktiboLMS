@@ -48,8 +48,8 @@ export function StudentModuleComplete() {
         </div>
       </section>
 
-      <main className="pl-6 pt-[32px] lg:pl-[72px]">
-        <div className="flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px]">
+      <main className="mx-auto w-full max-w-page flex-1 px-6 pt-[32px] lg:px-[72px]">
+        <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px]">
           <section className="bg-[#e9f5ef] border border-[#236543] border-solid flex flex-col gap-[13px] min-h-[112px] items-start overflow-clip pb-[18px] pt-[16px] px-[24px] relative rounded-[16px] shrink-0 w-full">
             <p className="font-display text-[10px] font-bold text-[#236543] whitespace-nowrap">
               COMPLETED & SAVED
@@ -93,17 +93,17 @@ export function StudentModuleComplete() {
             </div>
           </section>
 
-          <div className="flex flex-col lg:flex-row gap-[16px] lg:gap-[16px] h-[44px] items-start w-full">
+          <div className="flex w-full flex-col gap-[16px] sm:flex-row sm:flex-wrap">
             <a
               href="/courses/lessons/multimedia"
-              className="bg-aktif-gold border border-black border-solid flex h-[48px] items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[264px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="bg-aktif-gold border border-black border-solid flex h-[48px] w-full max-w-[264px] items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               CONTINUE TO LOOPS
             </a>
 
             <a
               href="/courses/lessons"
-              className="bg-surface-white border border-border-light border-solid flex h-[48px] items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[264px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="bg-surface-white border border-border-light border-solid flex h-[48px] w-full max-w-[264px] items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               START NEXT MODULE
             </a>

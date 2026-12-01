@@ -36,7 +36,7 @@ export function StudentInteractiveLesson() {
             </h1>
 
             <div className="self-start lg:self-auto">
-              <button className="bg-aktif-gold border border-black border-solid flex h-[48px] items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[264px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
+              <button className="bg-aktif-gold border border-black border-solid flex h-[48px] w-full max-w-[264px] items-center justify-center overflow-clip relative rounded-[9px] px-4 font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
                 MARK COMPLETE
               </button>
             </div>
@@ -48,8 +48,8 @@ export function StudentInteractiveLesson() {
         </div>
       </section>
 
-      <main className="pl-6 pt-[32px] lg:pl-[72px]">
-        <div className="flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px]">
+      <main className="mx-auto w-full max-w-page flex-1 px-6 pt-[32px] lg:px-[72px]">
+        <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px] lg:flex-row">
           <aside className="bg-surface-white border border-border-light border-solid flex flex-col gap-[12px] items-start overflow-clip relative rounded-[16px] shrink-0 w-full lg:w-[312px] px-[16px] pb-[68px] pt-[22px]">
             <div className="flex flex-col h-[18px] items-start pl-[8px] w-[80px]">
               <p className="font-display text-[12px] font-bold text-aktif-navy whitespace-nowrap">
@@ -103,8 +103,8 @@ export function StudentInteractiveLesson() {
             </div>
           </aside>
 
-          <div className="flex flex-col gap-[24px] h-full items-start relative shrink-0 w-full lg:w-[952px]">
-            <section className="bg-surface-white border border-border-light border-solid flex flex-col gap-[13px] h-[176px] items-start overflow-clip pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] shrink-0 w-full">
+          <div className="flex w-full min-w-0 flex-col gap-[24px] lg:flex-1">
+            <section className="bg-surface-white border border-border-light border-solid flex min-h-[176px] flex-col gap-[13px] items-start pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] w-full">
               <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
                 01 / READ
               </p>
@@ -121,16 +121,16 @@ export function StudentInteractiveLesson() {
               </div>
             </section>
 
-            <section className="bg-surface-white border border-border-light border-solid flex flex-col gap-[11px] h-[322px] items-start overflow-clip pb-[18px] pt-[12px] px-[16px] relative rounded-[16px] shrink-0 w-full">
-              <div className="flex flex-col h-[40px] items-start pl-[8px] w-full">
-                <div className="flex flex-col lg:flex-row lg:items-start gap-[20px] lg:gap-[571px] w-full">
-                  <div className="flex h-[23px] items-start pt-[6px] w-[157px]">
+            <section className="bg-surface-white border border-border-light border-solid flex min-h-[322px] flex-col gap-[11px] items-start pb-[18px] pt-[12px] px-[16px] relative rounded-[16px] w-full">
+              <div className="flex w-full flex-col items-start pl-[8px]">
+                <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex items-start pt-[6px]">
                     <p className="font-display text-[11px] font-bold text-aktif-navy leading-[1.5] whitespace-pre">
                       02 / TRY IT · PYTHON
                     </p>
                   </div>
 
-                  <button className="bg-aktif-gold border border-black border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[176px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
+                  <button className="flex h-11 w-full items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus lg:w-[176px]">
                     RUN CODE
                   </button>
                 </div>
@@ -142,9 +142,9 @@ export function StudentInteractiveLesson() {
                 </p>
               </div>
 
-              <div className="flex flex-col h-[212px] items-start pt-[8px] w-full">
-                <div className="flex flex-col lg:flex-row gap-[16px] lg:gap-[16px] h-[204px] items-start w-full">
-                  <div className="bg-[#071747] flex flex-col h-full items-start overflow-clip pb-[30px] pl-[20px] pr-[20px] lg:pr-[333px] pt-[24px] relative rounded-[10px] min-w-0 w-full lg:w-[588px]">
+              <div className="flex w-full flex-col items-start pt-[8px]">
+                <div className="flex w-full flex-col items-start gap-[16px] 2xl:flex-row">
+                  <div className="bg-[#071747] flex h-[204px] w-full min-w-0 flex-col items-start overflow-clip pb-[30px] pl-[20px] pr-[20px] 2xl:pr-[333px] pt-[24px] relative rounded-[10px] 2xl:w-[588px]">
                     <div className="font-['Cascadia_Mono'] text-[16px] leading-[30px] text-[#e9edff] w-full whitespace-pre-wrap">
                       <p className="mb-0"># Editor not connected</p>
 
@@ -152,7 +152,7 @@ export function StudentInteractiveLesson() {
                     </div>
                   </div>
 
-                  <div className="bg-[#f4f6fa] flex flex-col gap-[24px] h-full items-start overflow-clip pb-[55px] pt-[20px] px-[20px] relative rounded-[10px] shrink-0 w-full lg:w-[316px]">
+                  <div className="bg-[#f4f6fa] flex h-[204px] w-full shrink-0 flex-col items-start gap-[24px] overflow-clip pb-[55px] pt-[20px] px-[20px] relative rounded-[10px] 2xl:w-[316px]">
                     <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
                       OUTPUT
                     </p>
@@ -171,7 +171,7 @@ export function StudentInteractiveLesson() {
               </div>
             </section>
 
-            <section className="bg-surface-white border border-border-light border-solid flex flex-col gap-[17px] h-[202px] items-start overflow-clip pb-[22px] pt-[16px] px-[24px] relative rounded-[16px] shrink-0 w-full">
+            <section className="bg-surface-white border border-border-light border-solid flex min-h-[202px] flex-col gap-[17px] items-start pb-[22px] pt-[16px] px-[24px] relative rounded-[16px] w-full">
               <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
                 03 / QUICK CHECK
               </p>
@@ -180,17 +180,17 @@ export function StudentInteractiveLesson() {
                 Check question not available
               </h2>
 
-              <div className="flex flex-col h-[55px] items-start pt-[11px] w-full">
-                <div className="flex flex-col lg:flex-row gap-[16px] lg:gap-[16px] h-[44px] items-start w-full">
-                  <button className="bg-surface-white border border-border-light border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[144px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy text-left whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
+              <div className="w-full pt-[11px]">
+                <div className="flex w-full flex-col items-start gap-[16px] lg:flex-row">
+                  <button className="bg-surface-white border border-border-light border-solid flex h-11 w-full items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy text-left whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus lg:w-[144px]">
                     A · IF
                   </button>
 
-                  <button className="bg-[#e9f5ef] border border-[#236543] border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[176px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy text-left whitespace-nowrap hover:border-[#236543] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
+                  <button className="bg-[#e9f5ef] border border-[#236543] border-solid flex h-11 w-full items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy text-left whitespace-nowrap hover:border-[#236543] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus lg:w-[176px]">
                     B · ELSE
                   </button>
 
-                  <div className="flex h-[37px] items-start pl-[24px] w-full lg:w-[552px]">
+                  <div className="flex w-full items-start lg:min-h-[37px] lg:w-[552px] lg:pl-[24px]">
                     <p className="font-display text-[12px] leading-[1.5] text-[#236543] whitespace-pre-wrap">
                       Answer feedback not available
                     </p>

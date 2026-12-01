@@ -48,9 +48,9 @@ export function ForgotPassword() {
         <form
           onSubmit={handleSubmit}
           aria-labelledby="recovery-title"
-          className="flex h-[560px] w-full max-w-[620px] flex-col gap-4 rounded-[24px] bg-surface-white p-6 text-text-primary sm:p-8"
+          className="flex h-auto min-h-[560px] w-full max-w-[620px] flex-col gap-4 rounded-[24px] bg-surface-white p-6 text-text-primary sm:p-8"
         >
-          <header className="flex h-[100px] flex-col gap-2">
+          <header className="flex min-h-[100px] flex-col gap-2">
             <h1
               id="recovery-title"
               className="font-['Castoro_Titling'] text-[32px] leading-[1.5] text-aktif-navy"

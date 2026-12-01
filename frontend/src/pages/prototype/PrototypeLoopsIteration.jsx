@@ -52,7 +52,7 @@ export function PrototypeLoopsIteration() {
             CS101 / PROGRAMMING FUNDAMENTALS / MODULE 04
           </p>
 
-          <div className="flex flex-col lg:flex-row lg:items-end lg:gap-4 w-full gap-4">
+          <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <h1 className="font-['Castoro_Titling'] text-[36px] leading-[1.2] text-text-inverse">
               Loops and iteration
             </h1>
@@ -147,10 +147,10 @@ export function PrototypeLoopsIteration() {
               </div>
             </article>
 
-            <article className="rounded-[16px] border border-[#dee4ee] border-solid bg-surface-white pb-[18px] pt-[12px] px-[16px] h-[322px] w-full min-w-0">
-              <div className="flex flex-col items-start pl-[8px] w-full min-w-0">
-                <div className="flex flex-col lg:flex-row gap-[571px] items-start lg:items-center w-full min-w-0 lg:w-[904px]">
-                  <div className="flex items-start pt-[6px] shrink-0 w-full lg:w-[157px]">
+            <article className="rounded-[16px] border border-[#dee4ee] border-solid bg-surface-white pb-[18px] pt-[12px] px-[16px] min-h-[322px] w-full min-w-0">
+              <div className="flex w-full min-w-0 flex-col items-start pl-[8px]">
+                <div className="flex w-full min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex w-full items-start pt-[6px] lg:w-auto">
                     <p className="font-display text-[11px] font-bold text-aktif-navy whitespace-pre leading-[1.5]">
                       02 / TRY IT · PYTHON
                     </p>
@@ -159,7 +159,7 @@ export function PrototypeLoopsIteration() {
                   <Link
                     role="button"
                     to="/courses/modules/complete"
-                    className={`${GOLD_BUTTON} h-full shrink-0 w-full lg:w-auto lg:w-[176px]`}
+                    className={`${GOLD_BUTTON} w-full shrink-0 lg:w-[176px]`}
                   >
                     RUN CODE
                   </Link>
@@ -172,9 +172,9 @@ export function PrototypeLoopsIteration() {
                 </p>
               </div>
 
-              <div className="flex flex-col items-start pt-[8px] h-[212px] w-full min-w-0">
-                <div className="flex flex-col lg:flex-row gap-[16px] h-full w-full min-w-0">
-                  <div className="rounded-[10px] bg-[#071747] pb-[30px] pt-[24px] px-[20px] flex flex-col items-start overflow-clip shrink-0 lg:w-[588px] w-full min-w-0">
+              <div className="flex flex-col items-start pt-[8px] min-h-[212px] w-full min-w-0">
+                <div className="flex flex-col 2xl:flex-row gap-[16px] w-full min-w-0">
+                  <div className="rounded-[10px] bg-[#071747] pb-[30px] pt-[24px] px-[20px] flex flex-col items-start overflow-clip shrink-0 2xl:w-[588px] w-full min-w-0">
                     <div className="font-mono text-[16px] text-[#e9edff] leading-[30px] w-full whitespace-pre-wrap">
                       <p className="mb-0">1  for number in range(3):</p>
 
@@ -188,7 +188,7 @@ export function PrototypeLoopsIteration() {
                     </div>
                   </div>
 
-                  <div className="rounded-[10px] bg-[#f4f6fa] pb-[55px] pt-[20px] px-[20px] flex flex-col items-start overflow-clip shrink-0 lg:w-[316px] w-full min-w-0">
+                  <div className="rounded-[10px] bg-[#f4f6fa] pb-[55px] pt-[20px] px-[20px] flex flex-col items-start overflow-clip shrink-0 2xl:w-[316px] w-full min-w-0">
                     <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
                       OUTPUT
                     </p>
@@ -219,7 +219,7 @@ export function PrototypeLoopsIteration() {
               </p>
             </article>
 
-            <article className="rounded-[16px] border border-[#dee4ee] border-solid bg-surface-white pb-[22px] pt-[16px] px-[24px] h-[202px] w-full min-w-0">
+            <article className="rounded-[16px] border border-[#dee4ee] border-solid bg-surface-white pb-[22px] pt-[16px] px-[24px] h-auto min-h-[202px] w-full min-w-0 lg:h-[202px]">
               <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
                 03 / QUICK CHECK
               </p>

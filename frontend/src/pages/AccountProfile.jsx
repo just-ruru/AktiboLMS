@@ -88,7 +88,7 @@ export function AccountProfile() {
       <Navbar accountName={fullName || 'Student account'} />
 
       <section className="bg-aktif-navy lg:h-[208px] lg:overflow-hidden">
-        <div className="mx-auto flex flex-col items-start gap-[10px] px-6 pb-[33px] pt-[27px] md:w-full md:max-w-page">
+        <div className="mx-auto flex flex-col items-start gap-[10px] px-6 pb-[33px] pt-[27px] md:w-full md:max-w-page lg:px-[72px]">
           <p className="font-['Inter'] text-[12px] font-bold text-aktif-gold">YOUR ACCOUNT</p>
 
           <h1 className="font-['Inter'] text-[40px] font-semibold leading-[1.4] text-text-inverse">
@@ -108,7 +108,7 @@ export function AccountProfile() {
         </div>
       </section>
 
-      <main className="mx-auto flex w-full max-w-[1296px] flex-1 flex-col items-start gap-8 px-6 py-10 lg:flex-row lg:px-0">
+      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-8 px-6 py-10 lg:flex-row lg:px-[72px]">
         <aside className="flex w-full flex-col gap-10 py-1 lg:w-[312px] lg:shrink-0">
           <section className="flex w-full flex-col items-center gap-4 rounded-2xl border border-border-light bg-white px-7 py-4 text-center">
             <span className="h-1 w-10 rounded-full bg-aktif-gold" />

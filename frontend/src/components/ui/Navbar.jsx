@@ -24,6 +24,7 @@ export function Navbar({
   accountName,
   activePath,
   accountPath = '/account-profile',
+  contentAligned = false,
   navIndicator = 'bar',
   ...props
 }) {
@@ -33,12 +34,21 @@ export function Navbar({
   const currentPath = activePath ?? location.pathname
 
   const active = (to) => (to === '/' ? currentPath === '/' : currentPath === to)
+  const mobileLinks = [
+    ...NAV_LINKS,
+    ...(accountName
+      ? [{ to: accountPath, label: 'MY ACCOUNT' }]
+      : [
+          { to: '/login', label: 'LOG IN' },
+          { to: '/register', label: 'REGISTER' },
+        ]),
+  ]
 
   return (
     <header {...props} className={`relative z-10 w-full bg-aktif-navy ${className}`}>
       <nav
         aria-label="Main navigation"
-        className="mx-auto flex h-[104px] w-full max-w-page items-center justify-between gap-4 px-6"
+        className={`mx-auto flex h-[104px] w-full max-w-page items-center justify-between gap-4 px-6 ${contentAligned ? 'lg:px-[72px]' : ''}`}
       >
         <Link
           to="/"
@@ -123,29 +133,20 @@ export function Navbar({
         </button>
       </nav>
 
-      <div className="absolute bottom-0 left-1/2 hidden h-px w-[calc(100%-48px)] max-w-[1440px] -translate-x-1/2 bg-border-divider xl:block" />
+      <div
+        className={`absolute bottom-0 left-1/2 hidden h-px -translate-x-1/2 bg-border-divider xl:block ${contentAligned ? 'w-[calc(100%-144px)] max-w-[1296px]' : 'w-[calc(100%-48px)] max-w-[1440px]'}`}
+      />
 
       {menuOpen && (
         <nav
           aria-label="Mobile navigation"
           className="absolute inset-x-0 top-full flex flex-col gap-2 bg-aktif-navy p-4 shadow-lg animate-slide-down xl:hidden"
         >
-          {[
-            ...NAV_LINKS,
-            {
-              to: '/login',
-              label: 'LOG IN',
-              width: '',
-            },
-            {
-              to: '/register',
-              label: 'REGISTER',
-              width: '',
-            },
-          ].map(({ to, label }) => (
+          {mobileLinks.map(({ to, label }) => (
             <Link
               onClick={() => setMenuOpen(false)}
               to={to}
+              aria-current={active(to) ? 'page' : undefined}
               className="navbar-mobile-link rounded px-4 py-3 font-display text-text-inverse hover:bg-white/10"
               key={to}
             >

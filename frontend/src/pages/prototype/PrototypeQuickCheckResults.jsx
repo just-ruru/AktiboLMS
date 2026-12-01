@@ -22,7 +22,7 @@ export function PrototypeQuickCheckResults() {
       <Navbar activePath="/courses" />
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-6 px-6 pt-8 lg:px-[72px]">
-        <section className="flex w-full flex-col gap-2 bg-aktif-navy px-6 pb-5 pt-[22px]">
+        <section className="flex w-full flex-col gap-2 bg-aktif-navy px-8 pb-5 pt-[22px]">
           <p className="font-display text-[10px] font-bold text-aktif-gold">
             CS101 / DIGITAL CITIZENSHIP / MODULE 02
           </p>

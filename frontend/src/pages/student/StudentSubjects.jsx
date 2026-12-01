@@ -99,8 +99,8 @@ export function StudentSubjects() {
         </p>
       </section>
 
-      <main className="w-full pl-6 pt-8 lg:pl-[72px]">
-        <div className="flex w-full max-w-[1296px] flex-col gap-[9px] pb-[34px]">
+      <main className="mx-auto w-full max-w-page flex-1 px-6 pt-8 lg:px-[72px]">
+        <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[9px] pb-[34px]">
           <div className="flex min-h-11 flex-wrap items-start gap-4">
             <span className="flex h-11 w-[192px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black">
               SUBJECTS

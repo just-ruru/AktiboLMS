@@ -33,7 +33,7 @@ export function ResetLinkSent() {
           aria-labelledby="reset-sent-title"
           className="flex min-h-[620px] w-full max-w-[680px] animate-fade-in-up flex-col gap-4 rounded-[24px] bg-surface-white p-6 sm:p-8"
         >
-          <header className="flex h-[100px] flex-col gap-2">
+          <header className="flex min-h-[100px] flex-col gap-2">
             <h1
               id="reset-sent-title"
               className="font-['Castoro_Titling'] text-[32px] leading-[1.5] text-aktif-navy"

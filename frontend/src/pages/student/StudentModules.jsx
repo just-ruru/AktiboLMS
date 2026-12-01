@@ -98,8 +98,8 @@ export function StudentModules() {
         </p>
       </section>
 
-      <main className="w-full pl-6 pt-8 lg:pl-[72px]">
-        <div className="flex w-full max-w-[1296px] flex-col gap-[28px] pb-[36px]">
+      <main className="mx-auto w-full max-w-page flex-1 px-6 pt-8 lg:px-[72px]">
+        <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[28px] pb-[36px]">
           <div className="flex min-h-11 flex-wrap items-start gap-4">
             <Link
               to="/courses/subjects"
