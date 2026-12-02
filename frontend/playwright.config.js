@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
     testDir: './tests',
-    // Contract-state specs run against a fixture-free server — see playwright.disconnected.config.js
+    // Disconnected-state specs use playwright.disconnected.config.js.
     testIgnore: '**/*.disconnected.spec.js',
     fullyParallel: true,
     // A viewport sweep resizes the page and waits for the web fonts to settle at

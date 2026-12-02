@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AccountSidebar } from '../components/account/AccountSidebar'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
-import { backend, BackendRequestError, USE_MOCK_DATA } from '../lib/backendAdapter'
+import { backend, BackendRequestError } from '../lib/backendAdapter'
 
 const EMPTY_VALUES = {
   firstName: '',
@@ -11,29 +11,9 @@ const EMPTY_VALUES = {
   email: '',
   password: '',
 }
-/** Test-only values used by the "USE SAMPLE CHANGES" preview helper. */
-
-const SAMPLE_VALUES = {
-  firstName: 'Sample',
-  lastName: 'Learner',
-  email: 'sample.learner@example.invalid',
-  password: 'SamplePass123',
-}
-
-const MOCK_NOTICE =
-  'TEST DATA — this temporary local profile is shown for UI review only. Set VITE_ENABLE_MOCK_DATA to false to use backend data.'
-
-const DISCONNECTED_NOTICE =
-  'Profile editing is not connected to the backend yet — there is no current-user session endpoint, so there is nothing to load or save.'
-
 const GUIDANCE = {
   title: 'YOUR CHANGES, YOUR CHOICE',
   body: 'Changes are applied only when you save. Cancel returns to your profile without changing saved information.',
-}
-
-const SAMPLE_GUIDANCE = {
-  title: 'TRY A SAMPLE EDIT',
-  body: 'Use sample changes to preview an updated name, email address, and password. Sample values are test data only — nothing is applied until you select Save changes.',
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -123,21 +103,12 @@ export function EditProfile() {
     setFailure(null)
   }
 
-  const applySampleChanges = () => {
-    setValues({
-      ...SAMPLE_VALUES,
-    })
-    setErrors({})
-    setFailure(null)
-    setSuccess('Sample changes applied — these are test values and nothing is saved yet.')
-  }
-
   const saveChanges = async () => {
     setSuccess(null)
     setFailure(null)
 
     if (!profile) {
-      setFailure('Saving changes isn’t available until the account service is connected.')
+      setFailure('Sign in to edit your profile.')
 
       return
     }
@@ -167,11 +138,7 @@ export function EditProfile() {
         ...current,
         password: '',
       }))
-      setSuccess(
-        USE_MOCK_DATA
-          ? 'Your changes were saved to the local test profile.'
-          : 'Your changes have been saved.',
-      )
+      setSuccess('Your changes have been saved.')
     } catch (error) {
       if (error instanceof BackendRequestError) {
         setErrors({
@@ -221,9 +188,6 @@ export function EditProfile() {
             Keep your personal and contact information up to date.
           </p>
 
-          <p role="note" className="font-display text-[11px] leading-[1.5] text-[#d1d8ee]">
-            {USE_MOCK_DATA ? MOCK_NOTICE : DISCONNECTED_NOTICE}
-          </p>
         </div>
       </section>
 
@@ -320,63 +284,6 @@ export function EditProfile() {
               )}
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="edit-profile-mobile"
-                className="font-display text-[12px] font-bold leading-[1.5] text-text-primary"
-              >
-                Mobile number
-              </label>
-
-              <input
-                id="edit-profile-mobile"
-                name="mobileNumber"
-                type="text"
-                value=""
-                placeholder="Not stored by the backend yet"
-                disabled
-                className={fieldClass}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="edit-profile-dob"
-                className="font-display text-[12px] font-bold leading-[1.5] text-text-primary"
-              >
-                Date of birth
-              </label>
-
-              <input
-                id="edit-profile-dob"
-                name="dateOfBirth"
-                type="text"
-                value=""
-                placeholder="Not stored by the backend yet"
-                disabled
-                className={fieldClass}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="edit-profile-gender"
-                className="font-display text-[12px] font-bold leading-[1.5] text-text-primary"
-              >
-                Gender
-              </label>
-
-              <input
-                id="edit-profile-gender"
-                name="gender"
-                type="text"
-                value=""
-                placeholder="Not stored by the backend yet"
-                disabled
-                className={fieldClass}
-              />
-            </div>
-
             <div className="flex flex-col gap-2 md:col-span-2">
               <label
                 htmlFor="edit-profile-password"
@@ -388,8 +295,7 @@ export function EditProfile() {
               <input {...fieldProps('password')} type="password" className={fieldClass} />
 
               <p className="font-display text-[11px] leading-[1.5] text-text-secondary">
-                The account service requires a password to save changes. Enter your current password
-                — it is stored again unchanged.
+                Confirm your current password to save profile changes.
               </p>
 
               {errors.password && (
@@ -401,14 +307,6 @@ export function EditProfile() {
                 </p>
               )}
             </div>
-          </div>
-
-          <div className="flex flex-col gap-2 rounded-lg bg-[#fff4cd] p-4 text-text-secondary">
-            <p className="font-display text-[10px] font-bold text-aktif-navy">
-              {SAMPLE_GUIDANCE.title}
-            </p>
-
-            <p className="font-display text-[12px] leading-[1.5]">{SAMPLE_GUIDANCE.body}</p>
           </div>
 
           {success && (
@@ -424,15 +322,6 @@ export function EditProfile() {
           )}
 
           <div className="flex flex-col gap-4 sm:flex-row">
-            <button
-              type="button"
-              onClick={applySampleChanges}
-              disabled={disconnected}
-              className="h-11 w-full rounded-[9px] border border-[#dfe5f0] bg-surface-white px-[10px] py-[10px] font-display text-[11px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-[#000e53] disabled:cursor-not-allowed disabled:text-text-muted sm:w-[300px]"
-            >
-              USE SAMPLE CHANGES
-            </button>
-
             <button
               type="button"
               onClick={() => navigate('/account-profile')}

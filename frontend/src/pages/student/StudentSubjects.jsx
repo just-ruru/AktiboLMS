@@ -158,7 +158,7 @@ export function StudentSubjects() {
               </p>
 
               <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-                The backend does not track course progress yet.
+                No course progress data is available.
               </p>
             </div>
 
@@ -223,8 +223,7 @@ export function StudentSubjects() {
                   </h3>
 
                   <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-                    The backend has no subjects endpoint, so this course's subject list cannot be
-                    loaded.
+                    No subjects are available for this course.
                   </p>
 
                   <div className="mt-auto flex items-start">
@@ -252,7 +251,7 @@ export function StudentSubjects() {
                 </h3>
 
                 <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-                  The backend does not publish course updates yet.
+                  No course updates are available.
                 </p>
 
                 <p className="mt-auto font-display text-[10px] leading-[1.5] text-text-secondary">

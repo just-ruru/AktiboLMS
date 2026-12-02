@@ -6,9 +6,7 @@ import { useCallback, useEffect, useRef } from 'react'
  * Keyboard accessible: Escape closes, focus moves into the dialog on open,
  * and it carries role="dialog" + aria-modal="true" + an accessible name.
  *
- * This is a prototype overlay: there is no authentication/session backend, so
- * logging out only resets the preview session. It does not claim a real
- * sign-out happened.
+ * Logging out clears the current browser session before returning to sign-in.
  */
 
 export function ConfirmLogoutDialog({ open, onClose, onLogout }) {
@@ -83,9 +81,6 @@ export function ConfirmLogoutDialog({ open, onClose, onLogout }) {
           </button>
         </div>
 
-        <p className="font-display text-[11px] text-text-secondary">
-          In this prototype, only the preview session is reset.
-        </p>
       </div>
     </div>
   )

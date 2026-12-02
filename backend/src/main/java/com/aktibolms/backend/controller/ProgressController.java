@@ -20,7 +20,7 @@ public class ProgressController {
     }
 
     @PutMapping("/api/courses/{courseId}/modules/{moduleId}/progress")
-    @PreAuthorize("hasRole('STUDENT')")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId)")
     public ResponseEntity<ProgressResponse> update(
             @PathVariable Long courseId, @PathVariable Long moduleId,
             @Valid @RequestBody ProgressRequest request) {

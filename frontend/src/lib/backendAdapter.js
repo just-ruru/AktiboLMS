@@ -1,14 +1,7 @@
 /**
  * Backend data adapter for AKTIBO LMS.
  *
- * The real backend lives on a separate backend-only branch. This adapter
- * defines the backend contract the frontend expects. A clearly marked local
- * fixture is available for UI testing; without its explicit flag, reads are empty.
- *
- * To connect to the real backend, replace the unavailable functions in
- * `mockBackend` with calls to the backend API (e.g. fetch to the backend
- * branch's endpoint). The shape returned by `getProfile` is the contract
- * both sides must agree on.
+ * The adapter is the frontend's single boundary to the live backend API.
  */
 export class BackendRequestError extends Error {
   status
@@ -20,80 +13,39 @@ export class BackendRequestError extends Error {
     this.fieldErrors = fieldErrors
   }
 }
-/** Temporary local fixture switch. Keep disabled outside UI testing. */
-
-export const USE_MOCK_DATA = import.meta.env.VITE_ENABLE_MOCK_DATA === 'true'
-
-const MOCK_PROFILE = {
-  id: 1,
-  studentId: 'TEST-STUDENT-001',
-  firstName: 'Test',
-  lastName: 'Learner',
-  email: 'test.learner@example.invalid',
-  description: 'Temporary profile for frontend testing only.',
-  active: true,
-  createdAt: '2026-01-01T00:00:00',
-  updatedAt: '2026-01-01T00:00:00',
-}
-/**
- * Sample courses for local UI testing only. They are never shown when the
- * fixture flag is off, so they can never be mistaken for real course data.
- */
-
-const MOCK_COURSES = [
-  {
-    id: 101,
-    courseCode: 'DEMO-101',
-    courseTitle: 'Sample course for UI testing',
-    description: 'Temporary course record used to preview the course screens.',
-    units: 3,
-    status: 'PUBLISHED',
-    createdAt: '2026-01-01T00:00:00',
-    updatedAt: '2026-01-01T00:00:00',
-  },
-  {
-    id: 102,
-    courseCode: 'DEMO-102',
-    courseTitle: 'Second sample course',
-    description: 'Temporary course record used to preview empty and list states.',
-    units: 4,
-    status: 'DRAFT',
-    createdAt: '2026-01-01T00:00:00',
-    updatedAt: '2026-01-01T00:00:00',
-  },
-]
-
-const MOCK_COURSE_MODULES = [
-  {
-    id: 201,
-    courseId: 101,
-    moduleTitle: 'Sample module one',
-    sequenceOrder: 1,
-    published: true,
-    archived: false,
-    createdAt: '2026-01-01T00:00:00',
-    updatedAt: '2026-01-01T00:00:00',
-  },
-  {
-    id: 202,
-    courseId: 101,
-    moduleTitle: 'Sample module two',
-    sequenceOrder: 2,
-    published: false,
-    archived: false,
-    createdAt: '2026-01-01T00:00:00',
-    updatedAt: '2026-01-01T00:00:00',
-  },
-]
-/**
- * Backend API integration is not connected yet. Without the explicit local
- * flag, profile reads stay empty instead of presenting mock values as real.
- */
-
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(
   /\/+$/,
   '',
 )
+const SESSION_KEY = 'aktibo.session'
+
+function readSession() {
+  const serialized = window.sessionStorage.getItem(SESSION_KEY)
+
+  if (!serialized) return null
+
+  try {
+    const session = JSON.parse(serialized)
+
+    return session && typeof session.accessToken === 'string' && session.user ? session : null
+  } catch {
+    window.sessionStorage.removeItem(SESSION_KEY)
+
+    return null
+  }
+}
+
+function saveSession(session) {
+  window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+}
+
+export function getSession() {
+  return readSession()
+}
+
+export function logout() {
+  window.sessionStorage.removeItem(SESSION_KEY)
+}
 
 function readFieldErrors(payload) {
   const details =
@@ -116,14 +68,57 @@ function readPageContent(payload) {
 }
 
 async function sendRequest(path, init) {
+  const { failureMessage, headers, ...requestInit } = init
+  const session = path === '/api/auth/login' ? null : readSession()
+
   try {
     return await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+      ...requestInit,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
+        ...(headers ?? {}),
+      },
     })
   } catch {
-    throw new BackendRequestError(init.failureMessage, 0)
+    throw new BackendRequestError(failureMessage, 0)
   }
+}
+
+async function login(credentials) {
+  const response = await sendRequest('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(credentials),
+    failureMessage: 'We couldn’t connect to sign-in. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t sign you in. Check your email and password.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  if (
+    !payload ||
+    typeof payload.accessToken !== 'string' ||
+    !payload.user ||
+    !['STUDENT', 'INSTRUCTOR'].includes(payload.role)
+  ) {
+    throw new BackendRequestError('The sign-in service returned an invalid response.', response.status)
+  }
+
+  const session = {
+    accessToken: payload.accessToken,
+    tokenType: payload.tokenType || 'Bearer',
+    role: payload.role,
+    user: payload.user,
+  }
+  saveSession(session)
+
+  return session
 }
 
 async function readJson(response) {
@@ -163,7 +158,13 @@ async function registerStudent(request) {
  */
 
 async function updateStudentProfile(profile, changes) {
-  const response = await sendRequest(`/api/students/${profile.id}`, {
+  const session = readSession()
+
+  if (!session || session.role !== 'STUDENT') {
+    throw new BackendRequestError('Sign in as a student to update your profile.', 401)
+  }
+
+  const response = await sendRequest(`/api/students/${session.user.id}`, {
     method: 'PUT',
     body: JSON.stringify({
       studentId: profile.studentId,
@@ -189,6 +190,173 @@ async function updateStudentProfile(profile, changes) {
     throw new BackendRequestError(
       'The account service returned an invalid response.',
       response.status,
+    )
+  }
+
+  saveSession({ ...session, user: payload })
+
+  return payload
+}
+
+async function getProfile() {
+  const session = readSession()
+
+  if (!session) return null
+
+  const path = session.role === 'STUDENT' ? 'students' : 'instructors'
+  const response = await sendRequest(`/api/${path}/${session.user.id}`, {
+    method: 'GET',
+    failureMessage: 'We couldn’t connect to the account service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t load your account details. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  saveSession({ ...session, user: payload })
+
+  return payload
+}
+
+async function createEnrollment(courseId) {
+  const session = readSession()
+
+  if (!session || session.role !== 'STUDENT') {
+    throw new BackendRequestError('Sign in as a student to enrol in a course.', 401)
+  }
+
+  const response = await sendRequest('/api/enrollments', {
+    method: 'POST',
+    body: JSON.stringify({ studentId: session.user.id, courseId }),
+    failureMessage: 'We couldn’t connect to the enrolment service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t enrol you in that course. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
+async function getMyEnrollments() {
+  const session = readSession()
+
+  if (!session || session.role !== 'STUDENT') {
+    throw new BackendRequestError('Sign in as a student to view your courses.', 401)
+  }
+
+  const response = await sendRequest(`/api/students/${session.user.id}/enrollments`, {
+    method: 'GET',
+    failureMessage: 'We couldn’t connect to the enrolment service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t load your enrolments. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return Array.isArray(payload) ? payload : []
+}
+
+async function getLessonContent(courseId, moduleId) {
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/blocks`,
+    {
+      method: 'GET',
+      failureMessage: 'We couldn’t connect to the lesson service. Please try again.',
+    },
+  )
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t load this lesson. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return Array.isArray(payload) ? payload : []
+}
+
+async function updateModuleProgress(courseId, moduleId, status) {
+  const session = readSession()
+
+  if (!session || session.role !== 'STUDENT') {
+    throw new BackendRequestError('Sign in as a student to save your progress.', 401)
+  }
+
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/progress`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ studentId: session.user.id, status }),
+      failureMessage: 'We couldn’t connect to the progress service. Please try again.',
+    },
+  )
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t save your progress. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
+async function getMyProgress() {
+  const session = readSession()
+
+  if (!session || session.role !== 'STUDENT') {
+    throw new BackendRequestError('Sign in as a student to view your progress.', 401)
+  }
+
+  const response = await sendRequest(`/api/students/${session.user.id}/progress`, {
+    method: 'GET',
+    failureMessage: 'We couldn’t connect to the progress service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t load your progress. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return Array.isArray(payload) ? payload : []
+}
+
+async function getCourseAnalytics(courseId) {
+  const response = await sendRequest(`/api/courses/${courseId}/analytics`, {
+    method: 'GET',
+    failureMessage: 'We couldn’t connect to course analytics. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t load course analytics. Please try again.',
+      response.status,
+      readFieldErrors(payload),
     )
   }
 
@@ -423,188 +591,48 @@ async function removeCourseAssignment(assignment) {
 }
 
 export const backend = {
-  getProfile: async () => (USE_MOCK_DATA ? { ...MOCK_PROFILE } : null),
-  updateProfile: async (profile, changes) => {
-    if (!USE_MOCK_DATA) {
-      return updateStudentProfile(profile, changes)
-    }
+  login,
+  logout,
+  getSession,
+  getProfile,
+  updateProfile: updateStudentProfile,
+  changePassword: async (profile, currentPassword, newPassword) => {
+    const response = await sendRequest('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+      failureMessage: 'We couldn’t connect to the account service. Please try again.',
+    })
+    const payload = await readJson(response)
 
-    if (!changes.firstName.trim() || !changes.lastName.trim() || !changes.email.trim()) {
+    if (!response.ok) {
       throw new BackendRequestError(
-        'We couldn’t save your changes. Review the details and try again.',
-        400,
+        payload?.error || 'We couldn’t update your password. Please try again.',
+        response.status,
+        readFieldErrors(payload),
       )
     }
 
-    if (changes.password.length < 6) {
-      throw new BackendRequestError(
-        'We couldn’t save your changes. Review the details and try again.',
-        400,
-        { password: 'Password must be between 6 and 255 characters' },
-      )
-    }
-
-    return {
-      ...profile,
-      firstName: changes.firstName,
-      lastName: changes.lastName,
-      email: changes.email,
-      updatedAt: new Date().toISOString(),
-    }
-  },
-  changePassword: async (profile, newPassword) => {
-    if (!USE_MOCK_DATA) {
-      // The confirmed update endpoint replaces the whole record, so the
-      // unchanged fields travel with it and only `password` differs.
-      return updateStudentProfile(profile, {
-        firstName: profile.firstName,
-        lastName: profile.lastName,
-        email: profile.email,
-        password: newPassword,
-      })
-    }
-
-    if (newPassword.length < 6 || newPassword.length > 255) {
-      throw new BackendRequestError(
-        'We couldn’t update your password. Review the details and try again.',
-        400,
-        { password: 'Password must be between 6 and 255 characters' },
-      )
-    }
-
-    return { ...profile, updatedAt: new Date().toISOString() }
+    return profile
   },
   registerStudent,
-  getCourses: async (query) => {
-    if (!USE_MOCK_DATA) return getCourses(query)
-
-    const size = query?.size ?? MOCK_COURSES.length
-    const page = query?.page ?? 0
-
-    return MOCK_COURSES.slice(page * size, page * size + size).map((course) => ({ ...course }))
-  },
-  getCourse: async (id) => {
-    if (!USE_MOCK_DATA) return getCourse(id)
-
-    const found = MOCK_COURSES.find((course) => course.id === id)
-
-    return found ? { ...found } : null
-  },
-  createCourse: async (courseRequest) => {
-    if (!USE_MOCK_DATA) return createCourse(courseRequest)
-
-    const created = {
-      id: Math.max(0, ...MOCK_COURSES.map((course) => course.id)) + 1,
-      courseCode: courseRequest.courseCode,
-      courseTitle: courseRequest.courseTitle,
-      description: courseRequest.description ?? null,
-      units: courseRequest.units,
-      status: courseRequest.status,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-    MOCK_COURSES.push(created)
-
-    return { ...created }
-  },
-  updateCourse: async (id, courseRequest) => {
-    if (!USE_MOCK_DATA) return updateCourse(id, courseRequest)
-
-    const index = MOCK_COURSES.findIndex((course) => course.id === id)
-
-    if (index < 0) {
-      throw new BackendRequestError('We couldn’t save that course. Please try again.', 404)
-    }
-
-    const updated = {
-      ...MOCK_COURSES[index],
-      ...courseRequest,
-      description: courseRequest.description ?? null,
-      updatedAt: new Date().toISOString(),
-    }
-    MOCK_COURSES[index] = updated
-
-    return { ...updated }
-  },
-  deleteCourse: async (id) => {
-    if (!USE_MOCK_DATA) return deleteCourse(id)
-
-    const index = MOCK_COURSES.findIndex((course) => course.id === id)
-
-    if (index < 0) {
-      throw new BackendRequestError('We couldn’t remove that course. Please try again.', 404)
-    }
-
-    MOCK_COURSES.splice(index, 1)
-  },
-  getCourseModules: async (courseId) => {
-    if (!USE_MOCK_DATA) return getCourseModules(courseId)
-
-    return MOCK_COURSE_MODULES.filter((module) => module.courseId === courseId).map((module) => ({
-      ...module,
-    }))
-  },
-  createCourseModule: async (courseId, moduleRequest) => {
-    if (!USE_MOCK_DATA) return createCourseModule(courseId, moduleRequest)
-
-    const created = {
-      id: Math.max(0, ...MOCK_COURSE_MODULES.map((module) => module.id)) + 1,
-      courseId,
-      moduleTitle: moduleRequest.moduleTitle,
-      sequenceOrder: moduleRequest.sequenceOrder,
-      published: moduleRequest.published,
-      archived: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-    MOCK_COURSE_MODULES.push(created)
-
-    return { ...created }
-  },
-  updateCourseModule: async (courseId, moduleId, moduleRequest) => {
-    if (!USE_MOCK_DATA) return updateCourseModule(courseId, moduleId, moduleRequest)
-
-    const index = MOCK_COURSE_MODULES.findIndex(
-      (module) => module.id === moduleId && module.courseId === courseId,
-    )
-
-    if (index < 0) {
-      throw new BackendRequestError('We couldn’t save that module. Please try again.', 404)
-    }
-
-    const updated = {
-      ...MOCK_COURSE_MODULES[index],
-      ...moduleRequest,
-      updatedAt: new Date().toISOString(),
-    }
-    MOCK_COURSE_MODULES[index] = updated
-
-    return { ...updated }
-  },
-  deleteCourseModule: async (courseId, moduleId) => {
-    if (!USE_MOCK_DATA) return deleteCourseModule(courseId, moduleId)
-
-    const index = MOCK_COURSE_MODULES.findIndex(
-      (module) => module.id === moduleId && module.courseId === courseId,
-    )
-
-    if (index < 0) {
-      throw new BackendRequestError('We couldn’t remove that module. Please try again.', 404)
-    }
-
-    MOCK_COURSE_MODULES.splice(index, 1)
-  },
-  getCourseAssignments: async () => {
-    if (!USE_MOCK_DATA) return getCourseAssignments()
-
-    return []
-  },
-  assignCourse: async (assignment) => {
-    if (!USE_MOCK_DATA) return assignCourse(assignment)
-  },
-  removeCourseAssignment: async (assignment) => {
-    if (!USE_MOCK_DATA) return removeCourseAssignment(assignment)
-  },
+  createEnrollment,
+  getMyEnrollments,
+  getLessonContent,
+  updateModuleProgress,
+  getMyProgress,
+  getCourseAnalytics,
+  getCourses,
+  getCourse,
+  createCourse,
+  updateCourse,
+  deleteCourse,
+  getCourseModules,
+  createCourseModule,
+  updateCourseModule,
+  deleteCourseModule,
+  getCourseAssignments,
+  assignCourse,
+  removeCourseAssignment,
 }
 
 export { updateStudentProfile }

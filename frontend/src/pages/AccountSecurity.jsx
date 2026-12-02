@@ -3,19 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AccountSidebar } from '../components/account/AccountSidebar'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
-import { backend, BackendRequestError, USE_MOCK_DATA } from '../lib/backendAdapter'
+import { backend, BackendRequestError } from '../lib/backendAdapter'
 
 const EMPTY_VALUES = {
   currentPassword: '',
   newPassword: '',
   confirmPassword: '',
-}
-/** Test-only credentials used by the "USE SAMPLE DETAILS" preview helper. */
-
-const SAMPLE_VALUES = {
-  currentPassword: 'CurrentSamplePass123',
-  newPassword: 'NewSamplePass123',
-  confirmPassword: 'NewSamplePass123',
 }
 /**
  * The account service accepts 6 to 255 characters; this screen asks for 8 or
@@ -27,24 +20,15 @@ const MIN_PASSWORD_LENGTH = 8
 
 const MAX_PASSWORD_LENGTH = 255
 
-const MOCK_NOTICE =
-  'TEST DATA — this temporary local profile is shown for UI review only. Set VITE_ENABLE_MOCK_DATA to false to use backend data.'
-
-const DISCONNECTED_NOTICE =
-  'Password changes are not connected to the backend yet — there is no current-user session endpoint, so there is no account record to update.'
-
 const GUIDANCE = {
   title: 'A STRONGER PASSWORD',
   body: 'Long passwords that mix letters, numbers, and symbols are harder to guess. Change your password whenever you think it has been shared.',
 }
 
-const LENGTH_GUIDANCE = `Use at least ${MIN_PASSWORD_LENGTH} characters. The sample helper fills test values only — nothing is saved until you select Update password.`
+const LENGTH_GUIDANCE = `Use at least ${MIN_PASSWORD_LENGTH} characters. Nothing changes until you select Update password.`
 
 const CURRENT_PASSWORD_HELPER =
-  'Your current password stays on this device — only the new password is sent to the account service.'
-
-const SERVICE_NOTE =
-  'The account service replaces your password when it saves and does not verify the current one yet. Sign-in is not connected, so there is no session to refresh after a change.'
+  'Your current password is used to verify this change.'
 
 function validate(values) {
   const errors = {}
@@ -121,21 +105,12 @@ export function AccountSecurity() {
     setFailure(null)
   }
 
-  const applySampleDetails = () => {
-    setValues({
-      ...SAMPLE_VALUES,
-    })
-    setErrors({})
-    setFailure(null)
-    setSuccess('Sample credentials applied — these are test values and nothing is saved yet.')
-  }
-
   const updatePassword = async () => {
     setSuccess(null)
     setFailure(null)
 
     if (!profile) {
-      setFailure('Changing your password isn’t available until the account service is connected.')
+      setFailure('Sign in to change your password.')
 
       return
     }
@@ -154,14 +129,14 @@ export function AccountSecurity() {
     setSaving(true)
 
     try {
-      const saved = await backend.changePassword(profile, values.newPassword)
+      const saved = await backend.changePassword(
+        profile,
+        values.currentPassword,
+        values.newPassword,
+      )
       setProfile(saved)
       setValues(EMPTY_VALUES)
-      setSuccess(
-        USE_MOCK_DATA
-          ? 'Your password was changed in the local test profile.'
-          : 'Your password has been changed.',
-      )
+      setSuccess('Your password has been changed.')
     } catch (error) {
       if (error instanceof BackendRequestError) {
         const passwordError = error.fieldErrors.password
@@ -214,9 +189,6 @@ export function AccountSecurity() {
             Manage your password and keep access to your account secure.
           </p>
 
-          <p role="note" className="font-display text-[11px] leading-[1.5] text-[#d1d8ee]">
-            {USE_MOCK_DATA ? MOCK_NOTICE : DISCONNECTED_NOTICE}
-          </p>
         </div>
       </section>
 
@@ -312,15 +284,6 @@ export function AccountSecurity() {
             <div className="flex flex-col gap-4 sm:flex-row">
               <button
                 type="button"
-                onClick={applySampleDetails}
-                disabled={!USE_MOCK_DATA}
-                className={`${secondaryButton} sm:w-[260px]`}
-              >
-                USE SAMPLE DETAILS
-              </button>
-
-              <button
-                type="button"
                 aria-pressed={visible}
                 onClick={() => setVisible((current) => !current)}
                 className={`${secondaryButton} sm:w-[240px]`}
@@ -381,9 +344,6 @@ export function AccountSecurity() {
               </button>
             </div>
 
-            <p className="font-display text-[11px] leading-[1.5] text-text-secondary">
-              {SERVICE_NOTE}
-            </p>
           </section>
         </div>
       </main>

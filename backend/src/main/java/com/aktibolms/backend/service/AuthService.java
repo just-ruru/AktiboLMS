@@ -1,6 +1,7 @@
 package com.aktibolms.backend.service;
 
 import com.aktibolms.backend.dto.request.ForgotPasswordRequest;
+import com.aktibolms.backend.dto.request.ChangePasswordRequest;
 import com.aktibolms.backend.dto.request.LoginRequest;
 import com.aktibolms.backend.dto.request.ResetPasswordRequest;
 import com.aktibolms.backend.dto.response.AuthResponse;
@@ -54,7 +55,7 @@ public class AuthService {
                 .orElse(null);
         if (student != null) {
             String token = jwtService.generateToken(student.getEmail(), "STUDENT", student.getId());
-            return new AuthResponse(token, new StudentResponse(student));
+            return new AuthResponse(token, "STUDENT", new StudentResponse(student));
         }
 
         Instructor instructor = instructorRepository.findByEmail(request.getEmail())
@@ -63,10 +64,41 @@ public class AuthService {
                 .orElse(null);
         if (instructor != null) {
             String token = jwtService.generateToken(instructor.getEmail(), "INSTRUCTOR", instructor.getId());
-            return new AuthResponse(token, new InstructorResponse(instructor));
+            return new AuthResponse(token, "INSTRUCTOR", new InstructorResponse(instructor));
         }
 
         throw new IllegalArgumentException("Invalid email or password");
+    }
+
+    public Map<String, String> changePassword(String email, String role, ChangePasswordRequest request) {
+        if ("STUDENT".equals(role)) {
+            Student student = studentRepository.findByEmail(email)
+                    .filter(Student::isActive)
+                    .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+            updatePassword(student.getPassword(), request, student::setPassword, () -> studentRepository.save(student));
+        } else if ("INSTRUCTOR".equals(role)) {
+            Instructor instructor = instructorRepository.findByEmail(email)
+                    .filter(Instructor::isActive)
+                    .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+            updatePassword(instructor.getPassword(), request, instructor::setPassword, () -> instructorRepository.save(instructor));
+        } else {
+            throw new IllegalArgumentException("A student or instructor session is required");
+        }
+
+        return Map.of("message", "Password changed successfully");
+    }
+
+    private void updatePassword(String currentHash, ChangePasswordRequest request,
+                                java.util.function.Consumer<String> savePassword,
+                                Runnable persistAccount) {
+        if (!passwordEncoder.matches(request.getCurrentPassword(), currentHash)) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), currentHash)) {
+            throw new IllegalArgumentException("Choose a password different from your current one");
+        }
+        savePassword.accept(passwordEncoder.encode(request.getNewPassword()));
+        persistAccount.run();
     }
 
     public Map<String, String> forgotPassword(ForgotPasswordRequest request) {

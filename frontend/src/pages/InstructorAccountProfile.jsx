@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 import { ConfirmLogoutDialog } from '../components/overlays/ConfirmLogoutDialog'
+import { backend } from '../lib/backendAdapter'
 
 const DETAIL_ROWS = [
   [
@@ -15,23 +16,9 @@ const DETAIL_ROWS = [
   ],
   [
     {
-      label: 'Mobile number',
-    },
-    {
       label: 'Email address',
     },
   ],
-]
-
-const OPTIONAL_FIELDS = [
-  {
-    label: 'Date of birth',
-    add: '+ Add Date of birth',
-  },
-  {
-    label: 'Gender',
-    add: '+ Add Gender',
-  },
 ]
 
 const UNAVAILABLE = 'Not available'
@@ -39,13 +26,32 @@ const UNAVAILABLE = 'Not available'
 export function InstructorAccountProfile() {
   const navigate = useNavigate()
 
-  const [status, setStatus] = useState(
-    'Instructor profile is not connected yet — there is no current-user session endpoint, so no instructor record can be loaded or saved.',
-  )
+  const [profile, setProfile] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const [logoutOpen, setLogoutOpen] = useState(false)
 
-  const reportUnavailable = (message) => setStatus(message)
+  const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : ''
+
+  useEffect(() => {
+    let active = true
+    backend
+      .getProfile()
+      .then((loaded) => {
+        if (active) setProfile(loaded)
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'We couldn’t load your profile.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
@@ -63,9 +69,6 @@ export function InstructorAccountProfile() {
             Manage your personal information and account details.
           </p>
 
-          <p role="status" className="font-['Inter'] text-[14px] leading-[1.4] text-[#cdd5f0]">
-            {status}
-          </p>
         </div>
       </section>
 
@@ -81,36 +84,22 @@ export function InstructorAccountProfile() {
             </p>
 
             <p className="font-['Inter'] text-[28px] font-semibold leading-[1.4] text-text-secondary">
-              Not connected
+              {loading ? 'Loading profile' : fullName || UNAVAILABLE}
             </p>
 
-            <p className="font-['Inter'] text-[14px] text-text-secondary">
-              Waiting for a signed-in instructor
-            </p>
+            {profile?.email && (
+              <p className="break-all font-['Inter'] text-[14px] text-text-secondary">
+                {profile.email}
+              </p>
+            )}
 
             <div className="h-px w-full bg-border-light" />
-
-            <button
-              type="button"
-              onClick={() =>
-                reportUnavailable(
-                  'Instructor profile editing is not connected yet — there is no signed-in instructor record to save to.',
-                )
-              }
-              className="h-12 w-full rounded-lg border border-border-light font-['Inter'] text-[16px] font-semibold text-aktif-navy transition-colors hover:bg-surface-light"
-            >
-              Edit basic info
-            </button>
           </section>
 
           <div className="flex flex-col gap-3">
             <button
               type="button"
-              onClick={() =>
-                reportUnavailable(
-                  'Password and security is not connected yet — there is no signed-in instructor record to update.',
-                )
-              }
+              onClick={() => navigate('/account/security')}
               className="text-left font-['Inter'] text-[16px] font-semibold text-text-primary underline"
             >
               Password & security
@@ -142,20 +131,21 @@ export function InstructorAccountProfile() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                reportUnavailable(
-                  'Instructor profile editing is not connected yet — there is no signed-in instructor record to save to.',
-                )
-              }
-              className="h-12 shrink-0 rounded-lg bg-aktif-gold px-6 font-['Inter'] text-[16px] font-semibold text-aktif-navy transition-colors hover:bg-amber-400"
-            >
-              Edit Account Details
-            </button>
           </div>
 
           <div className="flex flex-col">
+            {loading && (
+              <p className="font-['Inter'] text-[14px] text-text-secondary">
+                Loading account details…
+              </p>
+            )}
+
+            {error && (
+              <p role="alert" className="font-['Inter'] text-[14px] text-state-danger">
+                {error}
+              </p>
+            )}
+
             {DETAIL_ROWS.map((row) => (
               <div
                 className="grid grid-cols-1 gap-8 border-b border-border-light md:grid-cols-2"
@@ -168,45 +158,16 @@ export function InstructorAccountProfile() {
                     </p>
 
                     <p className="mt-2 font-['Inter'] text-[18px] text-text-secondary">
-                      {UNAVAILABLE}
+                      {label === 'First name'
+                        ? profile?.firstName || UNAVAILABLE
+                        : label === 'Last name'
+                          ? profile?.lastName || UNAVAILABLE
+                          : profile?.email || UNAVAILABLE}
                     </p>
                   </div>
                 ))}
               </div>
             ))}
-
-            <div className="grid grid-cols-1 gap-8 border-b border-border-light md:grid-cols-2">
-              {OPTIONAL_FIELDS.map(({ label, add }) => (
-                <div className="min-h-[112px] pt-5" key={label}>
-                  <p className="font-['Inter'] text-[14px] font-medium text-text-secondary">
-                    {label}
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      reportUnavailable(
-                        `${label} is not connected yet — there is no signed-in instructor record to save to.`,
-                      )
-                    }
-                    className="mt-2 flex h-14 w-full items-center gap-3 rounded-md border border-[#5d6994] bg-surface-light px-4 text-left transition-colors hover:border-aktif-navy"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="flex size-6 items-center justify-center text-[18px] text-[#5d6994]"
-                    >
-                      +
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="font-['Inter'] text-[14px] text-[#5d6994]">{add}</span>
-                      <span className="font-['Inter'] text-[11px] text-[#8c94a6]">
-                        Optional — can be added later
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              ))}
-            </div>
           </div>
 
           <p className="pt-[30px] font-['Inter'] text-[15px] text-text-secondary">
@@ -220,6 +181,7 @@ export function InstructorAccountProfile() {
         onClose={() => setLogoutOpen(false)}
         onLogout={() => {
           setLogoutOpen(false)
+          backend.logout()
           navigate('/login')
         }}
       />

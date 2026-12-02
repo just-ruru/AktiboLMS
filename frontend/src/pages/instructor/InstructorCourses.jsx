@@ -179,12 +179,20 @@ export function InstructorCourses() {
                     {course.units} units
                   </p>
 
-                  <Link
-                    to="/instructor/courses/modules"
-                    className="flex h-[40px] w-[176px] items-center justify-center rounded-[9px] border border-[#dee4ee] border-solid bg-surface-white px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-[#000e53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-                  >
-                    VIEW COURSE
-                  </Link>
+                  <div className="flex flex-wrap gap-3">
+                    <Link
+                      to={`/instructor/courses/modules?courseId=${course.id}`}
+                      className="flex h-[40px] w-[176px] items-center justify-center rounded-[9px] border border-[#dee4ee] border-solid bg-surface-white px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-[#000e53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    >
+                      VIEW COURSE
+                    </Link>
+                    <Link
+                      to={`/instructor/analytics?courseId=${course.id}`}
+                      className="flex h-[40px] w-[140px] items-center justify-center rounded-[9px] border border-[#dee4ee] bg-surface-white px-[10px] font-display text-[11px] font-bold text-aktif-navy hover:border-[#000e53]"
+                    >
+                      ANALYTICS
+                    </Link>
+                  </div>
                 </article>
               ))}
             </div>

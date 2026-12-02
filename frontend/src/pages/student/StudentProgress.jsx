@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
+import { backend } from '../../lib/backendAdapter'
 /**
  * Figma frame 140:2 — "Student · Progress".
  *
@@ -7,16 +9,39 @@ import { SiteFooter } from '../../components/ui/SiteFooter'
  * learning-view tabs, stat tiles, progress-by-course, recommendation and recent
  * activity.
  *
- * Progress values (percentages, counts, durations, course names) have no backend
- * endpoint at all, so every record value is expressed as neutral content inside
- * the reproduced structure. No percentage, count or course name is presented as
- * real data, and no learning activity is claimed.
+ * Completion records are loaded from the backend. Time and quiz metrics remain
+ * unavailable because the current progress response does not provide them.
  *
  * Layout notes: containers use max-width and side-by-side regions stack below the
  * lg breakpoint so the page stays within the viewport at narrow widths.
  */
 
 export function StudentProgress() {
+  const [progress, setProgress] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    backend
+      .getMyProgress()
+      .then((records) => {
+        if (active) setProgress(records)
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'We couldn’t load progress.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const completedCount = progress.filter((item) => item.status === 'COMPLETED').length
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/courses/progress" />
@@ -73,6 +98,8 @@ export function StudentProgress() {
             </button>
           </div>
 
+          {error && <p role="alert" className="font-display text-[12px] text-state-danger">{error}</p>}
+
           <div className="flex w-full flex-col items-start gap-[24px] lg:flex-row lg:flex-wrap">
             {['MODULES COMPLETE', 'QUICK CHECK AVERAGE', 'PRACTICE COMPLETED', 'LEARNING TIME'].map(
               (label) => (
@@ -85,11 +112,15 @@ export function StudentProgress() {
                   </p>
 
                   <p className="font-display text-[26px] font-bold leading-[1.5] text-text-primary">
-                    —
+                    {label === 'MODULES COMPLETE' && !loading ? completedCount : '—'}
                   </p>
 
                   <p className="font-display text-[12px] leading-[1.5] text-text-secondary whitespace-pre-wrap">
-                    Progress data not available
+                    {label === 'MODULES COMPLETE'
+                      ? loading
+                        ? 'Loading progress records…'
+                        : 'Completed modules recorded by Aktibo LMS'
+                      : 'Not included in current progress data'}
                   </p>
                 </div>
               ),
@@ -102,12 +133,13 @@ export function StudentProgress() {
             </p>
 
             <h2 className="font-display text-[20px] font-bold text-text-primary whitespace-nowrap">
-              Courses not available
+              Module completion
             </h2>
 
             <p className="font-display text-[14px] leading-[1.5] text-text-primary whitespace-pre-wrap">
-              The backend does not expose the student’s courses yet, so no course progress can be
-              shown.
+              {loading
+                ? 'Loading your recorded progress…'
+                : `${progress.length} module progress records are saved across your courses.`}
             </p>
           </section>
 
@@ -121,7 +153,9 @@ export function StudentProgress() {
             </h2>
 
             <p className="font-display text-[14px] leading-[1.5] text-text-primary whitespace-pre-wrap">
-              The backend does not record learning activity yet, so there is nothing to display.
+              {progress.length
+                ? `${completedCount} modules completed · ${progress.length - completedCount} in progress or not completed`
+                : 'No module progress has been recorded yet.'}
             </p>
           </section>
         </div>

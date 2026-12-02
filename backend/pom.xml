@@ -48,7 +48,7 @@
             <version>${mysql.version}</version>
         </dependency>
 
-        <!-- Password hashing only; excludes Spring Security's web login/filter chain -->
+        <!-- JWT-backed API authorization; password hashing uses the same module -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>

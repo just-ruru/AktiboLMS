@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { SelectOptionOverlay } from '../../components/overlays/SelectOptionOverlay'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
-import { backend } from '../../lib/backendAdapter'
+import { backend, getSession } from '../../lib/backendAdapter'
 
 const CARD_STATUS = {
   PUBLISHED: 'Open to enroll',
@@ -31,6 +31,8 @@ export function StudentCourses() {
   const [pickerOpen, setPickerOpen] = useState(false)
 
   const [selectedCourse, setSelectedCourse] = useState(null)
+  const [enrolledCourseIds, setEnrolledCourseIds] = useState([])
+  const [showMyLearning, setShowMyLearning] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -41,6 +43,29 @@ export function StudentCourses() {
 
         setCourses(data)
         setStatus('ready')
+
+        if (getSession()?.role === 'STUDENT') {
+          backend
+            .getMyEnrollments()
+            .then((enrollments) =>
+              {
+                if (!active) return
+                setEnrolledCourseIds(
+                  enrollments
+                    .filter((enrollment) => enrollment.status !== 'CANCELLED')
+                    .map((enrollment) => enrollment.courseId),
+                )
+              },
+            )
+            .catch((error) => {
+              if (!active) return
+              setMessage(
+                error instanceof Error
+                  ? error.message
+                  : 'We couldn’t load your course enrolments.',
+              )
+            })
+        }
       })
       .catch(() => {
         if (!active) return
@@ -82,6 +107,7 @@ export function StudentCourses() {
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const filtered = courses.filter((course) => {
+      if (showMyLearning && !enrolledCourseIds.includes(course.id)) return false
       if (statusFilter !== 'ALL' && course.status !== statusFilter) return false
 
       if (!needle) return true
@@ -100,8 +126,28 @@ export function StudentCourses() {
 
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     })
-  }, [courses, query, sort, statusFilter])
+  }, [courses, enrolledCourseIds, query, showMyLearning, sort, statusFilter])
   const publishedCount = courses.filter((course) => course.status === 'PUBLISHED').length
+
+  async function enrollInCourse(title) {
+    const course = courses.find((item) => item.courseTitle === title)
+    if (!course) return
+
+    setSelectedCourse(course.courseTitle)
+    setMessage('')
+
+    try {
+      await backend.createEnrollment(course.id)
+      setEnrolledCourseIds((current) =>
+        current.includes(course.id) ? current : [...current, course.id],
+      )
+      setMessage(`You are enrolled in “${course.courseTitle}”.`)
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : 'We couldn’t enrol you in that course.',
+      )
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
@@ -136,8 +182,16 @@ export function StudentCourses() {
       <main className="mx-auto flex-1 w-full max-w-page px-6 pt-8">
         <div className="flex w-full max-w-[1296px] flex-col gap-[20px] pb-[40px]">
           {selectedCourse && (
-            <p role="status" className="font-display text-[12px] leading-[1.5] text-text-secondary">
-              Enrolment is not connected yet — no enrolment was created for “{selectedCourse}”.
+            <p
+              role={message.startsWith('You are enrolled') ? 'status' : 'alert'}
+              className="font-display text-[12px] leading-[1.5] text-text-secondary"
+            >
+              {message}
+            </p>
+          )}
+          {status === 'ready' && message && !selectedCourse && (
+            <p role="alert" className="font-display text-[12px] text-state-danger">
+              {message}
             </p>
           )}
 
@@ -146,13 +200,14 @@ export function StudentCourses() {
               ALL COURSES  {courses.length}
             </span>
 
-            <span
-              title="Enrolment tracking is not connected to the backend yet."
-              aria-disabled="true"
-              className="flex h-11 w-[224px] items-center justify-center rounded-[9px] border border-border-light bg-aktif-white font-display text-[12px] font-bold leading-[1.5] text-aktif-navy"
+            <button
+              type="button"
+              aria-pressed={showMyLearning}
+              onClick={() => setShowMyLearning((current) => !current)}
+              className={`flex h-11 w-[224px] items-center justify-center rounded-[9px] border font-display text-[12px] font-bold leading-[1.5] text-aktif-navy ${showMyLearning ? 'border-black bg-aktif-gold' : 'border-border-light bg-aktif-white'}`}
             >
-              MY LEARNING  —
-            </span>
+              MY LEARNING  {enrolledCourseIds.length}
+            </button>
 
             <button
               type="button"
@@ -214,23 +269,6 @@ export function StudentCourses() {
                 placeholder="Search course title, code, or instructor"
                 className="w-full bg-transparent font-display text-[13px] leading-[1.5] text-text-primary placeholder:text-text-secondary focus-visible:outline-none"
               />
-            </div>
-
-            <div
-              title="The backend has no categories endpoint yet."
-              aria-disabled="true"
-              className="flex h-[52px] w-full items-center justify-between rounded-[9px] border border-border-light bg-aktif-white pb-[15px] pl-4 pr-6 pt-[13px] xl:w-[280px]"
-            >
-              <span className="font-display text-[13px] leading-[1.5] text-text-primary">
-                All categories
-              </span>
-
-              <span
-                aria-hidden="true"
-                className="font-display text-[16px] leading-[1.5] text-text-secondary"
-              >
-                ▾
-              </span>
             </div>
 
             <div className="flex h-[52px] w-full items-center justify-between rounded-[9px] border border-border-light bg-aktif-white pb-[15px] pl-4 pr-6 pt-[13px] xl:w-[328px]">
@@ -343,10 +381,14 @@ export function StudentCourses() {
                     </div>
 
                     <Link
-                      to="/courses/subjects"
+                      to={`/courses/subjects?courseId=${course.id}`}
                       className={`flex h-10 w-[176px] shrink-0 items-center justify-center rounded-[9px] font-display text-[12px] font-bold leading-[1.5] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${course.status === 'PUBLISHED' ? 'border border-black bg-aktif-gold text-black hover:bg-amber-400' : 'border border-border-light bg-aktif-white text-aktif-navy hover:border-aktif-navy'}`}
                     >
-                      {course.status === 'PUBLISHED' ? 'OPEN COURSE' : 'VIEW COURSE'}
+                      {enrolledCourseIds.includes(course.id)
+                        ? 'CONTINUE LEARNING'
+                        : course.status === 'PUBLISHED'
+                          ? 'OPEN COURSE'
+                          : 'VIEW COURSE'}
                     </Link>
                   </div>
                 </li>
@@ -359,13 +401,12 @@ export function StudentCourses() {
       <SelectOptionOverlay
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        onSelect={(option) => {
-          setSelectedCourse(option)
-          setPickerOpen(false)
-        }}
+        onSelect={(option) => void enrollInCourse(option)}
         title="Choose a course"
         description="Pick a course from the catalogue to enrol in."
-        options={courses.map((course) => course.courseTitle)}
+        options={courses
+          .filter((course) => course.status === 'PUBLISHED')
+          .map((course) => course.courseTitle)}
       />
 
       <div className="pt-8">

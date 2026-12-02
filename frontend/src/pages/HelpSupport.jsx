@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 
@@ -27,8 +27,7 @@ const HELP_TOPICS = [
   {
     id: 'reset-password',
     question: 'How do I reset my password?',
-    answer:
-      'Open Password Recovery and enter the email address on your account. Password recovery is not connected yet, so no reset email is sent.',
+    answer: 'Open Password Recovery and enter the email address on your account.',
     action: {
       label: 'GO TO PASSWORD RECOVERY',
       to: '/forgot-password',
@@ -37,25 +36,11 @@ const HELP_TOPICS = [
   {
     id: 'run-activity',
     question: 'Why can’t I run an activity?',
-    answer:
-      'An activity needs a signed-in account and a published lesson. Signing in is not connected yet, so activities can only be previewed.',
+    answer: 'Sign in to access published lessons from your course workspace.',
   },
 ]
 
-const SAMPLE_DETAILS = {
-  name: 'Test Learner',
-  email: 'student@example.invalid',
-  message: 'This is a sample support request used to preview the form.',
-}
-
-const NOTE = {
-  title: 'TRY THE FLOW',
-  body: 'Click a field to fill an example, or use sample details. Support submission is not connected yet, so no message is sent.',
-}
-
 export function HelpSupport() {
-  const navigate = useNavigate()
-
   const [activeTopicId, setActiveTopicId] = useState(HELP_TOPICS[0].id)
 
   const [name, setName] = useState('')
@@ -82,19 +67,7 @@ export function HelpSupport() {
       return
     }
 
-    setStatus('')
-    navigate('/help/request-sent', {
-      state: {
-        email: email.trim(),
-      },
-    })
-  }
-
-  function fillSampleDetails() {
-    setName(SAMPLE_DETAILS.name)
-    setEmail(SAMPLE_DETAILS.email)
-    setMessage(SAMPLE_DETAILS.message)
-    setStatus('TEST-ONLY sample details filled. They are not a real request.')
+    setStatus('Support requests cannot be sent right now. Please try again later.')
   }
 
   return (
@@ -175,7 +148,7 @@ export function HelpSupport() {
             </h2>
 
             <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-              Describe what happened so the support team has the context they need.
+              Share the details you want to include in a support request.
             </p>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -242,14 +215,6 @@ export function HelpSupport() {
 
               <div className="flex flex-col gap-4 sm:flex-row">
                 <button
-                  type="button"
-                  onClick={fillSampleDetails}
-                  className="flex h-11 flex-1 items-center justify-center rounded-[9px] border border-[#dfe5f0] bg-surface-white px-[10px] font-display text-[11px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-                >
-                  USE SAMPLE DETAILS
-                </button>
-
-                <button
                   type="submit"
                   className="flex h-11 flex-1 items-center justify-center rounded-[9px] border border-aktif-navy bg-aktif-gold px-[10px] font-display text-[11px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
@@ -265,13 +230,6 @@ export function HelpSupport() {
                 {status}
               </p>
 
-              <div className="flex min-h-[96px] flex-col gap-2 rounded-lg bg-[#fff4cd] p-4">
-                <p className="font-display text-[10px] font-bold text-aktif-navy">{NOTE.title}</p>
-
-                <p className="font-display text-[11px] leading-[1.5] text-text-secondary">
-                  {NOTE.body}
-                </p>
-              </div>
             </form>
           </section>
         </div>

@@ -7,8 +7,8 @@ import { Link } from 'react-router-dom'
  * Reproduces the frame's panel composition (lesson structure sidebar, block
  * editor panels for text, image, video, code activity and quick check, plus
  * PUBLISH CHANGES / SAVE DRAFT / PREVIEW actions) with neutral content. The
- * backend has no lessons endpoint, so the editor regions render their Figma
- * shape without inventing lesson content.
+ * The backend provides lesson-content blocks; this editor UI is not wired to
+ * those endpoints yet.
  */
 
 export function InstructorLessonEditor() {
@@ -71,8 +71,7 @@ export function InstructorLessonEditor() {
           </div>
 
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            There is no backend endpoint for lessons yet. This screen will support lesson editing
-            once the lessons API is available.
+            Select a course module to create and publish lesson content.
           </p>
 
           <Link

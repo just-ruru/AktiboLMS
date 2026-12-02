@@ -4,11 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 /**
  * Figma frame 140:631 — "Instructor · Learner progress".
  *
- * Reproduces the frame's panel composition (learner summary, progress by
- * subject, current learning, recorded activity table) with neutral content.
- * The backend has no learner-progress endpoint, so the summary tiles and the
- * recorded-activity table keep their labels and headers but show no data, and
- * no invented learner or sample records appear anywhere.
+ * Reproduces the learner progress layout without inventing learner records.
  */
 
 export function InstructorLearnerProgress() {
@@ -60,8 +56,7 @@ export function InstructorLearnerProgress() {
           </div>
 
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            There is no backend endpoint for learner progress tracking yet. This screen will show
-            progress data once the progress API is available.
+            No learner progress data is available.
           </p>
 
           <Link

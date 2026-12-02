@@ -1,18 +1,45 @@
+import { useEffect, useState } from 'react'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { backend } from '../../lib/backendAdapter'
 /**
  * Figma frame 140:506 — "Instructor · Course analytics".
  *
  * Reproduces the frame's panel composition (metrics stat tiles, practice
  * accuracy by subject, where learners get stuck, learner performance table)
- * with neutral content. The backend has no analytics endpoint (getCourses and
- * getCourseAssignments only supply catalogue/assignment data), so the chart
- * and table keep their axes and headers but show no data, and no invented
- * learner or sample records appear anywhere.
+ * The supported enrollment, completion, and quiz-attempt metrics are loaded
+ * from the backend; detailed learner-level analytics are not exposed yet.
  */
 
 export function InstructorCourseAnalytics() {
+  const [searchParams] = useSearchParams()
+  const courseId = Number(searchParams.get('courseId'))
+  const [analytics, setAnalytics] = useState(null)
+  const [loading, setLoading] = useState(Boolean(courseId))
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!courseId) return
+
+    let active = true
+    backend
+      .getCourseAnalytics(courseId)
+      .then((result) => {
+        if (active) setAnalytics(result)
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'We couldn’t load analytics.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [courseId])
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/instructor/analytics" navIndicator="full" />
@@ -65,15 +92,19 @@ export function InstructorCourseAnalytics() {
         <section className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display text-[21px] font-bold text-text-primary">
-              Analytics unavailable
+              {analytics?.courseCode ? `Analytics · ${analytics.courseCode}` : 'Course analytics'}
             </h2>
 
-            <p className="font-display text-[12px] text-text-secondary">No analytics data</p>
+            <p className="font-display text-[12px] text-text-secondary">
+              {loading ? 'Loading…' : courseId ? 'Summary metrics' : 'No course selected'}
+            </p>
           </div>
 
+          {error && <p role="alert" className="font-display text-[12px] text-state-danger">{error}</p>}
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            There is no backend endpoint for course analytics yet. This screen will show analytics
-            once the analytics API is available.
+            {courseId
+              ? 'Summary counts are shown for this course.'
+              : 'Choose Analytics from a course card to view its summary metrics.'}
           </p>
 
           <Link
@@ -97,7 +128,7 @@ export function InstructorCourseAnalytics() {
               </p>
 
               <p className="font-display text-[26px] font-bold leading-[1.5] text-text-primary">
-                —
+                {loading ? '…' : analytics?.activeEnrollmentCount ?? '—'}
               </p>
             </div>
 
@@ -107,7 +138,7 @@ export function InstructorCourseAnalytics() {
               </p>
 
               <p className="font-display text-[26px] font-bold leading-[1.5] text-text-primary">
-                —
+                {analytics ? `${analytics.moduleCompletionCount} module completions` : '—'}
               </p>
             </div>
           </div>

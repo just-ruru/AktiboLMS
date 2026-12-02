@@ -65,8 +65,7 @@ export function InstructorPracticeEditor() {
           </div>
 
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            There is no backend endpoint for practice questions yet. This screen will support
-            practice management once the practice API is available.
+            No practice questions are available.
           </p>
 
           <Link

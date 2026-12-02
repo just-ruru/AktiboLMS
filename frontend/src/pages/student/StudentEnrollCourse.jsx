@@ -13,10 +13,8 @@ import { backend } from '../../lib/backendAdapter'
  * actions row (ALL COURSES / MY LEARNING / FILTERS), course search, category and
  * sort filters, the "N courses" summary, and the course grid.
  *
- * Only the course list has a confirmed backend source (backend.getCourses()).
- * Enrolment status, instructors, subject/module counts and progress have no
- * endpoint, so those values are rendered neutrally inside the reproduced card
- * structure. No sample course names, enrolments or progress are invented.
+ * Course listing and enrollment use the live backend; metadata not provided by
+ * the API remains explicitly neutral.
  *
  * Layout notes: containers use max-width and side-by-side regions stack below the
  * lg breakpoint so the page stays within the viewport at narrow widths.
@@ -32,6 +30,8 @@ export function StudentEnrollCourse() {
   const [pickerOpen, setPickerOpen] = useState(false)
 
   const [selectedCourse, setSelectedCourse] = useState(null)
+
+  const [enrolling, setEnrolling] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -54,6 +54,27 @@ export function StudentEnrollCourse() {
       active = false
     }
   }, [])
+
+  async function enrollInCourse(title) {
+    const course = courses.find((item) => item.courseTitle === title)
+    if (!course) return
+
+    setPickerOpen(false)
+    setSelectedCourse(course.courseTitle)
+    setMessage('')
+    setEnrolling(true)
+
+    try {
+      await backend.createEnrollment(course.id)
+      setMessage(`You are enrolled in “${course.courseTitle}”.`)
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : 'We couldn’t enrol you in that course.',
+      )
+    } finally {
+      setEnrolling(false)
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
@@ -90,8 +111,11 @@ export function StudentEnrollCourse() {
       <main className="mx-auto flex-1 w-full max-w-page px-6 pt-[32px]">
         <div className="flex w-full max-w-[1296px] flex-col gap-[20px] pb-[40px]">
           {selectedCourse && (
-            <p role="status" className="font-display text-[12px] leading-[1.5] text-text-secondary">
-              Enrolment is not connected yet — no enrolment was created for “{selectedCourse}”.
+            <p
+              role={message.startsWith('You are enrolled') ? 'status' : 'alert'}
+              className="font-display text-[12px] leading-[1.5] text-text-secondary"
+            >
+              {enrolling ? `Enrolling in “${selectedCourse}”…` : message}
             </p>
           )}
 
@@ -189,7 +213,7 @@ export function StudentEnrollCourse() {
 
               {status === 'ready' &&
                 courses.length > 0 &&
-                courses.map((course) => (
+                courses.filter((course) => course.status === 'PUBLISHED').map((course) => (
                   <div
                     className={`bg-surface-white border border-solid flex flex-col gap-[9px] h-full items-start overflow-clip p-[20px] relative rounded-[16px] shrink-0 w-full lg:w-[416px] ${selectedCourse === course.courseTitle ? 'border-aktif-navy' : 'border-border-light'}`}
                     key={course.id}
@@ -214,26 +238,8 @@ export function StudentEnrollCourse() {
                       </h3>
                     </div>
 
-                    <p className="font-display text-[12px] leading-[1.5] text-text-secondary whitespace-nowrap">
-                      Instructor not connected
-                    </p>
-
-                    <div className="flex flex-col h-[20px] items-start pt-[3px] w-[152px]">
-                      <p className="font-display text-[11px] leading-[1.5] text-text-secondary whitespace-nowrap">
-                        Subjects · modules not available
-                      </p>
-                    </div>
-
                     <div className="flex flex-col h-[51px] items-start pt-[11px] w-full">
                       <div className="flex flex-col lg:flex-row gap-[20px] lg:gap-[20px] h-[40px] items-start w-full">
-                        <div className="flex flex-col gap-[13px] h-[33px] items-start w-[180px]">
-                          <p className="font-display text-[10px] leading-[1.5] min-w-full text-text-secondary w-[min-content]">
-                            Progress not tracked
-                          </p>
-
-                          <div className="bg-[#e5eaf4] flex flex-col h-[5px] items-start overflow-clip relative rounded-[3px] shrink-0 w-[160px]" />
-                        </div>
-
                         <Link
                           to="/courses/lessons"
                           className="bg-aktif-gold border border-black border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[176px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
@@ -252,13 +258,12 @@ export function StudentEnrollCourse() {
       <SelectOptionOverlay
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        onSelect={(option) => {
-          setSelectedCourse(option)
-          setPickerOpen(false)
-        }}
+        onSelect={(option) => void enrollInCourse(option)}
         title="Choose a course"
         description="Pick a course from the catalogue to enroll in."
-        options={courses.map((course) => course.courseTitle)}
+        options={courses
+          .filter((course) => course.status === 'PUBLISHED')
+          .map((course) => course.courseTitle)}
       />
 
       <div className="pt-8">

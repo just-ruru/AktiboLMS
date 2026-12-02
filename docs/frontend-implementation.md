@@ -1,23 +1,31 @@
 # AKTIBOLMS Frontend Implementation Tracker
 
-> Living handoff for the frontend-only branch. Update the per-screen status, backend contract, and verification record as each screen is finished. This document distinguishes confirmed implementation from work still awaiting Figma/API evidence.
+> Living handoff for the integrated frontend in `dev`. Update the per-screen status, backend contract, and verification record as each screen is finished. This document distinguishes confirmed implementation from work still awaiting Figma/API evidence.
+
+## Current integration cleanup
+
+- The frontend adapter uses live API calls only; mock profile, course, and module fixtures and the `VITE_ENABLE_MOCK_DATA` switch have been removed.
+- Profile pages render server-provided fields only. Unsupported profile fields and nonfunctional sample-fill controls are omitted.
+- Yellow integration-status banners and prototype-only confirmation pages have been removed. Failed or unavailable actions report inline feedback; no reset email or support request is claimed as sent.
+- Static prototype lesson, quiz, and enrollment-confirmation routes have been removed. The interactive lesson page shows backend-loaded lesson blocks and completion controls only.
+- The screen ledgers below record historical UI verification from earlier iterations and are not a current inventory of routes or controls.
 
 ## Mission and constraints
 
 - Implement the remaining desktop-first application screens against the Figma frames; preserve responsive behavior and keyboard/screen-reader access.
 - Complete one screen end-to-end before starting the next: layout, content, states, interactions, integration boundary, and visual verification.
 - Match Figma for layout, typography, color, content, and assets. Do not fabricate Figma/backend data to fill a UI.
-- Keep forms backend-ready: use only confirmed request/response contracts and server-sourced options. Where an API is unavailable, keep the form usable for layout review but explain the disconnected state; do not simulate success.
+- Keep forms backend-ready: use only confirmed request/response contracts and server-sourced options. Where an API is unavailable, use neutral empty states and action-scoped error feedback; never simulate success.
 - Motion and transitions should feel intentional and premium, respect reduced-motion preferences, and never obscure task feedback.
-- Keep temporary fixture data isolated behind `VITE_ENABLE_MOCK_DATA`; it must be clearly identified and default off in the documented example configuration.
+- Do not use mock profile, course, or module records as substitutes for backend data.
 - This is a frontend-only branch. The goal is to merge alongside the backend-only branch in `dev`, not to invent a parallel backend contract.
 
 ## Confirmed project setup
 
-- Frontend stack: React, TypeScript, Vite, React Router DOM, Tailwind CSS, and oxlint.
+- Frontend stack: React, JavaScript/JSX, Vite, React Router DOM, Tailwind CSS, and oxlint.
 - Frontend app directory: `frontend/`.
-- The current frontend route table is in `frontend/src/App.tsx`.
-- Current routes in source: `/`, `/login`, `/register`, `/forgot-password`, `/forgot-password/sent`, `/reset-password`, `/reset-password/updated`, `/verify-email`, `/choose-role`, `/pricing`, `/help`, `/help/request-sent`, `/account-profile`, `/account-profile/edit`, `/account/security`, `/account/instructor-profile`, plus the student workspace (`/courses`, `/courses/subjects`, `/courses/subjects/modules`, `/courses/enroll`, `/courses/lessons`, `/courses/lessons/multimedia`, `/courses/practice/feedback`, `/courses/modules/complete`, `/courses/progress`), the instructor workspace (`/instructor/courses`, `/instructor/courses/subjects`, `/instructor/courses/modules`, `/instructor/courses/new`, `/instructor/lessons/edit`, `/instructor/practice/edit`, `/instructor/publish/review`, `/instructor/analytics`, `/instructor/progress`), the prototype states (`/practice/final-question`, `/practice/quick-check-results`, `/practice/loops`, `/enrollment/confirmed`), the overlay gallery (`/overlays`), and a catch-all `*` that renders the not-found screen.
+- The current frontend route table is in `frontend/src/App.jsx`.
+- Current routes in source: `/`, `/login`, `/register`, `/forgot-password`, `/choose-role`, `/pricing`, `/help`, `/account-profile`, `/account-profile/edit`, `/account/security`, `/account/instructor-profile`, the student workspace (`/courses`, `/courses/subjects`, `/courses/subjects/modules`, `/courses/enroll`, `/courses/lessons`, `/courses/progress`), the instructor workspace (`/instructor/courses`, `/instructor/courses/subjects`, `/instructor/courses/modules`, `/instructor/courses/new`, `/instructor/lessons/edit`, `/instructor/practice/edit`, `/instructor/publish/review`, `/instructor/analytics`, `/instructor/progress`), `/overlays`, and a catch-all `*` that renders the not-found screen.
 - The not-found screen is `frontend/src/pages/NotFound.tsx`; it keeps the site shell, states that the address does not match a screen, and offers `HOME` and `HELP & SUPPORT`.
 - npm scripts: `dev`, `build`, `lint`, `test:e2e`, and `preview`; browser tests use the checked-in `frontend/playwright.config.ts`.
 - Figma file key: `pbwH8HfRI2LyN2nJI9IKID`.
@@ -36,15 +44,12 @@ The frontend `Profile` shape currently follows the backend response fields: `id`
 
 - The boolean is serialized as `active`, not `isActive`: the Spring service exposes an `isActive()` getter and Jackson writes the property name `active`. The frontend interface was corrected to match the wire format rather than translating it, so `frontend/src/lib/backendAdapter.ts` declares `active: boolean` and `frontend/tests/register.spec.ts` mocks `active: true`.
 
-No current-user/session endpoint was found in the initial backend review. Do not guess a student ID to load a real user's profile. The profile page should remain empty/unavailable without an authorized identity mechanism.
+The login response now includes a role and user record. The frontend keeps the bearer token and user in tab-scoped session storage, and profile reads use the authenticated user's ID.
 
-### Temporary profile fixture
+### Frontend data
 
-- Toggle: `VITE_ENABLE_MOCK_DATA` in `frontend/.env.local`.
-- The checked-in example, `frontend/.env.example`, sets it to `false`.
-- The local ignored `.env.local` currently enables test data (`true`) for local UI review.
-- Disable the fixture by setting the value to `false` or removing it, then restart Vite. The Account Profile screen displays a visible test-data banner while the fixture is active.
-- The fixture contains only clearly labeled invalid/test values; it must never be represented as production data.
+- Profile, course, module, enrollment, lesson, progress, and analytics records are read from the backend API.
+- The frontend has no mock profile/course/module fixture switch. Empty and error states do not populate example records.
 
 ### Confirmed registration, course, and authentication contracts
 
@@ -54,7 +59,8 @@ The backend-only branch exposes student creation:
 - Success is HTTP `201` with `StudentResponse` (password omitted). Duplicate email/student ID may return `400` or `409`; validation returns `400` with a field-to-message `details` map.
 - The backend hashes the submitted password with BCrypt before storage.
 - The backend does not accept `phone` or `courseId` on student creation. There is no course-enrollment endpoint evidenced, so the Registration screen must not imply that course selection will be saved. `GET /api/courses` lists paginated, non-archived catalog courses and is not a registration/enrollment contract.
-- No dedicated login/authentication/JWT endpoint exists. Student creation does not establish a frontend login session. Password reset, email verification, role assignment, and support submission contracts remain unconfirmed.
+- `POST /api/auth/login` accepts email and password and returns a bearer token, role, and user record. The frontend routes students and instructors to their respective workspaces.
+- Student enrollment, lesson content blocks, module progress, course analytics, quizzes, and code submissions have backend endpoints. Email delivery/reset-link handoff, email verification, and support submission remain unavailable.
 - Backend local base URL documented by its README is `http://localhost:8080`; CORS allows `http://localhost:5173` for `/api/**`. Keep the base URL configurable through frontend environment configuration, not embedded in page code.
 
 Until the relevant endpoint is confirmed, screens must not claim successful authentication, email delivery, role assignment, password change, enrollment, or support submission. Registration may call the confirmed student-creation endpoint but must state accurately that login/email verification are not available.
@@ -64,12 +70,12 @@ Until the relevant endpoint is confirmed, screens must not claim successful auth
 The backend-only branch exposes instructor CRUD: `POST /api/instructors`, `GET /api/instructors/{id}`, `GET /api/instructors`, `PUT /api/instructors/{id}`, and `DELETE /api/instructors/{id}`.
 
 - `InstructorRequest` mirrors `StudentRequest`: required `instructorId`, `firstName`, `lastName`, `email`, `password` (6–255 characters); optional `description`. The update service re-hashes the password when one is supplied and returns `400` for duplicates, `404` for an unknown or inactive record.
-- Every endpoint is keyed by an explicit record ID and no current-user/session endpoint supplies one, so the Instructor Account Profile screen still cannot load or save an instructor. It now says so accurately — it is not connected because there is no signed-in instructor record, **not** because an instructor service is missing. An earlier revision of this tracker and the screen copy claimed the instructor endpoints did not exist; that was wrong and is corrected here.
+- Authenticated instructor profiles can be loaded by the current session ID. Instructor self-registration is still not represented by a frontend registration screen.
 - No instructor registration screen exists in the Figma inventory yet, so a pricing or role call-to-action for instructors routes to the role-selection screen rather than to an unimplemented form.
 
 ### Confirmed course, module, and assignment contracts
 
-The backend-only branch exposes the course catalogue and its module tree. These are the only learning-content endpoints that exist, so they are the only content the student and instructor screens are allowed to bind to.
+The backend exposes course, module, lesson-content, enrollment, progress, quiz, submission, and analytics endpoints. The frontend currently binds the core catalogue, module, enrollment, lesson-block, progress, and analytics flows.
 
 - `GET /api/courses` returns a Spring `Page`, so the JSON body is `{ "content": [...], "pageable": ..., "totalElements": ... }`. The frontend adapter unwraps `content`; list endpoints accept `page`, `size`, and `sort` query parameters.
 - `GET /api/courses/{id}`, `POST /api/courses`, `PUT /api/courses/{id}`, `DELETE /api/courses/{id}` cover single-course reads and writes.
@@ -77,39 +83,35 @@ The backend-only branch exposes the course catalogue and its module tree. These 
 - `GET /api/courses/{courseId}/modules`, `POST /api/courses/{courseId}/modules`, `PUT /api/courses/{courseId}/modules/{moduleId}`, `DELETE /api/courses/{courseId}/modules/{moduleId}` cover the module tree of one course.
 - `CourseModuleRequest` is `{ moduleTitle, sequenceOrder, published }` with `sequenceOrder` validated positive. Responses carry the booleans `published` and `archived` (not `isPublished`/`isArchived`).
 - `GET /api/courses/assignments`, `POST /api/courses/assignments`, `DELETE /api/courses/assignments` manage instructor-to-course assignments. `CourseAssignmentRequest` is `{ instructorId, semester, academicYear, role }`.
-- `frontend/src/lib/backendAdapter.ts` implements all of the above: `getCourses`, `getCourse`, `createCourse`, `updateCourse`, `deleteCourse`, `getCourseModules`, `createCourseModule`, `updateCourseModule`, `deleteCourseModule`, `getCourseAssignments`, `assignCourse`, `removeCourseAssignment`. Each returns the confirmed DTO and raises `BackendRequestError` (with `.status` and a field→message `.fieldErrors` map) for a `4xx` response.
-- The adapter's local fixture is still behind `VITE_ENABLE_MOCK_DATA` and contains only two clearly labelled sample courses (`DEMO-101`, `DEMO-102`) and their two sample modules.
+- `frontend/src/lib/backendAdapter.js` sends the session bearer token for protected calls and implements auth, profile, course, module, assignment, enrollment, lesson-content, progress, and analytics requests. Failures are surfaced as `BackendRequestError`.
 
-**Still absent from the backend**, and therefore unavailable to every screen in this branch: authentication/login/JWT, session or current-user endpoints, password reset, email verification, email sending, support tickets, enrollment, lessons, multimedia content, practice/quiz questions, feedback, module completion, learning progress, subjects or categories, learner rosters, analytics, and notifications. Screens for those areas render an explicit neutral state that says what is not connected, and never present the Figma sample content as a real record.
+Password reset tokens can be consumed by the backend but there is no email delivery to issue them to users. Email verification, support tickets, subjects/categories, detailed learner rosters, and notifications also remain unavailable. Quiz and code-submission APIs exist, but their interactive frontend controls are not yet wired to them.
 
 ### Confirmed profile update contract
 
 `PUT /api/students/{id}` mirrors the creation payload (`StudentRequest`): `studentId`, `firstName`, `lastName`, `email`, and `password` are required, `description` is optional.
 
-- The request ID is the student's numeric record ID, which the frontend cannot obtain yet because no current-user/session endpoint exists. The adapter (`frontend/src/lib/backendAdapter.ts`) implements the confirmed request shape — it sends the record's `studentId` and `description` unchanged so an edit never erases them — but the live call stays unreachable until an identity source exists.
+- The request ID is taken from the authenticated student session. The adapter sends the record's `studentId` and `description` unchanged so an edit never erases them.
 - `password` is validated as required (`@NotBlank`) even though the service only re-hashes it when a value is present. A profile update therefore has to carry a password, so the Edit profile screen collects one instead of pretending a save is possible. The service stores the submitted password again, so the screen asks for the current password.
 - The service returns `400` for validation failures and duplicate email/student ID, and `404` for an unknown or inactive record. Duplicate email is the realistic conflict for this screen.
-- The backend exposes no field for a phone number, date of birth, gender, or a separate display name. The Edit profile screen renders those four as unavailable rather than saving values the service would drop.
+- The backend exposes no field for a phone number, date of birth, gender, or a separate display name. Unsupported profile fields are omitted rather than shown as editable inputs.
 
 ### Confirmed password change contract
 
-There is no dedicated password endpoint, no session/current-user endpoint, and no password-reset flow. The only confirmed write path for a password is `PUT /api/students/{id}`, whose `password` field replaces the stored hash (`@NotBlank`, `@Size(min = 6, max = 255)`).
+`POST /api/auth/change-password` accepts `currentPassword` and `newPassword` for the authenticated account and verifies the current BCrypt hash before storing a new one.
 
-- `frontend/src/lib/backendAdapter.ts` exposes `changePassword(profile, newPassword)`, which sends the confirmed PUT with the record's unchanged `studentId`, `firstName`, `lastName`, `email`, and `description` and the new password in `password`.
-- The current password is deliberately **not** part of that call: the endpoint has no field for it, so sending it would expose a credential for nothing. It stays in the browser, where the screen only uses it to confirm the new password differs from the typed one.
-- The service does not verify the current password, and it re-hashes whatever it receives. The Security screen therefore states plainly that the current password is not sent and not verified, rather than claiming the old password was checked.
-- Because there is no current-user endpoint, the live call is unreachable: `getProfile()` returns nothing without the local fixture, so the screen reports that password changes are unavailable instead of guessing a student ID. The same gap means the live request shape cannot be exercised by the browser suite yet — the mock branch is what the tests cover.
+- The adapter sends both fields with the session bearer token; the backend rejects an incorrect current password.
 - The screen asks for at least 8 characters (the frame's guidance) while the service accepts 6; the stricter client rule is safe and documented.
 
-## Screen completion ledger
+## Historical screen completion ledger
 
 A screen is complete only after its Figma frame has been inspected, every visible state/control has been implemented, no unsupported data has been invented, and the verification record includes a fresh build/lint result plus browser evidence at the intended desktop size. Responsive checks are recorded where Figma has no mobile frame.
 
 | Screen | Figma frame | Source/status | Backend readiness | Verification |
 | --- | --- | --- | --- | --- |
 | Landing page | Existing landing frame (see prior implementation record) | Implemented in earlier work; not re-audited in this continuation | Static/contract-aware | Prior work; recheck only if shared components change materially |
-| Login | `24:7` | Complete in `frontend/src/pages/Login.tsx` | Auth not connected; submission reports unavailable rather than simulating success | Figma inspected and re-verified at 1440 × 1024. Runtime geometry matches: header 104px, workspace 792px, card x=410, y=215, 620 × 570px, footer 128px. Five Playwright cases pass: blank field set and geometry, `aria-current` on the nav Log in item, password show/hide preserving the value, no API call and no success claim on submit, and no horizontal overflow at 320/390/768/1024/1440. Build passes; lint retains the unrelated Account Profile warning at line 24. |
-| Registration | `25:44` | Complete in `frontend/src/pages/Register.tsx` | Confirmed `POST /api/students` contract; no course-enrollment or phone field, and no login session endpoint | Figma inspected and screenshot captured at 1440 × 1024. Browser geometry matches: header 104px; workspace 792px; card x=130, y=140, 1180 × 720px; footer 128px. Blank controlled fields use the confirmed request DTO (required Student ID, first/last name, email, password; optional description and password confirmation UI). Does not imply Course/Phone persistence, login, or email verification. Seven Playwright cases pass: desktop geometry/empty values, mismatch blocked, exact request payload and HTTP 201 state, HTTP 400 field errors, HTTP 409 duplicate conflict, network failure, and narrow-screen no-overflow. Build passes; lint retains the unrelated Account Profile warning at line 24. |
+| Login | `24:7` | Connected in `frontend/src/pages/Login.jsx` | Authenticated by `POST /api/auth/login`; role directs the user to the student or instructor workspace | Browser integration is newly connected; re-run visual/browser verification after integration. |
+| Registration | `25:44` | Connected in `frontend/src/pages/Register.jsx` | Creates the student then directs to sign-in; email verification is not implemented | Existing registration contract retained; re-run browser verification after integration. |
 | Choose your role | `149:2` | Complete in `frontend/src/pages/ChooseRole.tsx` | No role-assignment or session endpoint exists; the screen routes to a workspace and states that roles are not saved yet | Figma inspected and screenshot captured at 1440 × 960. Runtime geometry matches: header 104px, role workspace 715px, panel x=180, y=161.5, 1080 × 600px, footer inset 13px + 128px footer. The panel reproduces the 108px introduction, the two 488 × 276 role cards, the gold `CONTINUE AS STUDENT` / `CONTINUE AS INSTRUCTOR` buttons, the `BACK TO SIGN IN` link, and the closing note. The `LOG IN` nav item carries the current-page indicator because the frame sits in the sign-in flow. No API call is made on either choice. Five Playwright cases pass (desktop geometry, student destination, instructor destination, no role persistence, narrow-screen stacking without overflow). Build passes; lint retains the unrelated Account Profile warning at line 24. |
 | Account Profile (student) | `92:49` | Complete in `frontend/src/pages/AccountProfile.tsx` (rewritten for Figma parity) | `GET /api/students/{id}` requires an explicit ID and no current-user/session endpoint exists; values render from the loaded record and fall back to `Not available` | Figma inspected and screenshot captured at 1440 × 1240. Runtime geometry matches: header 104px, introduction band 208px, sidebar x=72 w=312px, details card x=416, y=352, 952px wide, `/assets/avatar.svg` at 219 × 219px, footer inset 24px + 128px footer. The Figma sample student identity (Hoshimi Miyabi, miyabi.hoshimi@hand.org, +1 650-213-7390) is never rendered. Deviation from the frame: a fourth uniform grid row carries the backend-only `Student ID` and `Description` fields, because the backend exposes them and hiding real data would be a worse outcome than an extra row. The band shows a gold `TEST DATA` notice while `VITE_ENABLE_MOCK_DATA` is on, and a disconnected-state notice otherwise. Six Playwright cases pass (desktop geometry, every field label plus both `+ Add` controls, no sample identity presented, labeled test-data banner, `MY ACCOUNT` marked current, no horizontal overflow at 320/390/768/1024/1440). Build passes; lint is clean (the previous `react(set-state-in-effect)` warning is resolved). |
 | Instructor Account Profile | `142:478` | Complete in `frontend/src/pages/InstructorAccountProfile.tsx` | Instructor CRUD exists (`GET`/`POST`/`PUT`/`DELETE /api/instructors`) but every endpoint needs an explicit record ID and no current-user/session endpoint supplies one; identity fields render as unavailable and every edit action reports that there is no signed-in instructor record | Figma inspected and screenshot captured at 1440 × 1142. Runtime geometry matches: header 104px, introduction band 208px, sidebar x=72 w=312px, details card x=416, y=352, 952 × 613px, footer inset 24px + 128px footer. The Figma sample identity (Mara Santos, phone, email) is never rendered; the sidebar shows `Not connected` / `Waiting for a signed-in instructor`, the four identity fields show `Not available`, and the Date of birth / Gender cells keep the Figma `+ Add` empty states as controls that report the missing identity source. Deviation from the frame: Figma overlays an `+ Add` link and an empty-state box in the same slot; the implementation renders only the empty-state control so the two do not overlap. Six Playwright cases pass (desktop geometry, no sample identity presented, no backend call, `MY ACCOUNT` marked current, edit action reports unavailable, no horizontal overflow at 320/390/768/1024/1440). Build passes; lint retains the unrelated Account Profile warning at line 24. |
@@ -125,7 +127,7 @@ A screen is complete only after its Figma frame has been inspected, every visibl
 | Password updated | `174:883` | Complete in `frontend/src/pages/PasswordUpdated.tsx` | Success state follows the confirmed backend response; the screen distinguishes a real update from a prototype-only one | Figma inspected and screenshot captured at 1440 × 1024. Runtime geometry matches: card x=380, y=260, 680 × 480px. The final line is state-dependent: a real update says the password has been changed, and the prototype path says "Prototype only · No real password has been changed." Covered by `tests/recovery-flow.spec.ts`. |
 | Figma overlays and variants | `174:1469`, `174:1478`, `174:1490` | Complete in `frontend/src/components/overlays/`; each overlay is now attached to its owning screen | Overlays render only the copy their owner supplies: the logout dialog states that only the preview session is reset (no session endpoint exists), the picker lists the courses `GET /api/courses` returned, and the validation dialog names the fields the owning form requires | Three Playwright cases cover the preview page (open/close, Escape, `aria-modal`). Three ownership cases pass: the account profile opens the logout dialog and returns to `/login` from it; the create-course form opens the validation dialog when required fields are missing; the enrol screen opens the picker and lists the API courses. Screenshots: `frontend/docs/screenshots/overlay-*-1440x1220.png`. |
 
-## Screen completion ledger — student, instructor, and prototype screens
+## Historical screen completion ledger — student, instructor, and prototype screens
 
 These rows were added after the 25 frames below were implemented. Each row records the frame, the file that implements it, the backend contract it binds to, and the evidence that was collected. "Neutral" means the frame's panel is reproduced but its records are replaced by an explicit statement of what is not connected — no Figma sample value is ever rendered as a backend record.
 
@@ -202,7 +204,7 @@ The rule every frame in this table follows: the frame's **composition** is repro
 | Figma node | Frame | Source file | Owning screen | Notes |
 | --- | --- | --- | --- | --- |
 | `174:1469` | Overlay · Form validation | `frontend/src/components/overlays/FormValidationOverlay.tsx` | Instructor · Create course (`/instructor/courses/new`) | The dialog's title and message are supplied by the owning form, so it names that form's required fields instead of a generic notice. |
-| `174:1478` | Overlay · Confirm logout | `frontend/src/components/overlays/ConfirmLogoutDialog.tsx` | Student and Instructor Account Profile (`/account-profile`, `/account/instructor-profile`) | Frame `92:49` places a "Session actions" block with a `Log out` control in the profile sidebar; that control now opens this dialog. The dialog states that only the preview session is reset, because no session endpoint exists. |
+| `174:1478` | Overlay · Confirm logout | `frontend/src/components/overlays/ConfirmLogoutDialog.jsx` | Student and Instructor Account Profile (`/account-profile`, `/account/instructor-profile`) | Logging out clears the current tab's session before returning to sign-in. |
 | `174:1490` | Overlay · Select an option | `frontend/src/components/overlays/SelectOptionOverlay.tsx` | Student · Enroll course (`/courses/enroll`) | The options are the courses `GET /api/courses` returned; the frame's four placeholder options are supplied by the caller, never invented inside the component. |
 
 All three overlays are also rendered together on `frontend/src/pages/overlays/OverlayPreview.tsx` (route `/overlays`) so a reviewer can inspect each one in isolation. Each is a keyboard-accessible `role="dialog"` with `aria-modal="true"`, an accessible name, focus moved into the layer on open, Escape to dismiss, and backdrop dismissal.
@@ -214,11 +216,11 @@ The frames' composition is reproduced exactly: the form-validation panel carries
 - `frontend/src/components/ui/Navbar.tsx` and `SiteFooter.tsx` are shared across auth/account views. Login work aligned their desktop frame contribution to the Figma login composition. The navbar now accepts `activePath` (override the highlighted nav item for screens that belong to another flow, e.g. the role screen in the sign-in flow) and `accountPath` (destination of the `MY ACCOUNT` item); the `MY ACCOUNT` item renders `aria-current="page"` and its full-width gold indicator only while it is the active route, so it stays marked on nested account screens such as `/account-profile/edit`.
 - `frontend/src/components/ui/SiteFooter.tsx` accepts `accountLabel` and `accountPath`; signed-out pages keep the `Log in` item while signed-in account screens show `My account`, matching frames `92:49` and `174:450`.
 - `frontend/src/components/account/AccountSidebar.tsx` is the shared account navigation sidebar (ACCOUNT OVERVIEW / EDIT PROFILE / PASSWORD & SECURITY / HELP & SUPPORT) with the active section marked `aria-current="page"`.
-- `frontend/src/lib/backendAdapter.ts` covers profile read/update, password change through the confirmed update endpoint, confirmed student creation, the confirmed course / course-module / course-assignment endpoints, and the environment-gated local fixture. It does not implement authentication/session, password reset, email verification, email sending, support submission, enrollment, lessons, practice, or progress — none of those endpoints exist in the backend-only branch.
+- `frontend/src/lib/backendAdapter.js` owns session storage, bearer headers, and the API operations currently connected to screens. Password-reset emails, quiz submissions, code submissions, and email verification remain unconnected.
 - `frontend/src/components/overlays/` holds the three reusable overlay components. Each takes its copy from props rather than hardcoding sample content, so the same component can serve any owning screen without presenting invented records.
 - `frontend/tests/support/viewport.ts` is the shared responsive helper. `assertNoOverflow(page)` waits for `document.fonts.ready` before measuring, because the Google Fonts stylesheet uses `display=swap`: measuring during the font swap reports a transient overflow that is not present in the settled layout.
 - `frontend/scripts/capture-screenshots.mjs` (`npm run screenshots`) captures one desktop screenshot per implemented frame into `frontend/docs/screenshots/`, including the three overlays. It expects the dev server on `http://127.0.0.1:5173` and fails the run if any screen logs a console or page error.
-- Registration uses blank controlled values, validates password confirmation, posts only confirmed `StudentRequest` fields, maps backend validation/duplicate errors, and reports profile creation only after HTTP 201. Course and phone are omitted because the backend cannot persist them. After a confirmed HTTP 201 the screen also offers a `CONTINUE TO VERIFICATION PREVIEW` link that carries the address the service returned into `/verify-email`.
+- Registration uses blank controlled values, validates password confirmation, posts only confirmed `StudentRequest` fields, maps backend validation/duplicate errors, and reports profile creation only after HTTP 201. Course and phone are omitted because the backend cannot persist them. Successful creation offers a sign-in link.
 - Every route in `frontend/src/App.tsx` now resolves to an implemented screen, and a catch-all `*` renders `frontend/src/pages/NotFound.tsx`, so a mistyped or stale address lands on a designed screen instead of a blank page. The navbar and footer `COURSES` item points at `/courses`, the student catalogue.
 - Motion: the shared utility classes are `animate-page-fade` (page wrapper), `animate-fade-in-up` (main card), plus `animate-fade-in`, `animate-slide-down`, and `animate-lift-up`. `frontend/src/index.css` disables every animation under `prefers-reduced-motion: reduce`, which is also what makes the geometry assertions in the browser suite stable — the suite emulates reduced motion before measuring.
 - Line height: headings and body copy that can wrap use a normal leading (`leading-[1.5]` or `leading-[1.35]`). `leading-[0]` was removed from the course-card titles and the lesson sidebars because a wrapped line under zero leading is drawn on top of the previous line — the course title "Sample course for UI testing" and the lesson sidebar labels were visibly overlapping before the fix.

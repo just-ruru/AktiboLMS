@@ -23,7 +23,7 @@ public class EnrollmentController {
     }
 
     @PostMapping("/enrollments")
-    @PreAuthorize("hasRole('STUDENT')")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId)")
     public ResponseEntity<EnrollmentResponse> enroll(@Valid @RequestBody EnrollmentRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(enrollmentService.enroll(request));
     }

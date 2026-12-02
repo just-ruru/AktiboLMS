@@ -147,10 +147,9 @@ export function Register() {
 
     try {
       const created = await backend.registerStudent(request)
-      // The address comes back from the service, so the verification preview
-      // shows the registered account rather than the typed value.
+      // Use the canonical address returned by the service for the sign-in link.
       setRegisteredEmail(created.email?.trim() || request.email)
-      setStatus('Student profile created. Sign-in and email verification are not available yet.')
+      setStatus('Your student account has been created. Sign in to continue.')
       setForm(INITIAL_FORM)
     } catch (error) {
       if (error instanceof BackendRequestError) {
@@ -257,7 +256,7 @@ export function Register() {
             <p
               role="status"
               aria-live="polite"
-              className="rounded-lg bg-[#fff4cd] p-3 font-display text-[12px] text-text-primary"
+              className="rounded-lg bg-green-50 p-3 font-display text-[12px] text-green-800"
             >
               {status}
             </p>
@@ -265,13 +264,10 @@ export function Register() {
 
           {registeredEmail && (
             <Link
-              to="/verify-email"
-              state={{
-                email: registeredEmail,
-              }}
+              to="/login"
               className="mx-auto flex h-11 w-full max-w-[689px] items-center justify-center rounded-[9px] border border-aktif-navy bg-aktif-gold px-3 font-display text-[11px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              CONTINUE TO VERIFICATION PREVIEW
+              SIGN IN AS {registeredEmail}
             </Link>
           )}
 

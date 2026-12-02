@@ -3,26 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 import { ConfirmLogoutDialog } from '../components/overlays/ConfirmLogoutDialog'
-import { backend, USE_MOCK_DATA } from '../lib/backendAdapter'
+import { backend } from '../lib/backendAdapter'
 
 const UNAVAILABLE = 'Not available'
-
-const OPTIONAL_FIELDS = [
-  {
-    label: 'Date of birth',
-    add: '+ Add Date of birth',
-  },
-  {
-    label: 'Gender',
-    add: '+ Add Gender',
-  },
-]
-
-const MOCK_NOTICE =
-  'TEST DATA — this temporary local profile is shown for UI review only. Set VITE_ENABLE_MOCK_DATA to false to use backend data.'
-
-const DISCONNECTED_NOTICE =
-  'Student profile is not connected to the backend yet — there is no current-user session endpoint, so account details cannot be loaded.'
 
 export function AccountProfile() {
   const navigate = useNavigate()
@@ -54,7 +37,6 @@ export function AccountProfile() {
   }, [loadProfile])
 
   const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : ''
-  const notice = USE_MOCK_DATA ? MOCK_NOTICE : DISCONNECTED_NOTICE
 
   const details = [
     {
@@ -64,10 +46,6 @@ export function AccountProfile() {
     {
       label: 'Last name',
       value: profile?.lastName,
-    },
-    {
-      label: 'Mobile number',
-      value: undefined,
     },
     {
       label: 'Email address',
@@ -99,12 +77,6 @@ export function AccountProfile() {
             Manage your personal information and account details.
           </p>
 
-          <p
-            role="status"
-            className={`font-['Inter'] text-[14px] leading-[1.4] ${USE_MOCK_DATA ? 'text-aktif-gold' : 'text-[#cdd5f0]'}`}
-          >
-            {notice}
-          </p>
         </div>
       </section>
 
@@ -120,7 +92,7 @@ export function AccountProfile() {
             </p>
 
             <p className="font-['Inter'] text-[28px] font-semibold leading-[1.4] text-text-secondary">
-              {loading ? 'Loading profile' : fullName || 'Not connected'}
+              {loading ? 'Loading profile' : fullName || UNAVAILABLE}
             </p>
 
             {profile?.email ? (
@@ -128,9 +100,7 @@ export function AccountProfile() {
                 {profile.email}
               </p>
             ) : (
-              <p className="font-['Inter'] text-[14px] text-text-secondary">
-                Profile service unavailable
-              </p>
+              <p className="font-['Inter'] text-[14px] text-text-secondary">—</p>
             )}
 
             <div className="h-px w-full bg-border-light" />
@@ -224,35 +194,6 @@ export function AccountProfile() {
               </div>
 
               <div className="grid grid-cols-1 gap-8 border-b border-border-light md:grid-cols-2">
-                {OPTIONAL_FIELDS.map(({ label, add }) => (
-                  <div className="min-h-[112px] pt-5" key={label}>
-                    <p className="font-['Inter'] text-[14px] font-medium text-text-secondary">
-                      {label}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={() => navigate('/account-profile/edit')}
-                      className="mt-2 flex h-14 w-full items-center gap-3 rounded-md border border-[#5d6994] bg-surface-light px-4 text-left transition-colors hover:border-aktif-navy"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="flex size-6 items-center justify-center text-[18px] text-[#5d6994]"
-                      >
-                        +
-                      </span>
-                      <span className="flex flex-col">
-                        <span className="font-['Inter'] text-[14px] text-[#5d6994]">{add}</span>
-                        <span className="font-['Inter'] text-[11px] text-[#8c94a6]">
-                          Optional — can be added later
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 gap-8 border-b border-border-light md:grid-cols-2">
                 {details.slice(4).map(({ label, value }) => (
                   <div className="min-h-[112px] pt-5" key={label}>
                     <p className="font-['Inter'] text-[14px] font-medium text-text-secondary">
@@ -279,6 +220,7 @@ export function AccountProfile() {
         onClose={() => setLogoutOpen(false)}
         onLogout={() => {
           setLogoutOpen(false)
+          backend.logout()
           navigate('/login')
         }}
       />

@@ -134,11 +134,7 @@ export function InstructorSubjects() {
           </div>
 
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            Subjects unavailable.
-          </p>
-
-          <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            The subjects endpoint is not available yet.
+            No subjects are available.
           </p>
         </section>
 
@@ -148,7 +144,7 @@ export function InstructorSubjects() {
           </h2>
 
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            No course updates available. The backend does not publish course updates yet.
+            No course updates are available.
           </p>
         </section>
 
@@ -156,7 +152,7 @@ export function InstructorSubjects() {
           <h2 className="font-display text-[21px] font-bold text-text-primary">Enrolment access</h2>
 
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            No enrolment access records available. The backend does not track enrolment access yet.
+            No enrolment access records are available.
           </p>
         </section>
       </main>

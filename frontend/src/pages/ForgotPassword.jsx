@@ -1,43 +1,21 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 
-const SAMPLE_EMAIL = 'student@example.invalid'
-
-const PROTOTYPE_NOTICE =
-  'If an account exists, a reset link would be sent. No email is sent in this prototype.'
-
 export function ForgotPassword() {
-  const navigate = useNavigate()
-
   const [email, setEmail] = useState('')
 
-  const [notice, setNotice] = useState(PROTOTYPE_NOTICE)
-
-  const [noticeIsLive, setNoticeIsLive] = useState(false)
+  const [status, setStatus] = useState('')
 
   function handleSubmit(event) {
     event.preventDefault()
-    // The backend has no reset-request endpoint, so nothing is transmitted.
-    // The confirmation screen states that plainly.
-    navigate('/forgot-password/sent', {
-      state: {
-        email: email.trim(),
-      },
-    })
-  }
-
-  function fillSampleEmail() {
-    setEmail(SAMPLE_EMAIL)
-    setNotice('TEST-ONLY sample address filled. It cannot receive email.')
-    setNoticeIsLive(true)
+    setStatus('Password reset is unavailable right now. Please try again later.')
   }
 
   function updateEmail(value) {
     setEmail(value)
-    setNotice(PROTOTYPE_NOTICE)
-    setNoticeIsLive(false)
+    setStatus('')
   }
 
   return (
@@ -82,14 +60,6 @@ export function ForgotPassword() {
           </label>
 
           <button
-            type="button"
-            onClick={fillSampleEmail}
-            className="h-11 w-full rounded-[9px] border border-border-light bg-white font-display text-[11px] font-bold text-aktif-navy transition-colors hover:bg-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-          >
-            USE SAMPLE EMAIL
-          </button>
-
-          <button
             type="submit"
             className="h-11 w-full rounded-[9px] border border-aktif-navy bg-aktif-gold font-display text-[11px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
@@ -103,13 +73,11 @@ export function ForgotPassword() {
             Log in
           </Link>
 
-          <p
-            role={noticeIsLive ? 'status' : undefined}
-            aria-live={noticeIsLive ? 'polite' : undefined}
-            className="flex h-[72px] items-center rounded-lg bg-[#fff4cd] p-[14px] font-display text-[11px] text-text-secondary"
-          >
-            {notice}
-          </p>
+          {status && (
+            <p role="alert" className="font-display text-[12px] text-state-danger">
+              {status}
+            </p>
+          )}
 
           <Link
             to="/help"
