@@ -1,20 +1,39 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
+import { BackendRequestError, backend } from '../lib/backendAdapter'
 
 export function Login() {
-  const [username, setUsername] = useState('')
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
 
   const [password, setPassword] = useState('')
 
   const [showPassword, setShowPassword] = useState(false)
 
   const [status, setStatus] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setStatus('Sign in will be available when the backend is connected.')
+    setStatus('')
+    setIsSubmitting(true)
+
+    try {
+      const session = await backend.login({ email: email.trim(), password })
+      navigate(session.role === 'INSTRUCTOR' ? '/instructor/courses' : '/courses', {
+        replace: true,
+      })
+    } catch (error) {
+      setStatus(
+        error instanceof BackendRequestError
+          ? error.message
+          : 'We couldn’t sign you in. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -37,15 +56,16 @@ export function Login() {
           </header>
 
           <div className="space-y-3">
-            <label className="block font-display text-[12px] font-bold" htmlFor="username">
-              Username or email <span aria-hidden="true">*</span>
+            <label className="block font-display text-[12px] font-bold" htmlFor="email">
+              Email address <span aria-hidden="true">*</span>
               <input
-                id="username"
-                autoComplete="username"
+                id="email"
+                type="email"
+                autoComplete="email"
                 required
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                placeholder="Enter username or email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="Enter your email"
                 className="mt-2 h-12 w-full rounded-lg border border-[#dfe5f0] bg-white px-3 font-display text-[12px] font-normal placeholder:text-text-secondary focus:border-aktif-navy focus:outline-none focus:ring-2 focus:ring-border-focus"
               />
             </label>
@@ -76,14 +96,15 @@ export function Login() {
 
           <button
             type="submit"
-            className="mt-3 h-11 w-full rounded-[9px] border border-aktif-navy bg-aktif-gold px-3 font-display text-[11px] font-bold text-aktif-navy transition-colors hover:bg-amber-400"
+            disabled={isSubmitting}
+            className="mt-3 h-11 w-full rounded-[9px] border border-aktif-navy bg-aktif-gold px-3 font-display text-[11px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 disabled:cursor-wait disabled:opacity-70"
           >
-            SIGN IN
+            {isSubmitting ? 'SIGNING IN…' : 'SIGN IN'}
           </button>
 
           {status && (
             <p
-              role="status"
+              role="alert"
               className="mt-4 rounded-lg bg-[#fff4cd] p-[14px] font-display text-[12px] text-text-secondary"
             >
               {status}

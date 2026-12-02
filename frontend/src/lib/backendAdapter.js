@@ -94,6 +94,40 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:808
   /\/+$/,
   '',
 )
+const SESSION_KEY = 'aktibo.session'
+
+export function getSession() {
+  const serialized = window.sessionStorage.getItem(SESSION_KEY)
+
+  if (!serialized) return null
+
+  try {
+    const session = JSON.parse(serialized)
+
+    if (
+      session &&
+      typeof session.accessToken === 'string' &&
+      session.user &&
+      ['STUDENT', 'INSTRUCTOR'].includes(session.role)
+    ) {
+      return session
+    }
+  } catch {
+    window.sessionStorage.removeItem(SESSION_KEY)
+    return null
+  }
+
+  window.sessionStorage.removeItem(SESSION_KEY)
+  return null
+}
+
+function saveSession(session) {
+  window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+}
+
+export function logout() {
+  window.sessionStorage.removeItem(SESSION_KEY)
+}
 
 function readFieldErrors(payload) {
   const details =
@@ -116,18 +150,61 @@ function readPageContent(payload) {
 }
 
 async function sendRequest(path, init) {
+  const { failureMessage, headers, ...requestInit } = init
+  const session = path === '/api/auth/login' ? null : getSession()
+
   try {
     return await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+      ...requestInit,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
+        ...(headers ?? {}),
+      },
     })
   } catch {
-    throw new BackendRequestError(init.failureMessage, 0)
+    throw new BackendRequestError(failureMessage, 0)
   }
 }
 
 async function readJson(response) {
   return response.json().catch(() => null)
+}
+
+async function login(credentials) {
+  const response = await sendRequest('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(credentials),
+    failureMessage: 'We couldn’t connect to sign-in. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || payload?.message || 'We couldn’t sign you in. Check your email and password.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  if (
+    !payload ||
+    typeof payload.accessToken !== 'string' ||
+    !payload.user ||
+    !['STUDENT', 'INSTRUCTOR'].includes(payload.role)
+  ) {
+    throw new BackendRequestError('The sign-in service returned an invalid response.', response.status)
+  }
+
+  const session = {
+    accessToken: payload.accessToken,
+    tokenType: payload.tokenType || 'Bearer',
+    role: payload.role,
+    user: payload.user,
+  }
+  saveSession(session)
+
+  return session
 }
 
 async function registerStudent(request) {
@@ -423,6 +500,8 @@ async function removeCourseAssignment(assignment) {
 }
 
 export const backend = {
+  login,
+  logout,
   getProfile: async () => (USE_MOCK_DATA ? { ...MOCK_PROFILE } : null),
   updateProfile: async (profile, changes) => {
     if (!USE_MOCK_DATA) {

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 import { ConfirmLogoutDialog } from '../components/overlays/ConfirmLogoutDialog'
-import { backend, USE_MOCK_DATA } from '../lib/backendAdapter'
+import { backend, logout, USE_MOCK_DATA } from '../lib/backendAdapter'
 
 const UNAVAILABLE = 'Not available'
 
@@ -279,6 +279,7 @@ export function AccountProfile() {
         onClose={() => setLogoutOpen(false)}
         onLogout={() => {
           setLogoutOpen(false)
+          logout()
           navigate('/login')
         }}
       />

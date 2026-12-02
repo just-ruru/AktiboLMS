@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { getSession } from '../../lib/backendAdapter'
 
 const NAV_LINKS = [
   {
@@ -23,12 +24,19 @@ export function Navbar({
   className = '',
   accountName,
   activePath,
-  accountPath = '/account-profile',
+  accountPath,
   contentAligned = false,
   navIndicator = 'bar',
   ...props
 }) {
   const location = useLocation()
+  const session = getSession()
+  const sessionRole = ['STUDENT', 'INSTRUCTOR'].includes(session?.role) ? session.role : undefined
+  const role =
+    sessionRole ?? (accountName?.toUpperCase().includes('INSTRUCTOR') ? 'INSTRUCTOR' : 'STUDENT')
+  const resolvedAccountName = sessionRole ?? accountName
+  const resolvedAccountPath =
+    accountPath ?? (role === 'INSTRUCTOR' ? '/account/instructor-profile' : '/account-profile')
 
   const [menuOpen, setMenuOpen] = useState(false)
   const currentPath = activePath ?? location.pathname
@@ -36,8 +44,8 @@ export function Navbar({
   const active = (to) => (to === '/' ? currentPath === '/' : currentPath === to)
   const mobileLinks = [
     ...NAV_LINKS,
-    ...(accountName
-      ? [{ to: accountPath, label: 'MY ACCOUNT' }]
+    ...(resolvedAccountName
+      ? [{ to: resolvedAccountPath, label: 'MY ACCOUNT' }]
       : [
           { to: '/login', label: 'LOG IN' },
           { to: '/register', label: 'REGISTER' },
@@ -81,21 +89,21 @@ export function Navbar({
         </div>
 
         <div className="hidden items-center gap-4 xl:flex">
-          {accountName ? (
+          {resolvedAccountName ? (
             <>
               <Link
-                to={accountPath}
-                aria-current={active(accountPath) ? 'page' : undefined}
-                className={`navbar-link relative flex h-12 w-40 items-center justify-center rounded-[9px] font-display text-[16px] ${active(accountPath) ? 'text-aktif-gold' : 'text-text-inverse'}`}
+                to={resolvedAccountPath}
+                aria-current={active(resolvedAccountPath) ? 'page' : undefined}
+                className={`navbar-link relative flex h-12 w-40 items-center justify-center rounded-[9px] font-display text-[16px] ${active(resolvedAccountPath) ? 'text-aktif-gold' : 'text-text-inverse'}`}
               >
                 MY ACCOUNT
-                {active(accountPath) && (
+                {active(resolvedAccountPath) && (
                   <span className="navbar-indicator absolute bottom-0 left-0 h-[2px] w-full bg-aktif-gold" />
                 )}
               </Link>
 
               <span className="flex h-12 w-40 items-center justify-center truncate rounded-[9px] border border-white/40 px-3 font-display text-[12px] uppercase text-text-inverse">
-                {accountName}
+                {resolvedAccountName}
               </span>
             </>
           ) : (
@@ -153,6 +161,11 @@ export function Navbar({
               {label}
             </Link>
           ))}
+          {resolvedAccountName && (
+            <span className="rounded border border-white/40 px-4 py-3 font-display text-[12px] uppercase text-text-inverse">
+              {resolvedAccountName}
+            </span>
+          )}
         </nav>
       )}
     </header>

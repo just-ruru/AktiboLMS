@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 import { ConfirmLogoutDialog } from '../components/overlays/ConfirmLogoutDialog'
+import { logout } from '../lib/backendAdapter'
 
 const DETAIL_ROWS = [
   [
@@ -220,6 +221,7 @@ export function InstructorAccountProfile() {
         onClose={() => setLogoutOpen(false)}
         onLogout={() => {
           setLogoutOpen(false)
+          logout()
           navigate('/login')
         }}
       />
