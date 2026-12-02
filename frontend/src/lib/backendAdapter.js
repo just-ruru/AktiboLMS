@@ -506,6 +506,80 @@ async function createCourseModule(courseId, moduleRequest) {
   return payload
 }
 
+async function getModuleContentBlocks(courseId, moduleId) {
+  const response = await sendRequest(`/api/courses/${courseId}/modules/${moduleId}/blocks`, {
+    method: 'GET',
+    failureMessage: 'We couldn’t connect to the activity service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t load activities for this module. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return readPageContent(payload)
+}
+
+async function createModuleContentBlock(courseId, moduleId, blockRequest) {
+  const response = await sendRequest(`/api/courses/${courseId}/modules/${moduleId}/blocks`, {
+    method: 'POST',
+    body: JSON.stringify(blockRequest),
+    failureMessage: 'We couldn’t connect to the activity service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t create that activity. Review the details and try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
+async function getModuleQuizzes(courseId, moduleId) {
+  const response = await sendRequest(`/api/courses/${courseId}/modules/${moduleId}/quizzes`, {
+    method: 'GET',
+    failureMessage: 'We couldn’t connect to the quiz service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t load quizzes for this module. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return readPageContent(payload)
+}
+
+async function createModuleQuiz(courseId, moduleId, quizRequest) {
+  const response = await sendRequest(`/api/courses/${courseId}/modules/${moduleId}/quizzes`, {
+    method: 'POST',
+    body: JSON.stringify(quizRequest),
+    failureMessage: 'We couldn’t connect to the quiz service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t create that quiz. Review the details and try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
 async function updateCourseModule(courseId, moduleId, moduleRequest) {
   const response = await sendRequest(`/api/courses/${courseId}/modules/${moduleId}`, {
     method: 'PUT',
@@ -628,6 +702,10 @@ export const backend = {
   deleteCourse,
   getCourseModules,
   createCourseModule,
+  getModuleContentBlocks,
+  createModuleContentBlock,
+  getModuleQuizzes,
+  createModuleQuiz,
   updateCourseModule,
   deleteCourseModule,
   getCourseAssignments,
