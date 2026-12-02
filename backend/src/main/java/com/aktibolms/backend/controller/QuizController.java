@@ -1,0 +1,47 @@
+package com.aktibolms.backend.controller;
+
+import com.aktibolms.backend.dto.request.QuizRequest;
+import com.aktibolms.backend.dto.request.QuizSubmissionRequest;
+import com.aktibolms.backend.dto.response.QuizResponse;
+import com.aktibolms.backend.service.QuizService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+public class QuizController {
+    private final QuizService quizService;
+
+    public QuizController(QuizService quizService) {
+        this.quizService = quizService;
+    }
+
+    @PostMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<QuizResponse> create(@PathVariable Long courseId, @PathVariable Long moduleId,
+                                      @Valid @RequestBody QuizRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(quizService.create(courseId, moduleId, request));
+    }
+
+    @GetMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes")
+    public ResponseEntity<List<QuizResponse>> list(@PathVariable Long courseId, @PathVariable Long moduleId) {
+        return ResponseEntity.ok(quizService.list(courseId, moduleId));
+    }
+
+    @GetMapping("/api/quizzes/{quizId}")
+    public ResponseEntity<QuizResponse> get(@PathVariable Long quizId) {
+        return ResponseEntity.ok(quizService.get(quizId));
+    }
+
+    @PostMapping("/api/quizzes/{quizId}/attempts")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<Map<String, Object>> submit(
+            @PathVariable Long quizId, @Valid @RequestBody QuizSubmissionRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(quizService.submit(quizId, request));
+    }
+}

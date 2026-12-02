@@ -229,7 +229,7 @@ Per our agreement:
 | Instructor CRUD | You (this backend) | ✅ Done |
 | Course entity + CRUD | Teammate | ⏳ Pending |
 | Module/Subject entity + CRUD | Teammate | ⏳ Pending |
-| Auth / JWT / login | Pending | ⏳ Pending (API currently has no authentication) |
+| Auth / JWT / login | Implemented | ✅ JWT login, bearer authentication, roles, and ownership checks |
 | Enrollment / progress tracking | Pending | ⏳ Pending |
 
 When your teammate adds Course/Module, they should follow the same package structure

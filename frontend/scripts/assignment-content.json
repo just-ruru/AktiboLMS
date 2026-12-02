@@ -1,0 +1,203 @@
+{
+  "title": "AktiboLMS — Assignment Screenshots",
+  "meta": "Group: Nnyl Jake G. Rayos · Jhon Kyle Po · Johnler Cabo   |   Captured 1 December 2026, desktop viewport 1440 × 1220",
+  "note": "Every screenshot shows the application exactly as it runs today. Course, subject and module records are rendered from the local development fixture that the app ships with for UI testing; panels whose backend endpoints do not exist yet are shown in their empty state and are described as such in the captions below.",
+  "sections": [
+    {
+      "id": "must-1",
+      "label": "Must-have requirement 1",
+      "title": "The system must allow instructors to create, organize, and publish interactive lessons containing text, images, videos, and other learning materials.",
+      "screenshots": [
+        {
+          "title": "Instructor: Course catalogue",
+          "file": "instructor-courses-109-491-1440x1220.png",
+          "caption": "Instructor course management. The catalogue lists every course the instructor teaches with its status and activity count, and provides the CREATE COURSE action, course filters and a VIEW COURSE action per record."
+        },
+        {
+          "title": "Instructor: Create course",
+          "file": "instructor-create-course-109-156-1440x1220.png",
+          "caption": "Create course form. The instructor supplies the course code, course title, description, number of units and status (Draft, Published or Archived). Client-side validation is raised through the form validation overlay before the request is sent."
+        },
+        {
+          "title": "Instructor: Course subjects",
+          "file": "instructor-course-subjects-109-620-1440x1220.png",
+          "caption": "Organizing content within a course. The screen shows the teaching summary, the subject list for the selected course, its latest course update and the enrolment access state, with EDIT COURSE, SUBJECTS, MODULES and ACTIVITY navigation."
+        },
+        {
+          "title": "Instructor: Subject modules",
+          "file": "instructor-subject-modules-109-714-1440x1220.png",
+          "caption": "Module organization for a subject. Modules are listed per subject with their published state and activity, and the instructor can CREATE MODULE or move between the SUBJECTS and ACTIVITY views."
+        },
+        {
+          "title": "Instructor: Lesson editor",
+          "file": "instructor-lesson-editor-109-194-1440x1220.png",
+          "caption": "Lesson authoring. The editor is built around the lesson structure panel and a block editor that composes a lesson from Text, Image, Video, Code activity and Quick check blocks, with SAVE DRAFT, PREVIEW and PUBLISH CHANGES. The panels await the lessons backend endpoint and currently render their empty state."
+        },
+        {
+          "title": "Instructor: Practice editor",
+          "file": "instructor-practice-editor-140-756-1440x1220.png",
+          "caption": "Practice authoring. The question list holds the practice set for a lesson, and the editing area captures the prompt, the answer options and the feedback attached to each question, with SAVE QUESTION and PREVIEW QUESTION. The screen renders its empty state until the practice API is available."
+        },
+        {
+          "title": "Instructor: Review and publish",
+          "file": "instructor-publish-review-140-881-1440x1220.png",
+          "caption": "Publishing review. The instructor sees the lesson preview and the publishing summary before releasing the lesson, with PUBLISH CHANGES, BACK TO EDITOR and LEARNER PREVIEW. The preview renders its empty state until the lessons endpoint exists."
+        },
+        {
+          "title": "Student: Enroll in a course",
+          "file": "student-enroll-course-109-813-1440x1220.png",
+          "caption": "Student access to published lessons. The catalogue lists the published courses available for enrolment with the ENROLL COURSE action and a course picker, and each card reports the course status and enrolment state. The catalogue is populated from the local fixture."
+        },
+        {
+          "title": "Student: Enrollment confirmed",
+          "file": "prototype-enrollment-confirmed-142-387-1440x1220.png",
+          "caption": "Enrollment confirmation. Once a learner joins a course the platform confirms the enrollment and states that the next chapter is ready, linking onward to VIEW MY LEARNING and BACK TO COURSES."
+        }
+      ]
+    },
+    {
+      "id": "must-2",
+      "label": "Must-have requirement 2",
+      "title": "It must provide embedded coding environments for programming-related lessons, allowing students to write and execute code directly within the LMS.",
+      "screenshots": [
+        {
+          "title": "Interactive lesson with embedded Python activity",
+          "file": "prototype-loops-iteration-142-207-1440x1220.png",
+          "caption": "The coding environment is embedded directly in the lesson. The reading section, the TRY IT — PYTHON editor with its code, the RUN CODE action and the OUTPUT panel sit in one view, with the module sidebar and the quick check alongside, so the student never leaves the lesson."
+        },
+        {
+          "title": "Interactive lesson screen with embedded code activity",
+          "file": "student-interactive-lesson-109-118-1440x1220.png",
+          "caption": "The production interactive lesson screen carries the same structure: a reading panel, the embedded coding activity with its editor, RUN CODE and output panel, and the quick-check options. The lesson content itself is not served by the backend yet, so those panels render their empty state."
+        }
+      ]
+    },
+    {
+      "id": "must-3",
+      "label": "Must-have requirement 3",
+      "title": "The system must also support short quizzes and practice questions that students can answer immediately after relevant lessons.",
+      "screenshots": [
+        {
+          "title": "Final practice question",
+          "file": "prototype-final-practice-142-3-1440x1220.png",
+          "caption": "A short check that follows the lesson content. The question is presented in place — question 3 of 3, single answer — with its answer options and a BACK TO LESSON control, so the student answers without leaving the lesson flow."
+        },
+        {
+          "title": "Quick check results",
+          "file": "prototype-quick-check-results-142-105-1440x1220.png",
+          "caption": "What happens after the quick check is submitted: the results are saved and reported on the spot, with the result recorded, a REVIEW QUICK CHECK action and a link to VIEW LEARNING PROGRESS."
+        },
+        {
+          "title": "Practice feedback",
+          "file": "student-practice-feedback-140-254-1440x1220.png",
+          "caption": "The feedback screen that follows a practice answer, carrying the question, the answer feedback and the NEXT QUESTION control. The question content awaits the practice backend endpoint and currently renders its empty state."
+        }
+      ]
+    },
+    {
+      "id": "must-4",
+      "label": "Must-have requirement 4",
+      "title": "Student progress, completed lessons, and quiz results must be recorded and accessible through the system.",
+      "screenshots": [
+        {
+          "title": "Student: Courses with enrolment and progress state",
+          "file": "student-courses-109-4-1440x1220.png",
+          "caption": "Entry point to the learner's records. Each enrolled course reports its enrolment status and progress state, and the MY LEARNING filter narrows the list to the courses the student is taking. The course list is populated from the local fixture."
+        },
+        {
+          "title": "Student: Course subjects",
+          "file": "student-course-subjects-109-42-1440x1220.png",
+          "caption": "The subjects of the selected course, reached from the learner's course record, with the latest course update and the next learning activity."
+        },
+        {
+          "title": "Student: Course modules with completion status",
+          "file": "student-subject-modules-109-80-1440x1220.png",
+          "caption": "The module list for a course. Each module carries its sequence, published state and activity entry point (START), and the panel lists the learning activities a module contains: read a short lesson, try code in place, and check your understanding. Completion tracking is not yet served by the backend."
+        },
+        {
+          "title": "Student: Module complete",
+          "file": "student-module-complete-140-380-1440x1220.png",
+          "caption": "A completed lesson is recorded on the module completion screen, which reports COMPLETED & SAVED, lists the activity outcomes for the module and offers CONTINUE TO LOOPS or START NEXT MODULE."
+        },
+        {
+          "title": "Student: Learning progress",
+          "file": "student-learning-progress-140-2-1440x1220.png",
+          "caption": "The learner's recorded progress: modules complete, quick check average, practice completed and learning time, together with course progress and recent activity. The figures await the progress endpoints and currently render their empty state."
+        }
+      ]
+    },
+    {
+      "id": "should-1",
+      "label": "Should-have requirement 1",
+      "title": "The system should provide interactive lesson elements such as expandable sections, clickable content, and multimedia activities to make lessons less text-heavy.",
+      "screenshots": [
+        {
+          "title": "Multimedia lesson: video, explore tips and practice item",
+          "file": "student-multimedia-lesson-140-128-1440x1220.png",
+          "caption": "A lesson broken into short interactive sections rather than a wall of text: a WATCH video panel, an EXPANDABLE set of explore tips, and an APPLY practice item that leads straight into the quick check via START QUICK CHECK. The media itself awaits the multimedia endpoint and renders its empty state."
+        },
+        {
+          "title": "Interactive lesson: clickable quick check and lesson panels",
+          "file": "student-interactive-lesson-109-118-1440x1220.png",
+          "caption": "The lesson player with its expandable reading and try-it sections and a clickable quick check: the learner picks an answer inline (A — IF / B — ELSE) and checks the result without leaving the lesson. The question content awaits the practice backend endpoint."
+        }
+      ]
+    },
+    {
+      "id": "should-2",
+      "label": "Should-have requirement 2",
+      "title": "It should provide immediate feedback after students answer practice questions or complete coding activities.",
+      "screenshots": [
+        {
+          "title": "Practice feedback after answering",
+          "file": "student-practice-feedback-140-254-1440x1220.png",
+          "caption": "Feedback is delivered on the answer itself, on the screen the student reaches straight after submitting: the question, the feedback for the answer and the NEXT QUESTION control that continues the practice run."
+        },
+        {
+          "title": "Quick check feedback and results",
+          "file": "prototype-quick-check-results-142-105-1440x1220.png",
+          "caption": "The quick check reports its outcome immediately after submission — the result is shown and saved at once, with REVIEW QUICK CHECK to revisit the answers and VIEW LEARNING PROGRESS to see the recorded result."
+        },
+        {
+          "title": "Immediate feedback on the coding activity",
+          "file": "prototype-loops-iteration-142-207-1440x1220.png",
+          "caption": "The coding activity gives its feedback in place: the output panel shows what the run produced and the quick check confirms the answer with an explanation, so the learner sees the outcome of the code and of the answer together."
+        }
+      ]
+    },
+    {
+      "id": "should-3",
+      "label": "Should-have requirement 3",
+      "title": "Instructors should be able to review student performance and identify lessons or activities where students commonly encounter difficulties.",
+      "screenshots": [
+        {
+          "title": "Instructor: Course performance",
+          "file": "instructor-course-analytics-140-506-1440x1220.png",
+          "caption": "Course-level review for the instructor: practice accuracy by subject, a where learners get stuck panel that surfaces the activities learners struggle with, and the learner overview. The figures await the analytics endpoint and render their empty state."
+        },
+        {
+          "title": "Instructor: Learner progress",
+          "file": "instructor-learner-progress-140-631-1440x1220.png",
+          "caption": "Per-learner view behind the analytics screen: the learner summary, progress by subject, the learner's current learning and their recorded activity, so an instructor can follow an individual student through the course."
+        }
+      ]
+    },
+    {
+      "id": "should-4",
+      "label": "Should-have requirement 4",
+      "title": "The platform should also provide a progress dashboard showing completion rates, activity history, and learning performance.",
+      "screenshots": [
+        {
+          "title": "Progress dashboard: overview",
+          "file": "student-learning-progress-140-2-1440x1220.png",
+          "caption": "The learner's progress dashboard. The OVERVIEW view reports completion (modules complete, practice completed), learning performance (quick check average, learning time), the learner's courses and their recent activity; the ACTIVITY HISTORY and QUIZ RESULTS views sit beside it as tabbed sections."
+        },
+        {
+          "title": "Completed lessons surfaced on the module completion screen",
+          "file": "student-module-complete-140-380-1440x1220.png",
+          "caption": "Completion that feeds the dashboard: the module is marked COMPLETED & SAVED and the activity outcomes for the lesson are listed, giving the learner and the instructor the same completion record."
+        }
+      ]
+    }
+  ]
+}

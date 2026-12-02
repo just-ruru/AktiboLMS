@@ -89,6 +89,11 @@ See `SETUP.md` for backend setup and onboarding instructions.
 
 ## Notes
 
-- Spring Security's web starter is not included, so endpoints currently have no login or authorization. BCrypt hashing is retained through the crypto-only library. Add authentication and role-based authorization before exposing the API beyond trusted local development; course assignments are not yet used to authorize instructor access, and published content is not yet restricted to enrolled students.
+- Authentication is provided by JWT bearer tokens through `/api/auth/login`.
+- Student and instructor mutations enforce ownership and role checks.
+- Set `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, database credentials, and `CODE_RUNNER_URL` for deployment.
+- Password-reset delivery requires a configured mail provider.
+- Published content and enrollment authorization should still receive dedicated integration tests before production.
 - Courses and modules are archived rather than hard-deleted, preserving their IDs for future enrollment and progress records.
-- Module content blocks, enrollments, quizzes, and student progress/submissions remain separate follow-up work.
+- Password-reset email delivery is still pending.
+- The public Piston provider requires credentials or a replacement code runner for live execution.

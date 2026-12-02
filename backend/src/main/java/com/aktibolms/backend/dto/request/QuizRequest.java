@@ -1,0 +1,19 @@
+package com.aktibolms.backend.dto.request;
+
+import jakarta.validation.constraints.*;
+
+public class QuizRequest {
+    @NotBlank @Size(max = 200) private String title;
+    @NotBlank private String questionsJson;
+    @NotNull @Positive private Integer passingScore;
+    private boolean published;
+
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+    public String getQuestionsJson() { return questionsJson; }
+    public void setQuestionsJson(String questionsJson) { this.questionsJson = questionsJson; }
+    public Integer getPassingScore() { return passingScore; }
+    public void setPassingScore(Integer passingScore) { this.passingScore = passingScore; }
+    public boolean isPublished() { return published; }
+    public void setPublished(boolean published) { this.published = published; }
+}

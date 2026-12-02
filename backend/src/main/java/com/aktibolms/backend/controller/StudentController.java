@@ -18,6 +18,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.Map;
 
@@ -33,8 +34,7 @@ import java.util.Map;
  *   PUT    /api/students/{id}         - Update student profile
  *   DELETE /api/students/{id}         - Deactivate student account (soft delete)
  *
- * These endpoints are open (no auth) for local development. Secure them with
- * Spring Security + JWT when the auth layer is built.
+ * Mutating endpoints require a JWT bearer token and appropriate role/ownership.
  */
 @Tag(name = "Students", description = "Student account CRUD operations")
 @RestController
@@ -65,6 +65,7 @@ public class StudentController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#id)")
     public ResponseEntity<StudentResponse> getStudentById(
             @Parameter(description = "Student ID", example = "1") @PathVariable Long id) {
         StudentResponse student = studentService.getStudentById(id);
@@ -78,6 +79,7 @@ public class StudentController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @GetMapping
+    @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<Page<StudentResponse>> getAllStudents(
             @Parameter(hidden = true)
             @PageableDefault(size = 20, sort = "createdAt", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
@@ -94,6 +96,7 @@ public class StudentController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#id)")
     public ResponseEntity<StudentResponse> updateStudent(
             @Parameter(description = "Student ID", example = "1") @PathVariable Long id,
             @Valid @RequestBody StudentRequest request) {
@@ -108,6 +111,7 @@ public class StudentController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#id)")
     public ResponseEntity<Map<String, String>> deactivateStudent(
             @Parameter(description = "Student ID", example = "1") @PathVariable Long id) {
         studentService.deactivateStudent(id);

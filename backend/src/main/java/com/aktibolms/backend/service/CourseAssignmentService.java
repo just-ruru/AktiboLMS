@@ -69,6 +69,14 @@ public class CourseAssignmentService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<CourseAssignmentResponse> getAllAssignments() {
+        return assignmentRepository.findByIsActiveTrueOrderByCreatedAtAsc()
+                .stream()
+                .map(CourseAssignmentResponse::new)
+                .toList();
+}
+
     public void removeAssignment(Long courseId, Long assignmentId) {
         findAvailableCourse(courseId);
         CourseAssignment assignment = assignmentRepository

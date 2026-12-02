@@ -10,6 +10,8 @@ public interface CourseAssignmentRepository extends JpaRepository<CourseAssignme
 
     List<CourseAssignment> findByCourseIdAndIsActiveTrueOrderByCreatedAtAsc(Long courseId);
 
+    List<CourseAssignment> findByIsActiveTrueOrderByCreatedAtAsc();
+
     Optional<CourseAssignment> findByIdAndCourseIdAndIsActiveTrue(Long id, Long courseId);
 
     Optional<CourseAssignment> findByCourseIdAndInstructorIdAndSemesterAndAcademicYear(

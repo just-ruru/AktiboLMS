@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ public class CourseModuleController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<CourseModuleResponse> createModule(
             @PathVariable Long courseId, @Valid @RequestBody CourseModuleRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(moduleService.createModule(courseId, request));
@@ -39,6 +41,7 @@ public class CourseModuleController {
     }
 
     @PutMapping("/{moduleId}")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<CourseModuleResponse> updateModule(
             @PathVariable Long courseId,
             @PathVariable Long moduleId,
@@ -47,6 +50,7 @@ public class CourseModuleController {
     }
 
     @DeleteMapping("/{moduleId}")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<Map<String, String>> archiveModule(
             @PathVariable Long courseId, @PathVariable Long moduleId) {
         moduleService.archiveModule(courseId, moduleId);

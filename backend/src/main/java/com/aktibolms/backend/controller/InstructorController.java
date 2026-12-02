@@ -18,6 +18,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.Map;
 
@@ -37,8 +38,7 @@ import java.util.Map;
  * by an instructor) is intentionally NOT included here — that work is assigned to a
  * separate teammate and will live under its own controller when ready.
  *
- * These endpoints are open (no auth) for local development. Secure them with
- * Spring Security + JWT when the auth layer is built.
+ * Mutating endpoints require a JWT bearer token and appropriate role/ownership.
  */
 @Tag(name = "Instructors", description = "Instructor profile CRUD operations")
 @RestController
@@ -69,6 +69,7 @@ public class InstructorController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsUser(#id)")
     public ResponseEntity<InstructorResponse> getInstructorById(
             @Parameter(description = "Instructor ID", example = "1") @PathVariable Long id) {
         InstructorResponse instructor = instructorService.getInstructorById(id);
@@ -82,6 +83,7 @@ public class InstructorController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @GetMapping
+    @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<Page<InstructorResponse>> getAllInstructors(
             @Parameter(hidden = true)
             @PageableDefault(size = 20, sort = "createdAt", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
@@ -98,6 +100,7 @@ public class InstructorController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsUser(#id)")
     public ResponseEntity<InstructorResponse> updateInstructor(
             @Parameter(description = "Instructor ID", example = "1") @PathVariable Long id,
             @Valid @RequestBody InstructorRequest request) {
@@ -112,6 +115,7 @@ public class InstructorController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsUser(#id)")
     public ResponseEntity<Map<String, String>> deactivateInstructor(
             @Parameter(description = "Instructor ID", example = "1") @PathVariable Long id) {
         instructorService.deactivateInstructor(id);
