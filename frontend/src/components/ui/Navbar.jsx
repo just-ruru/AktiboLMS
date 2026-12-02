@@ -22,7 +22,6 @@ const NAV_LINKS = [
 
 export function Navbar({
   className = '',
-  accountName,
   activePath,
   accountPath,
   contentAligned = false,
@@ -32,11 +31,10 @@ export function Navbar({
   const location = useLocation()
   const session = getSession()
   const sessionRole = ['STUDENT', 'INSTRUCTOR'].includes(session?.role) ? session.role : undefined
-  const role =
-    sessionRole ?? (accountName?.toUpperCase().includes('INSTRUCTOR') ? 'INSTRUCTOR' : 'STUDENT')
-  const resolvedAccountName = sessionRole ?? accountName
+  const resolvedAccountName = sessionRole
   const resolvedAccountPath =
-    accountPath ?? (role === 'INSTRUCTOR' ? '/account/instructor-profile' : '/account-profile')
+    accountPath ??
+    (sessionRole === 'INSTRUCTOR' ? '/account/instructor-profile' : '/account-profile')
 
   const [menuOpen, setMenuOpen] = useState(false)
   const currentPath = activePath ?? location.pathname

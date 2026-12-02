@@ -205,7 +205,7 @@ export function EditProfile() {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
-      <Navbar accountName="MY PROFILE" activePath="/account-profile" />
+      <Navbar activePath="/account-profile" />
 
       <section className="bg-aktif-navy">
         <div className="mx-auto flex min-h-[176px] w-full max-w-page flex-col gap-2 px-6 pb-5 pt-[22px]">

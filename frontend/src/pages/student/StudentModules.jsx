@@ -71,7 +71,7 @@ export function StudentModules() {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
-      <Navbar activePath="/courses" accountName="STUDENT" />
+      <Navbar activePath="/courses" />
 
       <section className="flex min-h-[176px] shrink-0 flex-col gap-[9px] bg-aktif-navy px-6 pb-[36px] pt-[22px] lg:px-[72px]">
         <p className="font-display text-[11px] font-bold leading-[1.5] text-aktif-gold">
