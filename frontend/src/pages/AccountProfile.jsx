@@ -63,7 +63,7 @@ export function AccountProfile() {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
-      <Navbar accountName={fullName || 'Student account'} />
+      <Navbar />
 
       <section className="bg-aktif-navy lg:h-[208px] lg:overflow-hidden">
         <div className="mx-auto flex flex-col items-start gap-[10px] px-6 pb-[33px] pt-[27px] md:w-full md:max-w-page lg:px-[72px]">

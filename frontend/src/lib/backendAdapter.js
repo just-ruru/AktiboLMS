@@ -27,12 +27,21 @@ function readSession() {
   try {
     const session = JSON.parse(serialized)
 
-    return session && typeof session.accessToken === 'string' && session.user ? session : null
+    if (
+      session &&
+      typeof session.accessToken === 'string' &&
+      session.user &&
+      ['STUDENT', 'INSTRUCTOR'].includes(session.role)
+    ) {
+      return session
+    }
   } catch {
     window.sessionStorage.removeItem(SESSION_KEY)
-
     return null
   }
+
+  window.sessionStorage.removeItem(SESSION_KEY)
+  return null
 }
 
 function saveSession(session) {
@@ -85,6 +94,10 @@ async function sendRequest(path, init) {
   }
 }
 
+async function readJson(response) {
+  return response.json().catch(() => null)
+}
+
 async function login(credentials) {
   const response = await sendRequest('/api/auth/login', {
     method: 'POST',
@@ -95,7 +108,7 @@ async function login(credentials) {
 
   if (!response.ok) {
     throw new BackendRequestError(
-      payload?.error || 'We couldn’t sign you in. Check your email and password.',
+      payload?.error || payload?.message || 'We couldn’t sign you in. Check your email and password.',
       response.status,
       readFieldErrors(payload),
     )
@@ -119,10 +132,6 @@ async function login(credentials) {
   saveSession(session)
 
   return session
-}
-
-async function readJson(response) {
-  return response.json().catch(() => null)
 }
 
 async function registerStudent(request) {
