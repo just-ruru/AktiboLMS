@@ -1,5 +1,13 @@
 # AktiboLMS
 
+## Getting started
+
+For the complete Windows setup, including MySQL Workbench, backend secrets,
+frontend setup, login, and troubleshooting, see the [local setup guide](./SETUP.md).
+
+Run the backend from `backend/` and the frontend from `frontend/` in separate
+terminals.
+
 ## Group Name:
 
 Nnyl Jake G. Rayos
