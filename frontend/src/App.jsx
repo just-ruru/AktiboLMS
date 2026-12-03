@@ -27,6 +27,7 @@ import { InstructorPublishReview } from './pages/instructor/InstructorPublishRev
 import { InstructorCourseAnalytics } from './pages/instructor/InstructorCourseAnalytics'
 import { InstructorLearnerProgress } from './pages/instructor/InstructorLearnerProgress'
 import { OverlayPreview } from './pages/overlays/OverlayPreview'
+import { RequireAuth } from './components/auth/RequireAuth'
 import './App.css'
 
 function App() {
@@ -47,43 +48,30 @@ function App() {
 
         <Route path="/help" element={<HelpSupport />} />
 
-        <Route path="/account-profile" element={<AccountProfile />} />
+        <Route element={<RequireAuth allowedRoles={['STUDENT']} />}>
+          <Route path="/account-profile" element={<AccountProfile />} />
+          <Route path="/account-profile/edit" element={<EditProfile />} />
+          <Route path="/account/security" element={<AccountSecurity />} />
+          <Route path="/courses" element={<StudentCourses />} />
+          <Route path="/courses/subjects" element={<StudentSubjects />} />
+          <Route path="/courses/subjects/modules" element={<StudentModules />} />
+          <Route path="/courses/enroll" element={<StudentEnrollCourse />} />
+          <Route path="/courses/lessons" element={<StudentInteractiveLesson />} />
+          <Route path="/courses/progress" element={<StudentProgress />} />
+        </Route>
 
-        <Route path="/account-profile/edit" element={<EditProfile />} />
-
-        <Route path="/account/security" element={<AccountSecurity />} />
-
-        <Route path="/account/instructor-profile" element={<InstructorAccountProfile />} />
-
-        <Route path="/courses" element={<StudentCourses />} />
-
-        <Route path="/courses/subjects" element={<StudentSubjects />} />
-
-        <Route path="/courses/subjects/modules" element={<StudentModules />} />
-
-        <Route path="/courses/enroll" element={<StudentEnrollCourse />} />
-
-        <Route path="/courses/lessons" element={<StudentInteractiveLesson />} />
-
-        <Route path="/courses/progress" element={<StudentProgress />} />
-
-        <Route path="/instructor/courses" element={<InstructorCourses />} />
-
-        <Route path="/instructor/courses/subjects" element={<InstructorSubjects />} />
-
-        <Route path="/instructor/courses/modules" element={<InstructorModules />} />
-
-        <Route path="/instructor/courses/new" element={<InstructorCreateCourse />} />
-
-        <Route path="/instructor/lessons/edit" element={<InstructorLessonEditor />} />
-
-        <Route path="/instructor/practice/edit" element={<InstructorPracticeEditor />} />
-
-        <Route path="/instructor/publish/review" element={<InstructorPublishReview />} />
-
-        <Route path="/instructor/analytics" element={<InstructorCourseAnalytics />} />
-
-        <Route path="/instructor/progress" element={<InstructorLearnerProgress />} />
+        <Route element={<RequireAuth allowedRoles={['INSTRUCTOR']} />}>
+          <Route path="/account/instructor-profile" element={<InstructorAccountProfile />} />
+          <Route path="/instructor/courses" element={<InstructorCourses />} />
+          <Route path="/instructor/courses/subjects" element={<InstructorSubjects />} />
+          <Route path="/instructor/courses/modules" element={<InstructorModules />} />
+          <Route path="/instructor/courses/new" element={<InstructorCreateCourse />} />
+          <Route path="/instructor/lessons/edit" element={<InstructorLessonEditor />} />
+          <Route path="/instructor/practice/edit" element={<InstructorPracticeEditor />} />
+          <Route path="/instructor/publish/review" element={<InstructorPublishReview />} />
+          <Route path="/instructor/analytics" element={<InstructorCourseAnalytics />} />
+          <Route path="/instructor/progress" element={<InstructorLearnerProgress />} />
+        </Route>
 
         <Route path="/overlays" element={<OverlayPreview />} />
 

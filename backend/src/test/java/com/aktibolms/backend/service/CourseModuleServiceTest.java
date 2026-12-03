@@ -33,7 +33,8 @@ import java.util.List;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "app.jwt.secret=test-secret-test-secret-test-secret-test-secret-test-secret-test-secret"
 })
 @Transactional
 @DisplayName("Course and module services")

@@ -11,7 +11,8 @@ Spring Boot 3.x + MySQL backend for the AktiboLMS project (Interactive Learning 
 | Data | Spring Data JPA + Hibernate |
 | Database | MySQL 8.x |
 | Build | Maven |
-| Password hashing | BCrypt (Spring Security Crypto only) |
+| Authentication | Stateless JWT bearer tokens with Spring Security |
+| Password hashing | BCrypt |
 | CORS | Configured for `http://localhost:5173` (Vite dev server) |
 
 ## Quick start
@@ -90,8 +91,9 @@ See `SETUP.md` for backend setup and onboarding instructions.
 ## Notes
 
 - Authentication is provided by JWT bearer tokens through `/api/auth/login`.
+- Course, module, student, instructor, enrollment, and learning endpoints require a valid bearer token; login, password reset, and account registration remain public.
 - Student and instructor mutations enforce ownership and role checks.
-- Set `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, database credentials, and `CODE_RUNNER_URL` for deployment.
+- Set a unique random `JWT_SECRET` (at least 32 bytes), `CORS_ALLOWED_ORIGINS`, database credentials, and `CODE_RUNNER_URL` for deployment.
 - Password-reset delivery requires a configured mail provider.
 - Published content and enrollment authorization should still receive dedicated integration tests before production.
 - Courses and modules are archived rather than hard-deleted, preserving their IDs for future enrollment and progress records.

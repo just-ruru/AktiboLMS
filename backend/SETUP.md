@@ -172,7 +172,15 @@ Create requests manually using an HTTP client:
 - Set `Content-Type: application/json` when sending JSON request bodies.
 - Base URL: `http://localhost:8080`
 - Passwords are **never returned** in responses — they are hashed with BCrypt before storage.
-- Requests are currently unauthenticated; do not expose this API beyond trusted local development until authentication and authorization are implemented.
+- Except for login, password-reset, account-registration, and API documentation routes, API requests require an `Authorization: Bearer <token>` header from `/api/auth/login`.
+- Unauthenticated requests to course and learning APIs receive `401 Unauthorized`; role-restricted operations also enforce student or instructor ownership.
+- Configure `JWT_SECRET` with a unique random value of at least 32 bytes. In PowerShell, generate one for the current terminal session with:
+
+  ```powershell
+  $secretBytes = New-Object byte[] 64
+  [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($secretBytes)
+  $env:JWT_SECRET = [Convert]::ToBase64String($secretBytes)
+  ```
 
 ---
 
@@ -200,7 +208,11 @@ backend/
 │   │   │   │   ├── StudentService.java            # Business logic (students)
 │   │   │   │   └── InstructorService.java         # Business logic (instructors)
 │   │   │   ├── security/
-│   │   │   │   └── SecurityConfig.java            # BCrypt password encoder bean (crypto only)
+│   │   │   │   ├── ApiSecurityConfig.java          # Stateless JWT request authorization
+│   │   │   │   ├── JwtAuthenticationFilter.java    # Validates bearer tokens
+│   │   │   │   ├── JwtService.java                 # Issues and parses JWTs
+│   │   │   │   ├── ApiAccess.java                  # Role and ownership checks
+│   │   │   │   └── SecurityConfig.java             # BCrypt password encoder
 │   │   │   ├── dto/request/
 │   │   │   │   ├── StudentRequest.java
 │   │   │   │   └── InstructorRequest.java
@@ -253,11 +265,9 @@ consistent.
 
 ## 10. Next steps (after this backend is stable)
 
-1. Add Spring Security filter chain + JWT authentication (`/api/auth/login`, `/api/auth/register`).
-2. Add role-based access control (`STUDENT` vs `INSTRUCTOR` roles).
-3. Add Course and Module entities (teammate's work).
-4. Add enrollment + progress tracking entities.
-5. Write unit + integration tests.
+1. Add more integration tests for enrollment, published content, and instructor-course assignments.
+2. Connect password-reset tokens to an email delivery provider.
+3. Review authorization rules before adding additional role-protected endpoints.
 
 ---
 

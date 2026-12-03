@@ -30,4 +30,15 @@ class JwtServiceTest {
         assertThrows(io.jsonwebtoken.JwtException.class,
                 () -> jwtService.parseToken(token + "tampered"));
     }
+
+    @Test
+    void rejectPlaceholderSecret() {
+        assertThrows(IllegalStateException.class,
+                () -> new JwtService("replace-with-at-least-64-random-characters-for-production", 120));
+    }
+
+    @Test
+    void rejectSecretShorterThanThirtyTwoBytes() {
+        assertThrows(IllegalStateException.class, () -> new JwtService("too-short-secret", 120));
+    }
 }

@@ -10,6 +10,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.Locale;
 
 @Service
 public class JwtService {
@@ -17,9 +18,18 @@ public class JwtService {
     private final long expirationMinutes;
 
     public JwtService(
-            @Value("${app.jwt.secret:change-this-development-secret-change-this-development-secret}") String secret,
+            @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-minutes:120}") long expirationMinutes) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        byte[] secretBytes = secret == null ? new byte[0] : secret.getBytes(StandardCharsets.UTF_8);
+        String normalizedSecret = secret == null ? "" : secret.toLowerCase(Locale.ROOT);
+        if (secretBytes.length < 32
+                || normalizedSecret.startsWith("replace-with-")
+                || normalizedSecret.startsWith("change-this-")) {
+            throw new IllegalStateException(
+                    "Configure app.jwt.secret with a unique random value of at least 32 bytes.");
+        }
+
+        this.key = Keys.hmacShaKeyFor(secretBytes);
         this.expirationMinutes = expirationMinutes;
     }
 
