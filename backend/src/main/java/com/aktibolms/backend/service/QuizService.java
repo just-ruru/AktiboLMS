@@ -46,26 +46,55 @@ public class QuizService {
         return new QuizResponse(quizRepository.save(quiz));
     }
 
+    public QuizResponse update(Long courseId, Long moduleId, Long quizId, QuizRequest request) {
+        CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
+        Quiz quiz = quizRepository.findById(quizId)
+                .filter(value -> value.getModule().getId().equals(moduleId))
+                .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
+        validateJson(request.getQuestionsJson());
+        quiz.setModule(module);
+        quiz.setTitle(request.getTitle());
+        quiz.setQuestionsJson(request.getQuestionsJson());
+        quiz.setPassingScore(request.getPassingScore());
+        quiz.setPublished(request.isPublished());
+        return new QuizResponse(quizRepository.save(quiz));
+    }
+
     @Transactional(readOnly = true)
     public List<QuizResponse> list(Long courseId, Long moduleId) {
-        moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
+        CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
+        ensurePublished(module);
         return quizRepository.findByModuleIdAndPublishedTrueOrderByCreatedAtAsc(moduleId)
                 .stream().map(QuizResponse::new).toList();
     }
 
     @Transactional(readOnly = true)
+    public List<QuizResponse> listForManagement(Long courseId, Long moduleId) {
+        moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
+        return quizRepository.findByModuleIdOrderByCreatedAtAsc(moduleId)
+                .stream().map(QuizResponse::new).toList();
+    }
+
+    @Transactional(readOnly = true)
     public QuizResponse get(Long quizId) {
-        return quizRepository.findById(quizId)
-                .map(QuizResponse::new)
+        Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
+        ensurePublished(quiz.getModule());
+        if (!quiz.isPublished()) {
+            throw new ResourceNotFoundException("Published quiz not found with id: " + quizId);
+        }
+        return new QuizResponse(quiz);
     }
 
     public Map<String, Object> submit(Long quizId, QuizSubmissionRequest request) {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
+        ensurePublished(quiz.getModule());
         if (!quiz.isPublished()) {
-            throw new IllegalArgumentException("Quiz is not published");
+            throw new ResourceNotFoundException("Published quiz not found with id: " + quizId);
         }
         Student student = studentRepository.findById(request.getStudentId())
                 .filter(Student::isActive)
@@ -117,6 +146,12 @@ public class QuizService {
             throw ex;
         } catch (Exception ex) {
             throw new IllegalArgumentException("questionsJson must be valid JSON");
+        }
+    }
+
+    private void ensurePublished(CourseModule module) {
+        if (!module.isPublished() || module.getCourse().getStatus() != CourseStatus.PUBLISHED) {
+            throw new ResourceNotFoundException("Published module not found");
         }
     }
 }

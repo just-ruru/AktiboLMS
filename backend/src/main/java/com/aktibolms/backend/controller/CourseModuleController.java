@@ -31,7 +31,13 @@ public class CourseModuleController {
 
     @GetMapping
     public ResponseEntity<List<CourseModuleResponse>> getModules(@PathVariable Long courseId) {
-        return ResponseEntity.ok(moduleService.getModules(courseId));
+        return ResponseEntity.ok(moduleService.getPublishedModules(courseId));
+    }
+
+    @GetMapping("/manage")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<List<CourseModuleResponse>> getModulesForManagement(@PathVariable Long courseId) {
+        return ResponseEntity.ok(moduleService.getManageModules(courseId));
     }
 
     @GetMapping("/{moduleId}")

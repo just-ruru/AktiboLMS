@@ -10,6 +10,8 @@ public interface CourseModuleRepository extends JpaRepository<CourseModule, Long
 
     List<CourseModule> findByCourseIdAndIsArchivedFalseOrderBySequenceOrderAsc(Long courseId);
 
+    List<CourseModule> findByCourseIdAndIsArchivedFalseAndIsPublishedTrueOrderBySequenceOrderAsc(Long courseId);
+
     Optional<CourseModule> findByIdAndCourseIdAndIsArchivedFalse(Long id, Long courseId);
 
     boolean existsByCourseIdAndSequenceOrder(Long courseId, Integer sequenceOrder);

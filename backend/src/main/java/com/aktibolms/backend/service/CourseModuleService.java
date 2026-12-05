@@ -45,9 +45,35 @@ public class CourseModuleService {
     }
 
     @Transactional(readOnly = true)
-    public CourseModuleResponse getModule(Long courseId, Long moduleId) {
+    public List<CourseModuleResponse> getPublishedModules(Long courseId) {
+        Course course = courseRepository.findById(courseId)
+                .filter(value -> value.getStatus() == CourseStatus.PUBLISHED)
+                .orElseThrow(() -> new ResourceNotFoundException("Published course not found with id: " + courseId));
+        return moduleRepository.findByCourseIdAndIsArchivedFalseAndIsPublishedTrueOrderBySequenceOrderAsc(course.getId())
+                .stream()
+                .map(CourseModuleResponse::new)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CourseModuleResponse> getManageModules(Long courseId) {
         findAvailableCourse(courseId);
-        return new CourseModuleResponse(findAvailableModule(courseId, moduleId));
+        return moduleRepository.findByCourseIdAndIsArchivedFalseOrderBySequenceOrderAsc(courseId)
+                .stream()
+                .map(CourseModuleResponse::new)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CourseModuleResponse getModule(Long courseId, Long moduleId) {
+        Course course = courseRepository.findById(courseId)
+                .filter(value -> value.getStatus() == CourseStatus.PUBLISHED)
+                .orElseThrow(() -> new ResourceNotFoundException("Published course not found with id: " + courseId));
+        CourseModule module = findAvailableModule(course.getId(), moduleId);
+        if (!module.isPublished()) {
+            throw new ResourceNotFoundException("Published module not found with id: " + moduleId);
+        }
+        return new CourseModuleResponse(module);
     }
 
     public CourseModuleResponse updateModule(Long courseId, Long moduleId, CourseModuleRequest request) {

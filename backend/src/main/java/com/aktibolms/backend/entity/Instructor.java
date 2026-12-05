@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
  * Represents an instructor user in the AktiboLMS platform.
  *
  * An instructor can create and manage their profile. Instructors are responsible
- * for creating subjects and modules (handled by a separate teammate's work).
+ * for creating and managing courses, modules, and activities.
  * Accounts can be deactivated (soft delete) rather than hard-deleted.
  */
 @Entity

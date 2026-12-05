@@ -23,7 +23,7 @@ const ACCESS_PLANS = [
     tagline: 'Build an active classroom',
     description: 'Create focused lessons and understand learner progress.',
     capabilities: [
-      'Course, subject, and module authoring',
+      'Course, module, and activity authoring',
       'Rich-media and programming blocks',
       'Practice questions with explanations',
       'Learner progress and engagement data',

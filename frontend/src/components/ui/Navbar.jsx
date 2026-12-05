@@ -35,13 +35,14 @@ export function Navbar({
   const resolvedAccountPath =
     accountPath ??
     (sessionRole === 'INSTRUCTOR' ? '/account/instructor-profile' : '/account-profile')
+  const visibleNavLinks = sessionRole ? [] : NAV_LINKS.filter(({ to }) => to !== '/courses')
 
   const [menuOpen, setMenuOpen] = useState(false)
   const currentPath = activePath ?? location.pathname
 
   const active = (to) => (to === '/' ? currentPath === '/' : currentPath === to)
   const mobileLinks = [
-    ...NAV_LINKS,
+    ...visibleNavLinks,
     ...(resolvedAccountName
       ? [{ to: resolvedAccountPath, label: 'MY ACCOUNT' }]
       : [
@@ -68,7 +69,7 @@ export function Navbar({
         </Link>
 
         <div className="hidden h-12 items-center gap-4 xl:flex">
-          {NAV_LINKS.map(({ to, label, width }) => (
+          {visibleNavLinks.map(({ to, label, width }) => (
             <NavLink
               to={to}
               end={to === '/'}

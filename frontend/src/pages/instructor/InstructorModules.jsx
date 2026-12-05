@@ -16,6 +16,7 @@ const CONTROL_CLASS =
 function emptyActivityForm(sequenceOrder = 1) {
   return {
     kind: 'BLOCK',
+    published: false,
     blockType: 'TEXT',
     title: '',
     content: '',
@@ -37,12 +38,7 @@ function sortActivities(activities) {
   })
 }
 
-/**
- * Figma frame 109:714 — "Instructor · Subject modules".
- *
- * Modules are loaded in the selected course context and can be created or
- * archived through the backend.
- */
+/** Manage modules and activities within the selected course. */
 
 export function InstructorModules() {
   const [searchParams] = useSearchParams()
@@ -54,12 +50,16 @@ export function InstructorModules() {
   const [error, setError] = useState('')
   const [moduleTitle, setModuleTitle] = useState('')
   const [published, setPublished] = useState(false)
+  const [moduleStatusFilter, setModuleStatusFilter] = useState('ALL')
+  const [activityStatusFilter, setActivityStatusFilter] = useState('ALL')
   const [expandedModuleId, setExpandedModuleId] = useState(null)
   const [activitiesByModule, setActivitiesByModule] = useState({})
   const [activityLoadErrors, setActivityLoadErrors] = useState({})
   const [activityFormOpen, setActivityFormOpen] = useState(false)
   const [activityForm, setActivityForm] = useState(emptyActivityForm())
   const [savingActivity, setSavingActivity] = useState(false)
+  const [updatingModuleId, setUpdatingModuleId] = useState(null)
+  const [updatingActivityId, setUpdatingActivityId] = useState(null)
   const activityKey =
     courseId && expandedModuleId !== null ? `${courseId}:${expandedModuleId}` : ''
   const activityError = activityKey ? (activityLoadErrors[activityKey] ?? '') : ''
@@ -72,7 +72,10 @@ export function InstructorModules() {
     if (!courseId) return
 
     let active = true
-    Promise.all([backend.getCourse(courseId), backend.getCourseModules(courseId)])
+    Promise.all([
+      backend.getInstructorCourse(courseId),
+      backend.getCourseModules(courseId, { includeDrafts: true }),
+    ])
       .then(([loadedCourse, loadedModules]) => {
         if (!active) return
         setCourse(loadedCourse)
@@ -98,8 +101,8 @@ export function InstructorModules() {
 
     let active = true
     Promise.all([
-      backend.getModuleContentBlocks(courseId, expandedModuleId),
-      backend.getModuleQuizzes(courseId, expandedModuleId),
+      backend.getManageModuleContentBlocks(courseId, expandedModuleId),
+      backend.getManageModuleQuizzes(courseId, expandedModuleId),
     ])
       .then(([blocks, quizzes]) => {
         if (!active) return
@@ -159,6 +162,70 @@ export function InstructorModules() {
       setModules((current) => current.filter((module) => module.id !== moduleId))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'We couldn’t archive that module.')
+    }
+  }
+
+  async function updateModulePublication(module) {
+    setError('')
+    setUpdatingModuleId(module.id)
+
+    try {
+      const updated = await backend.updateCourseModule(courseId, module.id, {
+        moduleTitle: module.moduleTitle,
+        sequenceOrder: module.sequenceOrder,
+        published: !module.published,
+      })
+      setModules((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'We couldn’t update this module.')
+    } finally {
+      setUpdatingModuleId(null)
+    }
+  }
+
+  async function updateActivityPublication(moduleId, activity) {
+    const key = `${courseId}:${moduleId}`
+    setUpdatingActivityId(`${activity.activityKind}-${activity.id}`)
+    setActivityLoadErrors((current) => ({ ...current, [key]: '' }))
+
+    try {
+      const request =
+        activity.activityKind === 'QUIZ'
+          ? {
+              title: activity.title,
+              questionsJson: activity.questionsJson,
+              passingScore: activity.passingScore,
+              published: !activity.published,
+            }
+          : {
+              blockType: activity.blockType,
+              title: activity.title,
+              content: activity.content,
+              sequenceOrder: activity.sequenceOrder,
+              published: !activity.published,
+            }
+      const updated =
+        activity.activityKind === 'QUIZ'
+          ? await backend.updateModuleQuiz(courseId, moduleId, activity.id, request)
+          : await backend.updateModuleContentBlock(courseId, moduleId, activity.id, request)
+
+      setActivitiesByModule((current) => ({
+        ...current,
+        [key]: sortActivities(
+          (current[key] ?? []).map((item) =>
+            item.id === updated.id && item.activityKind === activity.activityKind
+              ? { ...updated, activityKind: activity.activityKind }
+              : item,
+          ),
+        ),
+      }))
+    } catch (cause) {
+      setActivityLoadErrors((current) => ({
+        ...current,
+        [key]: cause instanceof Error ? cause.message : 'We couldn’t update this activity.',
+      }))
+    } finally {
+      setUpdatingActivityId(null)
     }
   }
 
@@ -241,7 +308,7 @@ export function InstructorModules() {
             },
           ]),
           passingScore,
-          published: true,
+          published: activityForm.published,
         })
         created = { ...created, activityKind: 'QUIZ' }
       } else {
@@ -250,7 +317,7 @@ export function InstructorModules() {
           title,
           content: activityForm.content.trim(),
           sequenceOrder,
-          published: true,
+          published: activityForm.published,
         })
         created = { ...created, activityKind: 'BLOCK' }
       }
@@ -270,6 +337,12 @@ export function InstructorModules() {
     }
   }
 
+  const visibleModules = modules.filter(
+    (module) =>
+      moduleStatusFilter === 'ALL' ||
+      (moduleStatusFilter === 'PUBLISHED' ? module.published : !module.published),
+  )
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/instructor/courses/modules" navIndicator="full" />
@@ -279,7 +352,7 @@ export function InstructorModules() {
 
         <div className="flex min-h-[60px] items-start justify-between shrink-0 w-full gap-4 flex-wrap sm:flex-nowrap">
           <h1 className="font-['Castoro_Titling'] text-[40px] leading-[1.5] text-text-inverse">
-            {course?.courseTitle || 'Subject modules'}
+            {course?.courseTitle || 'Course modules'}
           </h1>
         </div>
 
@@ -299,13 +372,6 @@ export function InstructorModules() {
           >
             CREATE MODULE
           </a>
-
-          <Link
-            to="/instructor/courses/subjects"
-            className="flex h-[44px] items-center justify-center rounded-[9px] border border-[#dee4ee] border-solid bg-surface-white px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-[#000e53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-          >
-            SUBJECTS
-          </Link>
 
           <Link
             to="/instructor/progress"
@@ -329,6 +395,18 @@ export function InstructorModules() {
             <h2 className="font-display text-[21px] font-bold text-text-primary">
               {course ? `Modules · ${modules.length}` : 'Modules'}
             </h2>
+            <label className="flex items-center gap-2 font-display text-[11px] font-bold text-text-secondary">
+              STATUS
+              <select
+                value={moduleStatusFilter}
+                onChange={(event) => setModuleStatusFilter(event.target.value)}
+                className="h-10 rounded-[9px] border border-border-light bg-aktif-white px-3 text-text-primary"
+              >
+                <option value="ALL">All modules</option>
+                <option value="PUBLISHED">Published</option>
+                <option value="DRAFT">Draft</option>
+              </select>
+            </label>
             <p className="font-display text-[12px] text-text-secondary">
               {loading ? 'Loading…' : course ? course.status : 'No course selected'}
             </p>
@@ -341,10 +419,20 @@ export function InstructorModules() {
           {course && !loading && modules.length === 0 && (
             <p className="font-display text-[12px] text-text-secondary">No modules added yet.</p>
           )}
-          {modules.map((module) => {
+          {course && !loading && modules.length > 0 && visibleModules.length === 0 && (
+            <p className="font-display text-[12px] text-text-secondary">
+              No modules match the selected status.
+            </p>
+          )}
+          {visibleModules.map((module) => {
             const expanded = expandedModuleId === module.id
             const key = `${courseId}:${module.id}`
             const activities = activitiesByModule[key] ?? []
+            const visibleActivities = activities.filter(
+              (activity) =>
+                activityStatusFilter === 'ALL' ||
+                (activityStatusFilter === 'PUBLISHED' ? activity.published : !activity.published),
+            )
 
             return (
               <article
@@ -380,6 +468,18 @@ export function InstructorModules() {
                     </button>
                     <button
                       type="button"
+                      disabled={updatingModuleId === module.id}
+                      onClick={() => void updateModulePublication(module)}
+                      className="h-10 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[11px] font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                    >
+                      {updatingModuleId === module.id
+                        ? 'SAVING…'
+                        : module.published
+                          ? 'UNPUBLISH'
+                          : 'PUBLISH'}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void archiveModule(module.id)}
                       className="h-10 px-2 font-display text-[11px] font-bold text-state-danger underline"
                     >
@@ -393,6 +493,18 @@ export function InstructorModules() {
                     <h4 className="font-display text-[13px] font-bold text-text-primary">
                       Activities
                     </h4>
+                    <label className="flex items-center gap-2 font-display text-[11px] font-bold text-text-secondary">
+                      STATUS
+                      <select
+                        value={activityStatusFilter}
+                        onChange={(event) => setActivityStatusFilter(event.target.value)}
+                        className="h-10 rounded-[9px] border border-border-light bg-aktif-white px-3 text-text-primary"
+                      >
+                        <option value="ALL">All activities</option>
+                        <option value="PUBLISHED">Published</option>
+                        <option value="DRAFT">Draft</option>
+                      </select>
+                    </label>
                     {activityLoading && (
                       <p role="status" className="font-display text-[12px] text-text-secondary">
                         Loading activities…
@@ -404,14 +516,16 @@ export function InstructorModules() {
                       </p>
                     )}
                     {Object.prototype.hasOwnProperty.call(activitiesByModule, key) &&
-                      activities.length === 0 && (
+                      visibleActivities.length === 0 && (
                         <p className="font-display text-[12px] text-text-secondary">
-                          No activities have been added to this module yet.
+                          {activities.length === 0
+                            ? 'No activities have been added to this module yet.'
+                            : 'No activities match this status filter.'}
                         </p>
                       )}
-                    {activities.length > 0 && (
+                    {visibleActivities.length > 0 && (
                       <ul className="flex flex-col gap-2">
-                        {activities.map((activity) => (
+                        {visibleActivities.map((activity) => (
                           <li
                             key={`${activity.activityKind}-${activity.id}`}
                             className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] bg-surface-light px-4 py-3"
@@ -426,9 +540,21 @@ export function InstructorModules() {
                                   : `${activity.blockType} · Activity ${activity.sequenceOrder}`}
                               </p>
                             </div>
-                            <span className="font-display text-[10px] font-bold text-aktif-navy">
-                              PUBLISHED
-                            </span>
+                            <div className="flex items-center gap-3">
+                              <span className="font-display text-[10px] font-bold text-aktif-navy">
+                                {activity.published ? 'PUBLISHED' : 'DRAFT'}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={
+                                  updatingActivityId === `${activity.activityKind}-${activity.id}`
+                                }
+                                onClick={() => void updateActivityPublication(module.id, activity)}
+                                className="h-9 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[10px] font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                              >
+                                {activity.published ? 'UNPUBLISH' : 'PUBLISH'}
+                              </button>
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -620,9 +746,19 @@ export function InstructorModules() {
                           </>
                         )}
 
-                        <p className="font-display text-[10px] text-text-secondary">
-                          Activities are published when saved.
-                        </p>
+                        <label className="flex items-center gap-2 font-display text-[11px] text-text-primary">
+                          <input
+                            type="checkbox"
+                            checked={activityForm.published}
+                            onChange={(event) =>
+                              setActivityForm((current) => ({
+                                ...current,
+                                published: event.target.checked,
+                              }))
+                            }
+                          />
+                          Publish immediately
+                        </label>
                         <div className="flex flex-wrap gap-3">
                           <button
                             type="submit"

@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { Label } from '../../components/ui/Label'
 import { Input } from '../../components/ui/Input'
-import { SelectOptionOverlay } from '../../components/overlays/SelectOptionOverlay'
 import { backend } from '../../lib/backendAdapter'
 /**
  * Figma frame 109:813 — "Student · Enroll course".
@@ -23,24 +22,26 @@ import { backend } from '../../lib/backendAdapter'
 export function StudentEnrollCourse() {
   const [courses, setCourses] = useState([])
 
+  const [assignments, setAssignments] = useState([])
+
   const [status, setStatus] = useState('loading')
 
   const [message, setMessage] = useState('')
-
-  const [pickerOpen, setPickerOpen] = useState(false)
 
   const [selectedCourse, setSelectedCourse] = useState(null)
 
   const [enrolling, setEnrolling] = useState(false)
 
+  const [query, setQuery] = useState('')
+
   useEffect(() => {
     let active = true
-    backend
-      .getCourses()
-      .then((data) => {
+    Promise.all([backend.getCourses({ size: 100 }), backend.getCourseAssignments()])
+      .then(([data, loadedAssignments]) => {
         if (!active) return
 
         setCourses(data)
+        setAssignments(loadedAssignments)
         setStatus('ready')
       })
       .catch(() => {
@@ -55,11 +56,37 @@ export function StudentEnrollCourse() {
     }
   }, [])
 
-  async function enrollInCourse(title) {
-    const course = courses.find((item) => item.courseTitle === title)
+  const coursesById = useMemo(
+    () => new Map(courses.map((course) => [course.id, course])),
+    [courses],
+  )
+
+  const visibleAssignments = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+
+    return assignments.filter((assignment) => {
+      const course = coursesById.get(assignment.courseId)
+      if (!course) return false
+      if (!needle) return true
+
+      return [
+        course.courseCode,
+        course.courseTitle,
+        course.description,
+        assignment.instructorName,
+        assignment.instructorCode,
+        assignment.semester,
+        assignment.academicYear,
+        assignment.role,
+      ]
+        .filter(Boolean)
+        .some((value) => value.toLowerCase().includes(needle))
+    })
+  }, [assignments, coursesById, query])
+
+  async function enrollInCourse(course) {
     if (!course) return
 
-    setPickerOpen(false)
     setSelectedCourse(course.courseTitle)
     setMessage('')
     setEnrolling(true)
@@ -93,7 +120,7 @@ export function StudentEnrollCourse() {
               <div className="self-start lg:self-auto">
                 <button
                   type="button"
-                  onClick={() => setPickerOpen(true)}
+                  onClick={() => document.getElementById('enroll-course-search')?.focus()}
                   className="flex h-[48px] w-[264px] shrink-0 items-center justify-center whitespace-nowrap rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   ENROLL COURSE
@@ -102,7 +129,7 @@ export function StudentEnrollCourse() {
             </div>
 
             <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee]">
-              Discover a course, explore its subjects, and keep learning actively.
+              Find a course, explore its modules and activities, and keep learning actively.
             </p>
           </div>
         </div>
@@ -148,6 +175,8 @@ export function StudentEnrollCourse() {
               <Input
                 id="enroll-course-search"
                 placeholder="Search course title, code, or instructor"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
                 className="w-full"
               />
             </div>
@@ -179,12 +208,12 @@ export function StudentEnrollCourse() {
 
           {status === 'ready' && (
             <p className="font-display text-[12px] leading-[1.5] text-text-secondary whitespace-pre">
-              {courses.length} courses
+              {visibleAssignments.length} course assignments
             </p>
           )}
 
-          <div className="flex flex-col h-[260px] items-start pt-[10px] w-full">
-            <div className="flex flex-wrap gap-[24px] lg:gap-[24px] h-[250px] items-start w-full">
+          <div className="flex min-h-[260px] flex-col items-start pt-[10px] w-full">
+            <div className="flex flex-wrap gap-[24px] lg:gap-[24px] items-start w-full">
               {status === 'loading' && (
                 <p className="font-display text-[13px] text-text-secondary">Loading courses…</p>
               )}
@@ -211,12 +240,23 @@ export function StudentEnrollCourse() {
                 </section>
               )}
 
+              {status === 'ready' && visibleAssignments.length === 0 && courses.length > 0 && (
+                <p className="font-display text-[13px] text-text-secondary">
+                  {query.trim()
+                    ? 'No course assignments match your search.'
+                    : 'No active instructor assignments are available to enrol in.'}
+                </p>
+              )}
+
               {status === 'ready' &&
-                courses.length > 0 &&
-                courses.filter((course) => course.status === 'PUBLISHED').map((course) => (
+                visibleAssignments.map((assignment) => {
+                  const course = coursesById.get(assignment.courseId)
+                  if (!course) return null
+
+                  return (
                   <div
-                    className={`bg-surface-white border border-solid flex flex-col gap-[9px] h-full items-start overflow-clip p-[20px] relative rounded-[16px] shrink-0 w-full lg:w-[416px] ${selectedCourse === course.courseTitle ? 'border-aktif-navy' : 'border-border-light'}`}
-                    key={course.id}
+                    className={`bg-surface-white border border-solid flex flex-col gap-[9px] min-h-[250px] items-start p-[20px] relative rounded-[16px] shrink-0 w-full lg:w-[416px] ${selectedCourse === course.courseTitle ? 'border-aktif-navy' : 'border-border-light'}`}
+                    key={assignment.id}
                   >
                     <div className="flex flex-col lg:flex-row gap-[12px] lg:gap-[156px] h-[26px] items-start w-full">
                       <div className="bg-[#f4f6fa] flex h-full items-center justify-center overflow-clip relative rounded-[6px] shrink-0 w-[94px]">
@@ -238,33 +278,38 @@ export function StudentEnrollCourse() {
                       </h3>
                     </div>
 
-                    <div className="flex flex-col h-[51px] items-start pt-[11px] w-full">
-                      <div className="flex flex-col lg:flex-row gap-[20px] lg:gap-[20px] h-[40px] items-start w-full">
-                        <Link
-                          to="/courses/lessons"
-                          className="bg-aktif-gold border border-black border-solid flex h-full items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[176px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-                        >
-                          VIEW COURSE
-                        </Link>
-                      </div>
+                    <p className="font-display text-[12px] font-bold text-text-primary">
+                      {assignment.instructorName || assignment.instructorCode}
+                    </p>
+                    <p className="font-display text-[11px] text-text-secondary">
+                      {assignment.semester} · {assignment.academicYear} · {assignment.role}
+                    </p>
+
+                    <div className="mt-auto flex flex-wrap gap-3 pt-3">
+                      <button
+                        type="button"
+                        disabled={enrolling && selectedCourse === course.courseTitle}
+                        onClick={() => void enrollInCourse(course)}
+                        className="flex h-[40px] min-w-[160px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[12px] font-bold text-black hover:bg-amber-400 disabled:opacity-60"
+                      >
+                        {enrolling && selectedCourse === course.courseTitle
+                          ? 'ENROLLING…'
+                          : 'ENROLL IN COURSE'}
+                      </button>
+                      <Link
+                        to={`/courses/modules?courseId=${course.id}`}
+                        className="flex h-[40px] items-center justify-center rounded-[9px] border border-border-light px-4 font-display text-[12px] font-bold text-aktif-navy hover:border-aktif-navy"
+                      >
+                        VIEW COURSE
+                      </Link>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
             </div>
           </div>
         </div>
       </main>
-
-      <SelectOptionOverlay
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        onSelect={(option) => void enrollInCourse(option)}
-        title="Choose a course"
-        description="Pick a course from the catalogue to enroll in."
-        options={courses
-          .filter((course) => course.status === 'PUBLISHED')
-          .map((course) => course.courseTitle)}
-      />
 
       <div className="pt-8">
         <SiteFooter accountLabel="My account" accountPath="/account-profile" />

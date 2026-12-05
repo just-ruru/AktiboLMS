@@ -3,10 +3,6 @@ import { Link } from 'react-router-dom'
 export function SiteFooter({ accountLabel = 'Log in', accountPath = '/login' }) {
   const links = [
     {
-      label: 'Home',
-      to: '/',
-    },
-    {
       label: 'Courses',
       to: '/courses',
     },

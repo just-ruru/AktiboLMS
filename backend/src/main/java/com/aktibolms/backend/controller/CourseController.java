@@ -41,11 +41,25 @@ public class CourseController {
         return ResponseEntity.ok(courseService.getCourseById(courseId));
     }
 
+    @GetMapping("/manage/{courseId}")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<CourseResponse> getCourseForManagement(@PathVariable Long courseId) {
+        return ResponseEntity.ok(courseService.getManageCourseById(courseId));
+    }
+
+    @GetMapping("/manage")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<Page<CourseResponse>> getCoursesForManagement(
+            @PageableDefault(size = 100, sort = "createdAt",
+                    direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(courseService.getAllCourses(pageable));
+    }
+
     @GetMapping
     public ResponseEntity<Page<CourseResponse>> getCourses(
             @PageableDefault(size = 20, sort = "createdAt",
                     direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(courseService.getAllCourses(pageable));
+        return ResponseEntity.ok(courseService.getPublishedCourses(pageable));
     }
 
     @PutMapping("/{courseId}")

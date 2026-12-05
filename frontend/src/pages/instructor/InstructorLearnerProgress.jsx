@@ -105,15 +105,15 @@ export function InstructorLearnerProgress() {
         </section>
 
         <section
-          aria-label="Progress by subject"
+          aria-label="Progress by module"
           className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
         >
           <h2 className="font-display text-[21px] font-bold text-text-primary">
-            Progress by subject
+            Progress by module
           </h2>
 
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            No progress-by-subject data is available yet.
+            No module-level progress data is available yet.
           </p>
         </section>
 

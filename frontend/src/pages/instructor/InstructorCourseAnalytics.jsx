@@ -7,7 +7,7 @@ import { backend } from '../../lib/backendAdapter'
  * Figma frame 140:506 — "Instructor · Course analytics".
  *
  * Reproduces the frame's panel composition (metrics stat tiles, practice
- * accuracy by subject, where learners get stuck, learner performance table)
+ * activity performance, where learners get stuck, learner performance table)
  * The supported enrollment, completion, and quiz-attempt metrics are loaded
  * from the backend; detailed learner-level analytics are not exposed yet.
  */
@@ -145,20 +145,20 @@ export function InstructorCourseAnalytics() {
         </section>
 
         <section
-          aria-label="Practice accuracy by subject"
+          aria-label="Activity performance"
           className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
         >
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display text-[21px] font-bold text-text-primary">
-              Practice accuracy by subject
+              Activity performance
             </h2>
 
             <p className="font-display text-[12px] text-text-secondary">No data</p>
           </div>
 
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            No practice accuracy data is available yet. The chart will render per-subject accuracy
-            once the analytics API is available.
+            No activity performance data is available yet. Activity-level analytics will appear
+            here when the analytics API provides them.
           </p>
         </section>
 

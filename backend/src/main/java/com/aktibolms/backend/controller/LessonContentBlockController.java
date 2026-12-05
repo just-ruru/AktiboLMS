@@ -35,6 +35,13 @@ public class LessonContentBlockController {
         return ResponseEntity.ok(service.listPublished(courseId, moduleId));
     }
 
+    @GetMapping("/manage")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<List<ContentBlockResponse>> listForManagement(
+            @PathVariable Long courseId, @PathVariable Long moduleId) {
+        return ResponseEntity.ok(service.listForManagement(courseId, moduleId));
+    }
+
     @GetMapping("/{blockId}")
     public ResponseEntity<ContentBlockResponse> get(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long blockId) {

@@ -3,16 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { backend } from '../../lib/backendAdapter'
-/**
- * Figma frame 109:80 — "Student · Subject modules".
- *
- * The frame is a course-context screen: a page-introduction band naming the
- * course, a section tab row (SUBJECTS / MODULES / ACTIVITY), a course-subjects
- * sidebar, a subject summary card and a list of module rows. Courses, modules,
- * and completion progress come from the API; subjects and lesson activity
- * metadata have no endpoint, so those slots of the frame are rendered in their
- * Figma shape with neutral, explicit content.
- */
+/** Student course modules and their published content. */
 
 export function StudentModules() {
   const [searchParams] = useSearchParams()

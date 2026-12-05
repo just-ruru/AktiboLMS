@@ -55,27 +55,39 @@ mvn.cmd test
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/api/courses` | Create a course |
-| GET | `/api/courses/{courseId}` | Get a course |
-| GET | `/api/courses` | List non-archived courses (paginated) |
+| GET | `/api/courses/{courseId}` | Get a published course |
+| GET | `/api/courses` | List published courses for the student catalogue |
+| GET | `/api/courses/manage` | Instructor: list draft and published courses |
+| GET | `/api/courses/manage/{courseId}` | Instructor: get a draft or published course |
 | PUT | `/api/courses/{courseId}` | Update course details and status |
 | DELETE | `/api/courses/{courseId}` | Archive a course |
 | POST | `/api/courses/{courseId}/assignments` | Assign an instructor for a semester and academic year |
 | GET | `/api/courses/{courseId}/assignments` | List active instructor assignments |
 | DELETE | `/api/courses/{courseId}/assignments/{assignmentId}` | Remove an instructor assignment |
 
-Course JSON uses `courseCode`, `courseTitle`, `description`, `units`, and `status` (`DRAFT`, `PUBLISHED`, or `ARCHIVED`). Assignment JSON uses the database `instructorId`, `semester`, `academicYear`, and `role`.
+Course JSON uses `courseCode`, `courseTitle`, `description`, `units`, and `status` (`DRAFT`, `PUBLISHED`, or `ARCHIVED`). Assignment JSON uses the database `instructorId`, `semester`, `academicYear`, and `role`. The published assignment catalogue includes assigned instructor names and term details.
 
 ### Modules (`/api/courses/{courseId}/modules`)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/api/courses/{courseId}/modules` | Create a module |
-| GET | `/api/courses/{courseId}/modules` | List non-archived modules in sequence order |
-| GET | `/api/courses/{courseId}/modules/{moduleId}` | Get a module |
+| GET | `/api/courses/{courseId}/modules` | Student: list published modules of a published course |
+| GET | `/api/courses/{courseId}/modules/manage` | Instructor: list draft and published modules |
+| GET | `/api/courses/{courseId}/modules/{moduleId}` | Get a published module |
 | PUT | `/api/courses/{courseId}/modules/{moduleId}` | Update a module |
 | DELETE | `/api/courses/{courseId}/modules/{moduleId}` | Unpublish and archive a module |
 
 Module JSON uses `moduleTitle`, `sequenceOrder`, and `published`. Sequence order must be unique within its course.
+
+### Activities
+
+Lesson content blocks and quizzes use a `published` flag. Instructors can list
+all activity states at `/api/courses/{courseId}/modules/{moduleId}/blocks/manage`
+and `/api/courses/{courseId}/modules/{moduleId}/quizzes/manage`; quiz updates use
+`PUT /api/courses/{courseId}/modules/{moduleId}/quizzes/{quizId}`. Student-facing
+activity reads return published items only, and draft courses or modules are
+hidden from those reads.
 
 ## Notes
 

@@ -4,13 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.aktibolms.backend.dto.request.CourseAssignmentRequest;
+import com.aktibolms.backend.dto.request.ContentBlockRequest;
 import com.aktibolms.backend.dto.request.CourseModuleRequest;
 import com.aktibolms.backend.dto.request.CourseRequest;
+import com.aktibolms.backend.dto.request.QuizRequest;
 import com.aktibolms.backend.dto.response.CourseAssignmentResponse;
 import com.aktibolms.backend.dto.response.CourseModuleResponse;
 import com.aktibolms.backend.dto.response.CourseResponse;
+import com.aktibolms.backend.dto.response.ContentBlockResponse;
+import com.aktibolms.backend.dto.response.QuizResponse;
 import com.aktibolms.backend.entity.Course;
 import com.aktibolms.backend.entity.CourseStatus;
+import com.aktibolms.backend.entity.ContentBlockType;
 import com.aktibolms.backend.entity.Instructor;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.CourseAssignmentRepository;
@@ -50,6 +55,12 @@ class CourseModuleServiceTest {
     private CourseAssignmentService assignmentService;
 
     @Autowired
+    private LessonContentBlockService contentBlockService;
+
+    @Autowired
+    private QuizService quizService;
+
+    @Autowired
     private CourseRepository courseRepository;
 
     @Autowired
@@ -67,6 +78,10 @@ class CourseModuleServiceTest {
         CourseResponse created = courseService.createCourse(courseRequest("CS101"));
         assertThat(created.getStatus()).isEqualTo(CourseStatus.DRAFT);
         assertThat(created.getCreatedAt()).isNotNull();
+        assertThat(courseService.getManageCourseById(created.getId()).getStatus())
+                .isEqualTo(CourseStatus.DRAFT);
+        assertThatThrownBy(() -> courseService.getCourseById(created.getId()))
+                .isInstanceOf(ResourceNotFoundException.class);
 
         CourseRequest update = courseRequest("CS101");
         update.setCourseTitle("Updated course");
@@ -85,7 +100,9 @@ class CourseModuleServiceTest {
     @Test
     @DisplayName("modules are ordered, reject duplicate sequence, and can be archived")
     void moduleCrud() {
-        Long courseId = courseService.createCourse(courseRequest("CS102")).getId();
+        CourseRequest publishedCourse = courseRequest("CS102");
+        publishedCourse.setStatus(CourseStatus.PUBLISHED);
+        Long courseId = courseService.createCourse(publishedCourse).getId();
         CourseModuleResponse later = moduleService.createModule(courseId, moduleRequest("Second", 2));
         moduleService.createModule(courseId, moduleRequest("First", 1));
 
@@ -97,6 +114,9 @@ class CourseModuleServiceTest {
 
         List<CourseModuleResponse> modules = moduleService.getModules(courseId);
         assertThat(modules).extracting(CourseModuleResponse::getSequenceOrder).containsExactly(1, 3);
+        assertThat(moduleService.getPublishedModules(courseId))
+                .extracting(CourseModuleResponse::getSequenceOrder)
+                .containsExactly(3);
 
         assertThatThrownBy(() -> moduleService.createModule(courseId, moduleRequest("Duplicate", 3)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -111,7 +131,9 @@ class CourseModuleServiceTest {
     @Test
     @DisplayName("course assignments retain term details and can be removed and reactivated")
     void instructorAssignments() {
-        Long courseId = courseService.createCourse(courseRequest("CS103")).getId();
+        CourseRequest publishedCourse = courseRequest("CS103");
+        publishedCourse.setStatus(CourseStatus.PUBLISHED);
+        Long courseId = courseService.createCourse(publishedCourse).getId();
         Instructor instructor = instructorRepository.save(new Instructor(
                 "FAC-001", "Alex", "Santos", "alex@example.com", "hashed-password", null));
         CourseAssignmentRequest request = new CourseAssignmentRequest();
@@ -123,6 +145,8 @@ class CourseModuleServiceTest {
         CourseAssignmentResponse created = assignmentService.assignInstructor(courseId, request);
         assertThat(assignmentService.getAssignments(courseId)).hasSize(1);
         assertThat(created.getInstructorCode()).isEqualTo("FAC-001");
+        assertThat(created.getInstructorName()).isEqualTo("Alex Santos");
+        assertThat(assignmentService.getAllAssignments()).hasSize(1);
 
         assignmentService.removeAssignment(courseId, created.getId());
         assertThat(assignmentService.getAssignments(courseId)).isEmpty();
@@ -130,6 +154,54 @@ class CourseModuleServiceTest {
         CourseAssignmentResponse reactivated = assignmentService.assignInstructor(courseId, request);
         assertThat(reactivated.getId()).isEqualTo(created.getId());
         assertThat(assignmentRepository.findById(created.getId()).orElseThrow().isActive()).isTrue();
+    }
+
+    @Test
+    @DisplayName("draft activities stay hidden until published with their course and module")
+    void activityPublishingVisibility() {
+        Long courseId = courseService.createCourse(courseRequest("CS104")).getId();
+        CourseModuleRequest moduleRequest = moduleRequest("Draft module", 1);
+        moduleRequest.setPublished(true);
+        Long moduleId = moduleService.createModule(courseId, moduleRequest).getId();
+
+        ContentBlockRequest blockRequest = new ContentBlockRequest();
+        blockRequest.setBlockType(ContentBlockType.TEXT);
+        blockRequest.setTitle("Draft activity");
+        blockRequest.setContent("Lesson text");
+        blockRequest.setSequenceOrder(1);
+        var block = contentBlockService.create(courseId, moduleId, blockRequest);
+
+        QuizRequest quizRequest = new QuizRequest();
+        quizRequest.setTitle("Draft quiz");
+        quizRequest.setQuestionsJson("[]");
+        quizRequest.setPassingScore(70);
+        var quiz = quizService.create(courseId, moduleId, quizRequest);
+
+        assertThat(contentBlockService.listForManagement(courseId, moduleId)).hasSize(1);
+        assertThat(quizService.listForManagement(courseId, moduleId)).hasSize(1);
+        assertThatThrownBy(() -> contentBlockService.listPublished(courseId, moduleId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> quizService.get(quiz.getId()))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        CourseRequest publishCourse = courseRequest("CS104");
+        publishCourse.setStatus(CourseStatus.PUBLISHED);
+        courseService.updateCourse(courseId, publishCourse);
+
+        assertThat(contentBlockService.listPublished(courseId, moduleId)).isEmpty();
+        assertThat(quizService.list(courseId, moduleId)).isEmpty();
+
+        blockRequest.setPublished(true);
+        contentBlockService.update(courseId, moduleId, block.getId(), blockRequest);
+        quizRequest.setPublished(true);
+        quizService.update(courseId, moduleId, quiz.getId(), quizRequest);
+
+        assertThat(contentBlockService.listPublished(courseId, moduleId))
+                .extracting(ContentBlockResponse::isPublished)
+                .containsExactly(true);
+        assertThat(quizService.list(courseId, moduleId))
+                .extracting(QuizResponse::isPublished)
+                .containsExactly(true);
     }
 
     private CourseRequest courseRequest(String code) {

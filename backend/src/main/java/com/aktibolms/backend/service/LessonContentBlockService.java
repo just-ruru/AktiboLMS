@@ -3,6 +3,7 @@ package com.aktibolms.backend.service;
 import com.aktibolms.backend.dto.request.ContentBlockRequest;
 import com.aktibolms.backend.dto.response.ContentBlockResponse;
 import com.aktibolms.backend.entity.CourseModule;
+import com.aktibolms.backend.entity.CourseStatus;
 import com.aktibolms.backend.entity.LessonContentBlock;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.CourseModuleRepository;
@@ -35,16 +36,29 @@ public class LessonContentBlockService {
 
     @Transactional(readOnly = true)
     public List<ContentBlockResponse> listPublished(Long courseId, Long moduleId) {
-        findModule(courseId, moduleId);
+        CourseModule module = findModule(courseId, moduleId);
+        ensurePublished(module);
         return blockRepository.findByModuleIdAndPublishedTrueOrderBySequenceOrderAsc(moduleId)
                 .stream().map(ContentBlockResponse::new).toList();
     }
 
     @Transactional(readOnly = true)
-    public ContentBlockResponse get(Long courseId, Long moduleId, Long blockId) {
+    public List<ContentBlockResponse> listForManagement(Long courseId, Long moduleId) {
         findModule(courseId, moduleId);
-        return new ContentBlockResponse(blockRepository.findByIdAndModuleId(blockId, moduleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Content block not found")));
+        return blockRepository.findByModuleIdOrderBySequenceOrderAsc(moduleId)
+                .stream().map(ContentBlockResponse::new).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ContentBlockResponse get(Long courseId, Long moduleId, Long blockId) {
+        CourseModule module = findModule(courseId, moduleId);
+        ensurePublished(module);
+        LessonContentBlock block = blockRepository.findByIdAndModuleId(blockId, moduleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Content block not found"));
+        if (!block.isPublished()) {
+            throw new ResourceNotFoundException("Published content block not found");
+        }
+        return new ContentBlockResponse(block);
     }
 
     public ContentBlockResponse update(Long courseId, Long moduleId, Long blockId, ContentBlockRequest request) {
@@ -70,6 +84,12 @@ public class LessonContentBlockService {
         return moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Module not found with id: " + moduleId + " in course: " + courseId));
+    }
+
+    private void ensurePublished(CourseModule module) {
+        if (!module.isPublished() || module.getCourse().getStatus() != CourseStatus.PUBLISHED) {
+            throw new ResourceNotFoundException("Published module not found");
+        }
     }
 
     private void ensureSequence(Long moduleId, Integer sequenceOrder) {

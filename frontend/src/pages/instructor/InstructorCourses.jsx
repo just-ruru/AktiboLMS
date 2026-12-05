@@ -19,11 +19,13 @@ export function InstructorCourses() {
   const [sort, setSort] = useState('updated')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [publishingCourseId, setPublishingCourseId] = useState(null)
+  const [actionError, setActionError] = useState('')
 
   useEffect(() => {
     let active = true
     backend
-      .getCourses()
+      .getInstructorCourses({ size: 100 })
       .then((loadedCourses) => {
         if (!active) return
         setCourses(loadedCourses)
@@ -49,7 +51,7 @@ export function InstructorCourses() {
     Promise.all(
       courses.map(async (course) => {
         try {
-          const modules = await backend.getCourseModules(course.id)
+          const modules = await backend.getCourseModules(course.id, { includeDrafts: true })
           return [course.id, modules.length]
         } catch {
           return [course.id, null]
@@ -86,6 +88,28 @@ export function InstructorCourses() {
 
   const publishedCount = courses.filter((course) => course.status === 'PUBLISHED').length
 
+  async function publishCourse(course) {
+    setActionError('')
+    setPublishingCourseId(course.id)
+
+    try {
+      const updatedCourse = await backend.updateCourse(course.id, {
+        courseCode: course.courseCode,
+        courseTitle: course.courseTitle,
+        description: course.description ?? '',
+        units: course.units,
+        status: 'PUBLISHED',
+      })
+      setCourses((current) =>
+        current.map((item) => (item.id === updatedCourse.id ? updatedCourse : item)),
+      )
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'We couldn’t publish this course.')
+    } finally {
+      setPublishingCourseId(null)
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/instructor/courses" accountPath="/account/instructor-profile" />
@@ -110,7 +134,7 @@ export function InstructorCourses() {
           </div>
 
           <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee]">
-            Create courses, organize subjects, and help your learners move forward.
+            Create courses, organize modules and activities, and help your learners move forward.
           </p>
         </div>
       </section>
@@ -157,7 +181,6 @@ export function InstructorCourses() {
                 <option value="ALL">All statuses</option>
                 <option value="PUBLISHED">Published</option>
                 <option value="DRAFT">Draft</option>
-                <option value="ARCHIVED">Archived</option>
               </select>
               {statusFilter !== 'ALL' && (
                 <button
@@ -221,6 +244,12 @@ export function InstructorCourses() {
               ? `  ·  ${visibleCourses.length} matching`
               : ''}
           </p>
+
+          {actionError && (
+            <p role="alert" className="font-display text-[12px] text-state-danger">
+              {actionError}
+            </p>
+          )}
 
           {status === 'loading' && (
             <p className="font-display text-[13px] leading-[1.5] text-text-secondary">
@@ -290,6 +319,16 @@ export function InstructorCourses() {
                   </p>
 
                   <div className="mt-auto flex flex-wrap gap-3 pt-2">
+                    {course.status === 'DRAFT' && (
+                      <button
+                        type="button"
+                        disabled={publishingCourseId === course.id}
+                        onClick={() => void publishCourse(course)}
+                        className="flex h-10 min-w-[120px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-3 text-center font-display text-[12px] font-bold text-black hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {publishingCourseId === course.id ? 'PUBLISHING…' : 'PUBLISH'}
+                      </button>
+                    )}
                     <Link
                       to={`/instructor/courses/modules?courseId=${course.id}`}
                       className="flex h-10 min-w-[160px] flex-1 items-center justify-center rounded-[9px] border border-border-light bg-aktif-white px-3 text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"

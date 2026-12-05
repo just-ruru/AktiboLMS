@@ -34,9 +34,7 @@ import java.util.Map;
  *   PUT    /api/instructors/{id}         - Update instructor profile
  *   DELETE /api/instructors/{id}         - Deactivate instructor account (soft delete)
  *
- * NOTE: Subject/Module CRUD (create, read, update, delete subjects and modules owned
- * by an instructor) is intentionally NOT included here — that work is assigned to a
- * separate teammate and will live under its own controller when ready.
+ * Course, module, and activity authoring is handled by their dedicated controllers.
  *
  * Mutating endpoints require a JWT bearer token and appropriate role/ownership.
  */

@@ -1,6 +1,7 @@
 package com.aktibolms.backend.repository;
 
 import com.aktibolms.backend.entity.CourseAssignment;
+import com.aktibolms.backend.entity.CourseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -11,6 +12,8 @@ public interface CourseAssignmentRepository extends JpaRepository<CourseAssignme
     List<CourseAssignment> findByCourseIdAndIsActiveTrueOrderByCreatedAtAsc(Long courseId);
 
     List<CourseAssignment> findByIsActiveTrueOrderByCreatedAtAsc();
+
+    List<CourseAssignment> findByIsActiveTrueAndCourse_StatusOrderByCreatedAtAsc(CourseStatus status);
 
     Optional<CourseAssignment> findByIdAndCourseIdAndIsActiveTrue(Long id, Long courseId);
 

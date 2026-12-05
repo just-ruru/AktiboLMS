@@ -11,4 +11,6 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     boolean existsByCourseCode(String courseCode);
 
     Page<Course> findByStatusNot(CourseStatus status, Pageable pageable);
+
+    Page<Course> findByStatus(CourseStatus status, Pageable pageable);
 }

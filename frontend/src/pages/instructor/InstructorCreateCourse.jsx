@@ -89,7 +89,7 @@ export function InstructorCreateCourse() {
         </div>
 
         <p className="font-display text-[14px] text-[#d1d8ee]">
-          Create a new course and begin adding subjects and modules for your learners.
+          Create a new course and begin adding modules and activities for your learners.
         </p>
       </section>
 

@@ -376,10 +376,6 @@ export function LandingPage() {
             <nav aria-label="Footer navigation" className="flex flex-wrap gap-2">
               {[
                 {
-                  to: '/',
-                  label: 'Home',
-                },
-                {
                   to: '/courses',
                   label: 'Courses',
                 },

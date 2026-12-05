@@ -33,12 +33,23 @@ public class CourseService {
 
     @Transactional(readOnly = true)
     public CourseResponse getCourseById(Long id) {
+        return new CourseResponse(findPublishedCourse(id));
+    }
+
+    @Transactional(readOnly = true)
+    public CourseResponse getManageCourseById(Long id) {
         return new CourseResponse(findAvailableCourse(id));
     }
 
     @Transactional(readOnly = true)
     public Page<CourseResponse> getAllCourses(Pageable pageable) {
         return courseRepository.findByStatusNot(CourseStatus.ARCHIVED, pageable)
+                .map(CourseResponse::new);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CourseResponse> getPublishedCourses(Pageable pageable) {
+        return courseRepository.findByStatus(CourseStatus.PUBLISHED, pageable)
                 .map(CourseResponse::new);
     }
 
@@ -63,6 +74,12 @@ public class CourseService {
         return courseRepository.findById(id)
                 .filter(course -> course.getStatus() != CourseStatus.ARCHIVED)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + id));
+    }
+
+    Course findPublishedCourse(Long id) {
+        return courseRepository.findById(id)
+                .filter(course -> course.getStatus() == CourseStatus.PUBLISHED)
+                .orElseThrow(() -> new ResourceNotFoundException("Published course not found with id: " + id));
     }
 
     private void applyRequest(Course course, CourseRequest request) {

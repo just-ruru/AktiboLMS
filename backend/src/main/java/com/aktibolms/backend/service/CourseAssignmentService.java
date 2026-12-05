@@ -62,7 +62,7 @@ public class CourseAssignmentService {
 
     @Transactional(readOnly = true)
     public List<CourseAssignmentResponse> getAssignments(Long courseId) {
-        findAvailableCourse(courseId);
+        findPublishedCourse(courseId);
         return assignmentRepository.findByCourseIdAndIsActiveTrueOrderByCreatedAtAsc(courseId)
                 .stream()
                 .map(CourseAssignmentResponse::new)
@@ -71,11 +71,11 @@ public class CourseAssignmentService {
 
     @Transactional(readOnly = true)
     public List<CourseAssignmentResponse> getAllAssignments() {
-        return assignmentRepository.findByIsActiveTrueOrderByCreatedAtAsc()
+        return assignmentRepository.findByIsActiveTrueAndCourse_StatusOrderByCreatedAtAsc(CourseStatus.PUBLISHED)
                 .stream()
                 .map(CourseAssignmentResponse::new)
                 .toList();
-}
+    }
 
     public void removeAssignment(Long courseId, Long assignmentId) {
         findAvailableCourse(courseId);
@@ -91,5 +91,11 @@ public class CourseAssignmentService {
         return courseRepository.findById(courseId)
                 .filter(course -> course.getStatus() != CourseStatus.ARCHIVED)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + courseId));
+    }
+
+    private Course findPublishedCourse(Long courseId) {
+        return courseRepository.findById(courseId)
+                .filter(course -> course.getStatus() == CourseStatus.PUBLISHED)
+                .orElseThrow(() -> new ResourceNotFoundException("Published course not found with id: " + courseId));
     }
 }

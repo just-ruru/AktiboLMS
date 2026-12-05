@@ -9,6 +9,7 @@ public class CourseAssignmentResponse {
     private Long courseId;
     private Long instructorId;
     private String instructorCode;
+    private String instructorName;
     private String semester;
     private String academicYear;
     private String role;
@@ -22,6 +23,7 @@ public class CourseAssignmentResponse {
         courseId = assignment.getCourse().getId();
         instructorId = assignment.getInstructor().getId();
         instructorCode = assignment.getInstructor().getInstructorId();
+        instructorName = assignment.getInstructor().getFirstName() + " " + assignment.getInstructor().getLastName();
         semester = assignment.getSemester();
         academicYear = assignment.getAcademicYear();
         role = assignment.getRole();
@@ -40,6 +42,9 @@ public class CourseAssignmentResponse {
 
     public String getInstructorCode() { return instructorCode; }
     public void setInstructorCode(String instructorCode) { this.instructorCode = instructorCode; }
+
+    public String getInstructorName() { return instructorName; }
+    public void setInstructorName(String instructorName) { this.instructorName = instructorName; }
 
     public String getSemester() { return semester; }
     public void setSemester(String semester) { this.semester = semester; }

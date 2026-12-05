@@ -28,9 +28,26 @@ public class QuizController {
         return ResponseEntity.status(HttpStatus.CREATED).body(quizService.create(courseId, moduleId, request));
     }
 
+    @PutMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes/{quizId}")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<QuizResponse> update(
+            @PathVariable Long courseId,
+            @PathVariable Long moduleId,
+            @PathVariable Long quizId,
+            @Valid @RequestBody QuizRequest request) {
+        return ResponseEntity.ok(quizService.update(courseId, moduleId, quizId, request));
+    }
+
     @GetMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes")
     public ResponseEntity<List<QuizResponse>> list(@PathVariable Long courseId, @PathVariable Long moduleId) {
         return ResponseEntity.ok(quizService.list(courseId, moduleId));
+    }
+
+    @GetMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes/manage")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<List<QuizResponse>> listForManagement(
+            @PathVariable Long courseId, @PathVariable Long moduleId) {
+        return ResponseEntity.ok(quizService.listForManagement(courseId, moduleId));
     }
 
     @GetMapping("/api/quizzes/{quizId}")
