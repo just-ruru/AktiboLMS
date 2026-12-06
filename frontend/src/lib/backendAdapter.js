@@ -58,7 +58,11 @@ export function logout() {
 
 function readFieldErrors(payload) {
   const details =
-    payload && typeof payload === 'object' && 'details' in payload ? payload.details : {}
+    payload?.details &&
+    typeof payload.details === 'object' &&
+    !Array.isArray(payload.details)
+      ? payload.details
+      : {}
 
   return Object.fromEntries(Object.entries(details).filter((entry) => typeof entry[1] === 'string'))
 }
