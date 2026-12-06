@@ -26,6 +26,9 @@ public class CourseModule {
     @Column(name = "is_published", nullable = false)
     private boolean isPublished;
 
+    @Column(name = "lessons_sequential", nullable = false)
+    private boolean lessonsSequential;
+
     @Column(name = "is_archived", nullable = false)
     private boolean isArchived;
 
@@ -51,6 +54,9 @@ public class CourseModule {
 
     public boolean isPublished() { return isPublished; }
     public void setPublished(boolean published) { isPublished = published; }
+
+    public boolean isLessonsSequential() { return lessonsSequential; }
+    public void setLessonsSequential(boolean lessonsSequential) { this.lessonsSequential = lessonsSequential; }
 
     public boolean isArchived() { return isArchived; }
     public void setArchived(boolean archived) { isArchived = archived; }

@@ -5,9 +5,12 @@ import com.aktibolms.backend.dto.response.ContentBlockResponse;
 import com.aktibolms.backend.entity.CourseModule;
 import com.aktibolms.backend.entity.CourseStatus;
 import com.aktibolms.backend.entity.LessonContentBlock;
+import com.aktibolms.backend.entity.Lesson;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.CourseModuleRepository;
 import com.aktibolms.backend.repository.LessonContentBlockRepository;
+import com.aktibolms.backend.repository.LessonRepository;
+import com.aktibolms.backend.repository.QuizRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,18 +21,28 @@ import java.util.List;
 public class LessonContentBlockService {
     private final CourseModuleRepository moduleRepository;
     private final LessonContentBlockRepository blockRepository;
+    private final QuizRepository quizRepository;
+    private final LessonRepository lessonRepository;
+    private final LessonAccessService lessonAccessService;
 
     public LessonContentBlockService(CourseModuleRepository moduleRepository,
-                                     LessonContentBlockRepository blockRepository) {
+                                     LessonContentBlockRepository blockRepository,
+                                     QuizRepository quizRepository,
+                                     LessonRepository lessonRepository,
+                                     LessonAccessService lessonAccessService) {
         this.moduleRepository = moduleRepository;
         this.blockRepository = blockRepository;
+        this.quizRepository = quizRepository;
+        this.lessonRepository = lessonRepository;
+        this.lessonAccessService = lessonAccessService;
     }
 
     public ContentBlockResponse create(Long courseId, Long moduleId, ContentBlockRequest request) {
         CourseModule module = findModule(courseId, moduleId);
-        ensureSequence(moduleId, request.getSequenceOrder());
+        ensureSequence(moduleId, request.getSequenceOrder(), null);
         LessonContentBlock block = new LessonContentBlock();
         block.setModule(module);
+        block.setLesson(findRequestedLesson(moduleId, request.getLessonId()));
         apply(block, request);
         return new ContentBlockResponse(blockRepository.save(block));
     }
@@ -38,7 +51,7 @@ public class LessonContentBlockService {
     public List<ContentBlockResponse> listPublished(Long courseId, Long moduleId) {
         CourseModule module = findModule(courseId, moduleId);
         ensurePublished(module);
-        return blockRepository.findByModuleIdAndPublishedTrueOrderBySequenceOrderAsc(moduleId)
+        return blockRepository.findByModuleIdAndLessonIsNullAndPublishedTrueOrderBySequenceOrderAsc(moduleId)
                 .stream().map(ContentBlockResponse::new).toList();
     }
 
@@ -50,13 +63,43 @@ public class LessonContentBlockService {
     }
 
     @Transactional(readOnly = true)
+    public List<ContentBlockResponse> listPublishedForLesson(
+            Long courseId, Long moduleId, Long lessonId, Long studentId) {
+        CourseModule module = findModule(courseId, moduleId);
+        ensurePublished(module);
+        Lesson lesson = findLesson(moduleId, lessonId);
+        ensureLessonPublished(lesson);
+        lessonAccessService.ensureAccess(lesson, studentId);
+        return blockRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId)
+                .stream().map(ContentBlockResponse::new).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContentBlockResponse> listForLessonManagement(Long courseId, Long moduleId, Long lessonId) {
+        findModule(courseId, moduleId);
+        findLesson(moduleId, lessonId);
+        return blockRepository.findByLessonIdOrderBySequenceOrderAsc(lessonId)
+                .stream().map(ContentBlockResponse::new).toList();
+    }
+
+    @Transactional(readOnly = true)
     public ContentBlockResponse get(Long courseId, Long moduleId, Long blockId) {
+        return get(courseId, moduleId, blockId, null);
+    }
+
+    public ContentBlockResponse get(Long courseId, Long moduleId, Long blockId, Long studentId) {
         CourseModule module = findModule(courseId, moduleId);
         ensurePublished(module);
         LessonContentBlock block = blockRepository.findByIdAndModuleId(blockId, moduleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Content block not found"));
         if (!block.isPublished()) {
             throw new ResourceNotFoundException("Published content block not found");
+        }
+        if (block.getLesson() != null) {
+            if (studentId == null) {
+                throw new ResourceNotFoundException("Published content block not found");
+            }
+            lessonAccessService.ensureAccess(block.getLesson(), studentId);
         }
         return new ContentBlockResponse(block);
     }
@@ -65,9 +108,9 @@ public class LessonContentBlockService {
         findModule(courseId, moduleId);
         LessonContentBlock block = blockRepository.findByIdAndModuleId(blockId, moduleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Content block not found"));
-        if (!block.getSequenceOrder().equals(request.getSequenceOrder())
-                && blockRepository.existsByModuleIdAndSequenceOrder(moduleId, request.getSequenceOrder())) {
-            throw new IllegalArgumentException("Content block sequence already exists");
+        ensureSequence(moduleId, request.getSequenceOrder(), blockId);
+        if (request.getLessonId() != null) {
+            block.setLesson(findRequestedLesson(moduleId, request.getLessonId()));
         }
         apply(block, request);
         return new ContentBlockResponse(blockRepository.save(block));
@@ -92,15 +135,41 @@ public class LessonContentBlockService {
         }
     }
 
-    private void ensureSequence(Long moduleId, Integer sequenceOrder) {
-        if (blockRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder)) {
-            throw new IllegalArgumentException("Content block sequence already exists");
+    private Lesson findRequestedLesson(Long moduleId, Long lessonId) {
+        if (lessonId == null) return null;
+        return findLesson(moduleId, lessonId);
+    }
+
+    private Lesson findLesson(Long moduleId, Long lessonId) {
+        return lessonRepository.findByIdAndModuleId(lessonId, moduleId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Lesson not found with id: " + lessonId + " in module: " + moduleId));
+    }
+
+    private void ensureLessonPublished(Lesson lesson) {
+        if (!lesson.isPublished()) {
+            throw new ResourceNotFoundException("Published lesson not found");
+        }
+    }
+
+    private void ensureSequence(Long moduleId, Integer sequenceOrder, Long currentBlockId) {
+        boolean blockSequenceExists = currentBlockId == null
+                ? blockRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder)
+                : blockRepository.existsByModuleIdAndSequenceOrderAndIdNot(
+                        moduleId, sequenceOrder, currentBlockId);
+        if (blockSequenceExists || quizRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder)) {
+            throw new IllegalArgumentException("Activity sequence order already exists");
         }
     }
 
     private void apply(LessonContentBlock block, ContentBlockRequest request) {
         block.setBlockType(request.getBlockType());
         block.setTitle(request.getTitle());
+        if (request.getLanguage() != null) {
+            block.setLanguage(request.getLanguage().toLowerCase());
+        } else if (block.getLanguage() == null) {
+            block.setLanguage("javascript");
+        }
         block.setContent(request.getContent());
         block.setSequenceOrder(request.getSequenceOrder());
         block.setPublished(request.isPublished());

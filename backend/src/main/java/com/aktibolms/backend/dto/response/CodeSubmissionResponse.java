@@ -8,6 +8,7 @@ public class CodeSubmissionResponse {
     private Long id;
     private Long studentId;
     private Long moduleId;
+    private Long activityBlockId;
     private String language;
     private String sourceCode;
     private String stdout;
@@ -20,6 +21,8 @@ public class CodeSubmissionResponse {
         id = submission.getId();
         studentId = submission.getStudent().getId();
         moduleId = submission.getModule().getId();
+        activityBlockId = submission.getActivityBlock() == null
+                ? null : submission.getActivityBlock().getId();
         language = submission.getLanguage();
         sourceCode = submission.getSourceCode();
         stdout = submission.getStdout();
@@ -32,6 +35,7 @@ public class CodeSubmissionResponse {
     public Long getId() { return id; }
     public Long getStudentId() { return studentId; }
     public Long getModuleId() { return moduleId; }
+    public Long getActivityBlockId() { return activityBlockId; }
     public String getLanguage() { return language; }
     public String getSourceCode() { return sourceCode; }
     public String getStdout() { return stdout; }

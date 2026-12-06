@@ -13,11 +13,16 @@ public class LessonContentBlock {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "module_id", nullable = false)
     private CourseModule module;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lesson_id")
+    private Lesson lesson;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ContentBlockType blockType;
     @Column(length = 200)
     private String title;
+    @Column(length = 20)
+    private String language = "javascript";
     @Lob @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
     @Column(name = "sequence_order", nullable = false)
@@ -38,10 +43,14 @@ public class LessonContentBlock {
     public Long getId() { return id; }
     public CourseModule getModule() { return module; }
     public void setModule(CourseModule module) { this.module = module; }
+    public Lesson getLesson() { return lesson; }
+    public void setLesson(Lesson lesson) { this.lesson = lesson; }
     public ContentBlockType getBlockType() { return blockType; }
     public void setBlockType(ContentBlockType blockType) { this.blockType = blockType; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
+    public String getLanguage() { return language; }
+    public void setLanguage(String language) { this.language = language; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
     public Integer getSequenceOrder() { return sequenceOrder; }

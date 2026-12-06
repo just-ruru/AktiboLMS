@@ -11,6 +11,7 @@ import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.CourseEnrollmentRepository;
 import com.aktibolms.backend.repository.CourseRepository;
 import com.aktibolms.backend.repository.StudentRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,13 +23,16 @@ public class EnrollmentService {
     private final CourseEnrollmentRepository enrollmentRepository;
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
+    private final BCryptPasswordEncoder passwordEncoder;
 
     public EnrollmentService(CourseEnrollmentRepository enrollmentRepository,
                              StudentRepository studentRepository,
-                             CourseRepository courseRepository) {
+                             CourseRepository courseRepository,
+                             BCryptPasswordEncoder passwordEncoder) {
         this.enrollmentRepository = enrollmentRepository;
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public EnrollmentResponse enroll(EnrollmentRequest request) {
@@ -39,17 +43,27 @@ public class EnrollmentService {
                 .filter(value -> value.getStatus() == CourseStatus.PUBLISHED)
                 .orElseThrow(() -> new ResourceNotFoundException("Published course not found with id: " + request.getCourseId()));
 
-        return enrollmentRepository.findByStudentIdAndCourseId(student.getId(), course.getId())
-                .map(existing -> {
-                    existing.setStatus(EnrollmentStatus.ENROLLED);
-                    return new EnrollmentResponse(enrollmentRepository.save(existing));
-                })
-                .orElseGet(() -> {
-                    CourseEnrollment enrollment = new CourseEnrollment();
-                    enrollment.setStudent(student);
-                    enrollment.setCourse(course);
-                    return new EnrollmentResponse(enrollmentRepository.save(enrollment));
-                });
+        var existing = enrollmentRepository.findByStudentIdAndCourseId(student.getId(), course.getId());
+        if (existing.isPresent() && existing.get().getStatus() == EnrollmentStatus.ENROLLED) {
+            return new EnrollmentResponse(existing.get());
+        }
+
+        if (course.getEnrollmentCodeHash() != null
+                && (request.getEnrollmentCode() == null
+                || !passwordEncoder.matches(request.getEnrollmentCode().trim(), course.getEnrollmentCodeHash()))) {
+            throw new IllegalArgumentException("Invalid course enrollment code");
+        }
+
+        if (existing.isPresent()) {
+            CourseEnrollment enrollment = existing.get();
+            enrollment.setStatus(EnrollmentStatus.ENROLLED);
+            return new EnrollmentResponse(enrollmentRepository.save(enrollment));
+        }
+
+        CourseEnrollment enrollment = new CourseEnrollment();
+        enrollment.setStudent(student);
+        enrollment.setCourse(course);
+        return new EnrollmentResponse(enrollmentRepository.save(enrollment));
     }
 
     @Transactional(readOnly = true)

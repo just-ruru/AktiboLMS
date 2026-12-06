@@ -232,7 +232,7 @@ async function getProfile() {
   return payload
 }
 
-async function createEnrollment(courseId) {
+async function createEnrollment(courseId, enrollmentCode) {
   const session = readSession()
 
   if (!session || session.role !== 'STUDENT') {
@@ -241,7 +241,7 @@ async function createEnrollment(courseId) {
 
   const response = await sendRequest('/api/enrollments', {
     method: 'POST',
-    body: JSON.stringify({ studentId: session.user.id, courseId }),
+    body: JSON.stringify({ studentId: session.user.id, courseId, enrollmentCode }),
     failureMessage: 'We couldn’t connect to the enrolment service. Please try again.',
   })
   const payload = await readJson(response)
@@ -552,6 +552,115 @@ async function createCourseModule(courseId, moduleRequest) {
   return payload
 }
 
+async function getModuleLessons(courseId, moduleId, { includeDrafts = false } = {}) {
+  const session = readSession()
+  const endpoint = includeDrafts
+    ? '/manage'
+    : `?studentId=${encodeURIComponent(session?.user?.id ?? '')}`
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/lessons${endpoint}`,
+    {
+      method: 'GET',
+      failureMessage: 'We couldn’t connect to the lesson service. Please try again.',
+    },
+  )
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t load lessons for this module. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return readPageContent(payload)
+}
+
+async function createModuleLesson(courseId, moduleId, lessonRequest) {
+  const response = await sendRequest(`/api/courses/${courseId}/modules/${moduleId}/lessons`, {
+    method: 'POST',
+    body: JSON.stringify(lessonRequest),
+    failureMessage: 'We couldn’t connect to the lesson service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t create that lesson. Review the details and try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
+async function updateModuleLesson(courseId, moduleId, lessonId, lessonRequest) {
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(lessonRequest),
+      failureMessage: 'We couldn’t connect to the lesson service. Please try again.',
+    },
+  )
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t update that lesson. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
+async function deleteModuleLesson(courseId, moduleId, lessonId) {
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}`,
+    {
+      method: 'DELETE',
+      failureMessage: 'We couldn’t connect to the lesson service. Please try again.',
+    },
+  )
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t remove that lesson. Please try again.',
+      response.status,
+      readFieldErrors(await readJson(response)),
+    )
+  }
+}
+
+async function getLessonContentBlocks(courseId, moduleId, lessonId, { includeDrafts = false } = {}) {
+  const session = readSession()
+  const endpoint = includeDrafts
+    ? '/manage'
+    : `?studentId=${encodeURIComponent(session?.user?.id ?? '')}`
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}/blocks${endpoint}`,
+    {
+      method: 'GET',
+      failureMessage: 'We couldn’t connect to the activity service. Please try again.',
+    },
+  )
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t load activities for this lesson. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return readPageContent(payload)
+}
+
 async function getModuleContentBlocks(courseId, moduleId) {
   const response = await sendRequest(`/api/courses/${courseId}/modules/${moduleId}/blocks`, {
     method: 'GET',
@@ -648,6 +757,135 @@ async function getModuleQuizzes(courseId, moduleId) {
   }
 
   return readPageContent(payload)
+}
+
+async function getLessonQuizzes(courseId, moduleId, lessonId, { includeDrafts = false } = {}) {
+  const session = readSession()
+  const endpoint = includeDrafts
+    ? '/manage'
+    : `?studentId=${encodeURIComponent(session?.user?.id ?? '')}`
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}/quizzes${endpoint}`,
+    {
+      method: 'GET',
+      failureMessage: 'We couldn’t connect to the quiz service. Please try again.',
+    },
+  )
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t load quizzes for this lesson. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return readPageContent(payload)
+}
+
+async function submitQuiz(quizId, answers) {
+  const session = readSession()
+
+  if (!session || session.role !== 'STUDENT') {
+    throw new BackendRequestError('Sign in as a student to answer this quiz.', 401)
+  }
+
+  const response = await sendRequest(`/api/quizzes/${quizId}/attempts`, {
+    method: 'POST',
+    body: JSON.stringify({
+      studentId: session.user.id,
+      answersJson: JSON.stringify(answers),
+    }),
+    failureMessage: 'We couldn’t connect to the quiz service. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t submit your answers. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
+async function submitCode(courseId, moduleId, language, sourceCode, stdin = '', activityBlockId = null) {
+  const session = readSession()
+
+  if (!session || session.role !== 'STUDENT') {
+    throw new BackendRequestError('Sign in as a student to run code.', 401)
+  }
+
+  const response = await sendRequest(`/api/courses/${courseId}/modules/${moduleId}/submissions`, {
+    method: 'POST',
+    body: JSON.stringify({
+      studentId: session.user.id,
+      language,
+      sourceCode,
+      stdin,
+      activityBlockId,
+    }),
+    failureMessage: 'We couldn’t connect to the code runner. Please try again.',
+  })
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t run your code. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
+async function getLessonProgress(courseId, moduleId, lessonId) {
+  const session = readSession()
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}/progress?studentId=${encodeURIComponent(session?.user?.id ?? '')}`,
+    {
+      method: 'GET',
+      failureMessage: 'We couldn’t connect to lesson progress. Please try again.',
+    },
+  )
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t load lesson progress. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
+}
+
+async function completeLessonBlock(courseId, moduleId, lessonId, blockId) {
+  const session = readSession()
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}/blocks/${blockId}/completion`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ studentId: session?.user?.id }),
+      failureMessage: 'We couldn’t connect to lesson progress. Please try again.',
+    },
+  )
+  const payload = await readJson(response)
+
+  if (!response.ok) {
+    throw new BackendRequestError(
+      payload?.error || 'We couldn’t save activity progress. Please try again.',
+      response.status,
+      readFieldErrors(payload),
+    )
+  }
+
+  return payload
 }
 
 async function getManageModuleQuizzes(courseId, moduleId) {
@@ -836,11 +1074,21 @@ export const backend = {
   deleteCourse,
   getCourseModules,
   createCourseModule,
+  getModuleLessons,
+  createModuleLesson,
+  updateModuleLesson,
+  deleteModuleLesson,
+  getLessonContentBlocks,
+  getLessonQuizzes,
+  getLessonProgress,
+  completeLessonBlock,
   getModuleContentBlocks,
   getManageModuleContentBlocks,
   createModuleContentBlock,
   updateModuleContentBlock,
   getModuleQuizzes,
+  submitQuiz,
+  submitCode,
   getManageModuleQuizzes,
   createModuleQuiz,
   updateModuleQuiz,

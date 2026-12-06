@@ -23,6 +23,12 @@ public class Course {
     @Column(nullable = false)
     private Integer units;
 
+    @Column(name = "enrollment_code_hash", length = 100)
+    private String enrollmentCodeHash;
+
+    @Column(name = "modules_sequential", nullable = false)
+    private boolean modulesSequential;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private CourseStatus status = CourseStatus.DRAFT;
@@ -49,6 +55,12 @@ public class Course {
 
     public Integer getUnits() { return units; }
     public void setUnits(Integer units) { this.units = units; }
+
+    public String getEnrollmentCodeHash() { return enrollmentCodeHash; }
+    public void setEnrollmentCodeHash(String enrollmentCodeHash) { this.enrollmentCodeHash = enrollmentCodeHash; }
+
+    public boolean isModulesSequential() { return modulesSequential; }
+    public void setModulesSequential(boolean modulesSequential) { this.modulesSequential = modulesSequential; }
 
     public CourseStatus getStatus() { return status; }
     public void setStatus(CourseStatus status) { this.status = status; }

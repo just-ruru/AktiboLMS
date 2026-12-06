@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/courses/{courseId}/modules/{moduleId}/blocks")
+@RequestMapping("/api/courses/{courseId}/modules/{moduleId}")
 public class LessonContentBlockController {
     private final LessonContentBlockService service;
 
@@ -21,7 +21,7 @@ public class LessonContentBlockController {
         this.service = service;
     }
 
-    @PostMapping
+    @PostMapping("/blocks")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<ContentBlockResponse> create(
             @PathVariable Long courseId, @PathVariable Long moduleId,
@@ -29,26 +29,43 @@ public class LessonContentBlockController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(courseId, moduleId, request));
     }
 
-    @GetMapping
+    @GetMapping("/blocks")
     public ResponseEntity<List<ContentBlockResponse>> list(
             @PathVariable Long courseId, @PathVariable Long moduleId) {
         return ResponseEntity.ok(service.listPublished(courseId, moduleId));
     }
 
-    @GetMapping("/manage")
+    @GetMapping("/blocks/manage")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<List<ContentBlockResponse>> listForManagement(
             @PathVariable Long courseId, @PathVariable Long moduleId) {
         return ResponseEntity.ok(service.listForManagement(courseId, moduleId));
     }
 
-    @GetMapping("/{blockId}")
-    public ResponseEntity<ContentBlockResponse> get(
-            @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long blockId) {
-        return ResponseEntity.ok(service.get(courseId, moduleId, blockId));
+    @GetMapping("/lessons/{lessonId}/blocks")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId)")
+    public ResponseEntity<List<ContentBlockResponse>> listPublishedForLesson(
+            @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long lessonId,
+            @RequestParam Long studentId) {
+        return ResponseEntity.ok(service.listPublishedForLesson(courseId, moduleId, lessonId, studentId));
     }
 
-    @PutMapping("/{blockId}")
+    @GetMapping("/lessons/{lessonId}/blocks/manage")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<List<ContentBlockResponse>> listForLessonManagement(
+            @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long lessonId) {
+        return ResponseEntity.ok(service.listForLessonManagement(courseId, moduleId, lessonId));
+    }
+
+    @GetMapping("/blocks/{blockId}")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId)")
+    public ResponseEntity<ContentBlockResponse> get(
+            @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long blockId,
+            @RequestParam Long studentId) {
+        return ResponseEntity.ok(service.get(courseId, moduleId, blockId, studentId));
+    }
+
+    @PutMapping("/blocks/{blockId}")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<ContentBlockResponse> update(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long blockId,
@@ -56,7 +73,7 @@ public class LessonContentBlockController {
         return ResponseEntity.ok(service.update(courseId, moduleId, blockId, request));
     }
 
-    @DeleteMapping("/{blockId}")
+    @DeleteMapping("/blocks/{blockId}")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<Map<String, String>> delete(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long blockId) {

@@ -29,6 +29,8 @@ export function StudentEnrollCourse() {
   const [message, setMessage] = useState('')
 
   const [selectedCourse, setSelectedCourse] = useState(null)
+  const [pendingEnrollmentCourse, setPendingEnrollmentCourse] = useState(null)
+  const [enrollmentCode, setEnrollmentCode] = useState('')
 
   const [enrolling, setEnrolling] = useState(false)
 
@@ -84,7 +86,19 @@ export function StudentEnrollCourse() {
     })
   }, [assignments, coursesById, query])
 
-  async function enrollInCourse(course) {
+  function beginEnrollment(course) {
+    if (course.requireEnrollmentCode) {
+      setPendingEnrollmentCourse(course)
+      setEnrollmentCode('')
+      setSelectedCourse(course.courseTitle)
+      setMessage('')
+      return
+    }
+
+    void enrollInCourse(course)
+  }
+
+  async function enrollInCourse(course, code = '') {
     if (!course) return
 
     setSelectedCourse(course.courseTitle)
@@ -92,8 +106,9 @@ export function StudentEnrollCourse() {
     setEnrolling(true)
 
     try {
-      await backend.createEnrollment(course.id)
+      await backend.createEnrollment(course.id, code)
       setMessage(`You are enrolled in “${course.courseTitle}”.`)
+      setPendingEnrollmentCourse(null)
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : 'We couldn’t enrol you in that course.',
@@ -144,6 +159,52 @@ export function StudentEnrollCourse() {
             >
               {enrolling ? `Enrolling in “${selectedCourse}”…` : message}
             </p>
+          )}
+
+          {pendingEnrollmentCourse && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault()
+                void enrollInCourse(pendingEnrollmentCourse, enrollmentCode)
+              }}
+              className="flex max-w-[560px] flex-col gap-3 rounded-[12px] border border-border-light bg-surface-white p-5"
+            >
+              <h2 className="font-display text-[16px] font-bold text-text-primary">
+                Enter the course enrollment code
+              </h2>
+              <p className="font-display text-[12px] text-text-secondary">
+                {pendingEnrollmentCourse.courseCode} · {pendingEnrollmentCourse.courseTitle}
+              </p>
+              <label htmlFor="course-enrollment-code" className="font-display text-[12px] font-bold">
+                Enrollment code
+              </label>
+              <input
+                id="course-enrollment-code"
+                type="password"
+                autoComplete="off"
+                value={enrollmentCode}
+                onChange={(event) => setEnrollmentCode(event.target.value)}
+                className="h-11 rounded-[9px] border border-border-light px-3 font-display text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                required
+              />
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="submit"
+                  disabled={enrolling}
+                  className="h-10 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[11px] font-bold text-black disabled:opacity-50"
+                >
+                  {enrolling ? 'ENROLLING…' : 'SUBMIT CODE'}
+                </button>
+                <button
+                  type="button"
+                  disabled={enrolling}
+                  onClick={() => setPendingEnrollmentCourse(null)}
+                  className="h-10 rounded-[9px] border border-border-light px-4 font-display text-[11px] font-bold text-aktif-navy disabled:opacity-50"
+                >
+                  CANCEL
+                </button>
+              </div>
+            </form>
           )}
 
           <div className="flex min-h-[44px] w-full flex-col items-start gap-[12px] lg:flex-row lg:gap-[16px]">
@@ -289,7 +350,7 @@ export function StudentEnrollCourse() {
                       <button
                         type="button"
                         disabled={enrolling && selectedCourse === course.courseTitle}
-                        onClick={() => void enrollInCourse(course)}
+                        onClick={() => beginEnrollment(course)}
                         className="flex h-[40px] min-w-[160px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[12px] font-bold text-black hover:bg-amber-400 disabled:opacity-60"
                       >
                         {enrolling && selectedCourse === course.courseTitle

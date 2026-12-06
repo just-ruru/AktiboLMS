@@ -14,6 +14,9 @@ public class CodeSubmission {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "module_id", nullable = false)
     private CourseModule module;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "activity_block_id")
+    private LessonContentBlock activityBlock;
     @Column(nullable = false, length = 50)
     private String language;
     @Lob @Column(nullable = false, columnDefinition = "TEXT")
@@ -37,6 +40,8 @@ public class CodeSubmission {
     public void setStudent(Student student) { this.student = student; }
     public CourseModule getModule() { return module; }
     public void setModule(CourseModule module) { this.module = module; }
+    public LessonContentBlock getActivityBlock() { return activityBlock; }
+    public void setActivityBlock(LessonContentBlock activityBlock) { this.activityBlock = activityBlock; }
     public String getLanguage() { return language; }
     public void setLanguage(String language) { this.language = language; }
     public String getSourceCode() { return sourceCode; }

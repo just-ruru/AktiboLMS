@@ -26,6 +26,11 @@ public class CourseRequest {
     @NotNull
     private CourseStatus status = CourseStatus.DRAFT;
 
+    @Size(max = 128)
+    private String enrollmentCode;
+    private Boolean requireEnrollmentCode;
+    private Boolean modulesSequential;
+
     public String getCourseCode() { return courseCode; }
     public void setCourseCode(String courseCode) { this.courseCode = courseCode; }
 
@@ -40,4 +45,15 @@ public class CourseRequest {
 
     public CourseStatus getStatus() { return status; }
     public void setStatus(CourseStatus status) { this.status = status; }
+
+    public String getEnrollmentCode() { return enrollmentCode; }
+    public void setEnrollmentCode(String enrollmentCode) { this.enrollmentCode = enrollmentCode; }
+
+    public Boolean getRequireEnrollmentCode() { return requireEnrollmentCode; }
+    public void setRequireEnrollmentCode(boolean requireEnrollmentCode) {
+        this.requireEnrollmentCode = requireEnrollmentCode;
+    }
+
+    public Boolean getModulesSequential() { return modulesSequential; }
+    public void setModulesSequential(boolean modulesSequential) { this.modulesSequential = modulesSequential; }
 }

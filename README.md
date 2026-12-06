@@ -32,6 +32,24 @@ Johnler Cabo
 
     For technical subjects, students can read a concept and immediately write, execute, and test code without leaving the lesson. For non-technical subjects, short quizzes and practice questions can appear after key sections to reinforce understanding while the information is still fresh. The platform can also track learner interactions, quiz performance, and lesson progress, providing measurable engagement data that can help instructors identify areas where students may be struggling or disengaging.
 
+## Interactive lesson implementation
+
+The current interactive-lesson flow organizes course content as modules,
+published lessons, and ordered activities. Instructors can create text, image,
+video, code, and quick-check activities; use drag-and-drop or keyboard controls
+to add and reorder them; preview draft content; and publish lessons. Students
+answer quick checks and run supported languages in the lesson view, with
+activity and lesson completion tracked. Courses can require an enrollment code,
+and modules/lessons can use sequential access with instructor lock overrides.
+
+The backend seeds CSIT001 Information Management, CSIT002 Data Analytics, and
+CSIT003 Java Programming OOP on normal startup when those course codes are not
+already present. The seed can be disabled with `SAMPLE_DATA_ENABLED=false`.
+The code editor is currently a browser text area, and activities count as
+complete after successful execution; Monaco editing and expected-output grading
+are future work. See the [local setup guide](./SETUP.md) for startup and
+sample-course details.
+
 ## Functional Requirements:
 
 ### Must-have:

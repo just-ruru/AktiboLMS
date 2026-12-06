@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
+import { CodeActivity } from '../../components/student/CodeActivity'
+import { LessonMedia } from '../../components/student/LessonMedia'
+import { QuickCheck } from '../../components/student/QuickCheck'
+import { parseQuickCheckQuestions } from '../../components/student/quickCheckUtils'
 import { backend } from '../../lib/backendAdapter'
 /**
  * Figma frame 109:118 — "Student · Interactive lesson".
@@ -19,39 +23,129 @@ export function StudentInteractiveLesson() {
   const [searchParams] = useSearchParams()
   const courseId = Number(searchParams.get('courseId'))
   const moduleId = Number(searchParams.get('moduleId'))
+  const lessonId = Number(searchParams.get('lessonId'))
   const [modules, setModules] = useState([])
   const [blocks, setBlocks] = useState([])
+  const [quizzes, setQuizzes] = useState([])
   const [module, setModule] = useState(null)
-  const [loading, setLoading] = useState(Boolean(courseId && moduleId))
+  const [lesson, setLesson] = useState(null)
+  const [lessonProgress, setLessonProgress] = useState(null)
+  const [loadedRequestKey, setLoadedRequestKey] = useState(null)
+  const requestKey = `${courseId}:${moduleId}:${lessonId}`
+  const loading = Boolean(courseId && moduleId) && loadedRequestKey !== requestKey
   const [savingProgress, setSavingProgress] = useState(false)
+  const [submittingQuizId, setSubmittingQuizId] = useState(null)
+  const [answersByQuiz, setAnswersByQuiz] = useState({})
+  const [quizResults, setQuizResults] = useState({})
   const [error, setError] = useState('')
   const [completed, setCompleted] = useState(false)
+  const quizzesPassed = quizzes.every((quiz) => quizResults[quiz.id]?.passed === true)
+  const orderedActivities = [
+    ...blocks.map((activity) => ({ ...activity, activityKind: 'BLOCK' })),
+    ...quizzes.map((activity) => ({ ...activity, activityKind: 'QUIZ' })),
+  ].sort((first, second) => {
+    const firstOrder = Number.isInteger(first.sequenceOrder)
+      ? first.sequenceOrder
+      : Number.MAX_SAFE_INTEGER
+    const secondOrder = Number.isInteger(second.sequenceOrder)
+      ? second.sequenceOrder
+      : Number.MAX_SAFE_INTEGER
+    return firstOrder - secondOrder
+  })
 
   useEffect(() => {
     if (!courseId || !moduleId) return
 
     let active = true
-    Promise.all([
-      backend.getCourseModules(courseId),
-      backend.getLessonContent(courseId, moduleId),
-    ])
-      .then(([courseModules, lessonBlocks]) => {
+    const lessonRequests = lessonId
+      ? Promise.all([
+          backend.getCourseModules(courseId),
+          backend.getModuleLessons(courseId, moduleId),
+          backend.getLessonContentBlocks(courseId, moduleId, lessonId),
+          backend.getLessonQuizzes(courseId, moduleId, lessonId),
+          backend.getLessonProgress(courseId, moduleId, lessonId),
+        ])
+      : Promise.all([
+          backend.getCourseModules(courseId),
+          backend.getLessonContent(courseId, moduleId),
+          backend.getModuleQuizzes(courseId, moduleId),
+        ])
+
+    lessonRequests
+      .then((response) => {
         if (!active) return
+        setError('')
+        const [courseModules, lessonData, lessonBlocks, lessonQuizzes, progressData] = lessonId
+          ? response
+          : [response[0], null, response[1], response[2], null]
         setModules(courseModules)
         setModule(courseModules.find((item) => item.id === moduleId) ?? null)
+        if (lessonId) {
+          const currentLesson = lessonData.find((item) => item.id === lessonId)
+          if (!currentLesson) {
+            throw new Error('This lesson is unavailable. It may be unpublished or belong to another module.')
+          }
+          if (currentLesson.locked) {
+            setLesson(currentLesson)
+            throw new Error('This lesson is locked by your instructor.')
+          }
+          setLesson(currentLesson)
+        }
+        if (!lessonId) setLesson(null)
         setBlocks(lessonBlocks)
+        setQuizzes(lessonQuizzes)
+        setLessonProgress(progressData)
       })
       .catch((cause) => {
-        if (active) setError(cause instanceof Error ? cause.message : 'We couldn’t load this lesson.')
+        if (active) {
+          setLesson(null)
+          setLessonProgress(null)
+          setError(cause instanceof Error ? cause.message : 'We couldn’t load this lesson.')
+        }
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (active) setLoadedRequestKey(requestKey)
       })
 
     return () => {
       active = false
     }
-  }, [courseId, moduleId])
+  }, [courseId, moduleId, lessonId, requestKey])
+
+  function chooseAnswer(quizId, questionIndex, optionIndex) {
+    setAnswersByQuiz((current) => {
+      const currentAnswers = current[quizId] ?? []
+      const answers = [...currentAnswers]
+      answers[questionIndex] = optionIndex
+      return { ...current, [quizId]: answers }
+    })
+    setQuizResults((current) => {
+      const next = { ...current }
+      delete next[quizId]
+      return next
+    })
+  }
+
+  async function checkAnswers(quiz) {
+    const questions = parseQuickCheckQuestions(quiz.questionsJson) ?? []
+    const answers = answersByQuiz[quiz.id] ?? []
+    if (questions.length === 0 || questions.some((_, index) => !Number.isInteger(answers[index]))) {
+      setError('Choose an answer for each question before checking your work.')
+      return
+    }
+
+    setError('')
+    setSubmittingQuizId(quiz.id)
+    try {
+      const result = await backend.submitQuiz(quiz.id, answers)
+      setQuizResults((current) => ({ ...current, [quiz.id]: result }))
+      if (result.passed && lessonId) await refreshLessonProgress()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'We couldn’t submit your answers.')
+    } finally {
+      setSubmittingQuizId(null)
+    }
+  }
 
   async function markComplete() {
     setError('')
@@ -67,6 +161,34 @@ export function StudentInteractiveLesson() {
     }
   }
 
+  async function refreshLessonProgress() {
+    try {
+      const progress = await backend.getLessonProgress(courseId, moduleId, lessonId)
+      setLessonProgress(progress)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'We couldn’t refresh lesson progress.')
+    }
+  }
+
+  async function completeBlock(block) {
+    setError('')
+    try {
+      const progress = await backend.completeLessonBlock(courseId, moduleId, lessonId, block.id)
+      setLessonProgress(progress)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'We couldn’t save activity progress.')
+    }
+  }
+
+  function isActivityCompleted(activityKind, activityId) {
+    return lessonProgress?.activities?.some(
+      (activity) =>
+        activity.activityType === activityKind &&
+        activity.activityId === activityId &&
+        activity.completed,
+    ) ?? false
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/courses/lessons" />
@@ -79,23 +201,37 @@ export function StudentInteractiveLesson() {
 
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-[12px] lg:gap-0 w-full">
             <h1 className="font-['Castoro_Titling'] text-[32px] leading-[1.5] text-text-inverse sm:text-[36px] whitespace-normal">
-              {module?.moduleTitle || 'Interactive lesson'}
+              {lesson?.title || module?.moduleTitle || 'Interactive lesson'}
             </h1>
 
             <div className="self-start lg:self-auto">
-              <button
-                type="button"
-                disabled={!module || completed || savingProgress}
-                onClick={() => void markComplete()}
-                className="bg-aktif-gold border border-black border-solid flex h-[48px] w-full max-w-[264px] items-center justify-center overflow-clip relative rounded-[9px] px-4 font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {savingProgress ? 'SAVING…' : completed ? 'COMPLETED' : 'MARK COMPLETE'}
-              </button>
+              {lessonId ? (
+                <div
+                  role="status"
+                  className="flex min-h-[48px] w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[12px] font-bold text-black"
+                >
+                  {lessonProgress?.completed
+                    ? 'LESSON COMPLETED'
+                    : lessonProgress
+                      ? `${lessonProgress.completedActivities}/${lessonProgress.totalActivities} ACTIVITIES COMPLETE`
+                      : 'LOADING PROGRESS…'}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!module || completed || savingProgress || !quizzesPassed}
+                  onClick={() => void markComplete()}
+                  className="bg-aktif-gold border border-black border-solid flex h-[48px] w-full max-w-[264px] items-center justify-center overflow-clip relative rounded-[9px] px-4 font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {savingProgress ? 'SAVING…' : completed ? 'COMPLETED' : 'MARK COMPLETE'}
+                </button>
+              )}
             </div>
           </div>
 
           <p className="font-display text-[13px] leading-[1.5] text-[#d1d8ee] whitespace-pre-line">
-            {module ? `Module ${module.sequenceOrder} · ${blocks.length} lesson blocks` : 'Reading · Activities'}
+            {module &&
+              `${lesson ? `Lesson ${lesson.sequenceOrder} · ` : ''}Module ${module.sequenceOrder} · ${orderedActivities.length} activities`}
           </p>
         </div>
       </section>
@@ -155,7 +291,15 @@ export function StudentInteractiveLesson() {
 
             <div className="flex flex-col h-[39px] items-start pl-[8px] pt-[5px] w-full max-w-[272px]">
               <p className="font-display text-[11px] leading-[1.5] text-text-secondary w-full max-w-[264px] whitespace-pre-wrap">
-                {completed ? 'Module completed' : 'Progress is saved when you mark the module complete.'}
+                {lessonId && lessonProgress?.completed
+                  ? 'Lesson completed. Your progress is saved.'
+                  : lessonId && lessonProgress
+                    ? 'Complete each activity to unlock the next lesson.'
+                    : completed
+                  ? 'Module completed'
+                  : quizzes.length > 0 && !quizzesPassed
+                    ? 'Pass each quick check before marking this module complete.'
+                    : 'Progress is saved when you mark the module complete.'}
               </p>
             </div>
           </aside>
@@ -165,20 +309,62 @@ export function StudentInteractiveLesson() {
               <p className="font-display text-[10px] font-bold text-text-secondary">LESSON CONTENT</p>
               {loading ? (
               <p className="font-display text-[14px] text-text-secondary">Loading lesson…</p>
-              ) : blocks.length > 0 ? (
-              blocks.map((block) => (
-                <article key={block.id} className="w-full border-t border-border-light pt-4">
-                  <h2 className="font-display text-[20px] font-bold text-text-primary">
-                    {block.title || block.blockType}
-                  </h2>
-                  <p className="mt-2 whitespace-pre-wrap font-display text-[14px] leading-[1.5] text-text-primary">
-                    {block.content}
-                  </p>
-                </article>
-              ))
+              ) : orderedActivities.length > 0 ? (
+              <>
+                {orderedActivities.map((activity) =>
+                  activity.activityKind === 'QUIZ' ? (
+                    <QuickCheck
+                      key={`quiz-${activity.id}`}
+                      quiz={activity}
+                      answers={answersByQuiz[activity.id] ?? []}
+                      result={quizResults[activity.id]}
+                      submitting={submittingQuizId === activity.id}
+                      onChooseAnswer={(questionIndex, optionIndex) =>
+                        chooseAnswer(activity.id, questionIndex, optionIndex)
+                      }
+                      onSubmit={() => void checkAnswers(activity)}
+                    />
+                  ) : activity.blockType === 'CODE' ? (
+                    <CodeActivity
+                      key={`code-${activity.id}`}
+                      courseId={courseId}
+                      moduleId={moduleId}
+                      lessonId={lessonId}
+                      block={activity}
+                      onProgressUpdated={refreshLessonProgress}
+                    />
+                  ) : (
+                    <article
+                      key={`block-${activity.id}`}
+                      className="w-full border-t border-border-light pt-4"
+                    >
+                      <h2 className="font-display text-[20px] font-bold text-text-primary">
+                        {activity.title || activity.blockType}
+                      </h2>
+                      {activity.blockType === 'IMAGE' || activity.blockType === 'VIDEO' ? (
+                        <LessonMedia block={activity} />
+                      ) : (
+                        <p className="mt-2 whitespace-pre-wrap font-display text-[14px] leading-[1.5] text-text-primary">
+                          {activity.content}
+                        </p>
+                      )}
+                      {lessonId && (
+                        <button
+                          type="button"
+                          disabled={isActivityCompleted('BLOCK', activity.id)}
+                          onClick={() => void completeBlock(activity)}
+                          className="mt-3 min-h-[40px] rounded-[9px] border border-aktif-navy px-4 font-display text-[11px] font-bold text-aktif-navy hover:bg-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {isActivityCompleted('BLOCK', activity.id) ? 'COMPLETED' : 'MARK COMPLETE'}
+                        </button>
+                      )}
+                    </article>
+                  ),
+                )}
+              </>
               ) : (
               <p className="font-display text-[14px] leading-[1.5] text-text-primary">
-                No published lesson content is available for this module yet.
+                No published lesson content or checks are available for this module yet.
               </p>
               )}
             </section>

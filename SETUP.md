@@ -146,6 +146,15 @@ mvn.cmd spring-boot:run
 The tests use an embedded H2 database; MySQL does not need to be running for
 `mvn.cmd test`. MySQL must be running for the application itself.
 
+On the first normal backend startup, AktiboLMS idempotently adds three published
+sample courses when their course codes are not already present:
+CSIT001 Information Management, CSIT002 Data Analytics, and CSIT003 Java
+Programming OOP. Each includes a short lesson and quick check; the analytics
+and Java examples also include runnable code activities. The seed does not
+overwrite courses that already use those codes. Set
+`app.sample-data.enabled=false` (or `SAMPLE_DATA_ENABLED=false`) in the local
+backend configuration to disable this sample data.
+
 Wait for the Spring Boot startup message. The backend API will be available at:
 
 ```text

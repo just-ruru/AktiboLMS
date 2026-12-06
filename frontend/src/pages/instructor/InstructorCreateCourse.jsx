@@ -20,6 +20,9 @@ export function InstructorCreateCourse() {
     description: '',
     units: 0,
     status: 'DRAFT',
+    enrollmentCode: '',
+    requireEnrollmentCode: false,
+    modulesSequential: false,
   })
 
   const handleChange = (field, value) => {
@@ -43,7 +46,12 @@ export function InstructorCreateCourse() {
     event.preventDefault()
     setError(null)
 
-    if (!form.courseCode.trim() || !form.courseTitle.trim() || form.units <= 0) {
+    if (
+      !form.courseCode.trim() ||
+      !form.courseTitle.trim() ||
+      form.units <= 0 ||
+      (form.requireEnrollmentCode && !form.enrollmentCode.trim())
+    ) {
       setError('Please fill in all required fields.')
       setValidationOpen(true)
 
@@ -195,6 +203,50 @@ export function InstructorCreateCourse() {
               <option value="ARCHIVED">Archived</option>
             </select>
           </div>
+
+          <fieldset className="flex flex-col gap-4 border-t border-border-light pt-5">
+            <legend className="font-display text-[13px] font-bold text-text-primary">
+              Access and progression
+            </legend>
+            <label className="flex items-start gap-3 font-display text-[12px] text-text-primary">
+              <input
+                type="checkbox"
+                checked={form.requireEnrollmentCode}
+                onChange={(event) => handleChange('requireEnrollmentCode', event.target.checked)}
+              />
+              <span>Require an enrollment code for students to join this course</span>
+            </label>
+            {form.requireEnrollmentCode && (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="enrollmentCode" className="font-display text-[12px] font-bold">
+                  Enrollment code
+                </label>
+                <input
+                  id="enrollmentCode"
+                  name="enrollmentCode"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={4}
+                  maxLength={128}
+                  value={form.enrollmentCode}
+                  onChange={(event) => handleChange('enrollmentCode', event.target.value)}
+                  className="h-[44px] w-full rounded-[9px] border border-[#dee4ee] bg-surface-white px-[10px] font-display text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                  required
+                />
+                <p className="font-display text-[11px] text-text-secondary">
+                  Students enter this once when enrolling. It is not shown in the course catalogue.
+                </p>
+              </div>
+            )}
+            <label className="flex items-start gap-3 font-display text-[12px] text-text-primary">
+              <input
+                type="checkbox"
+                checked={form.modulesSequential}
+                onChange={(event) => handleChange('modulesSequential', event.target.checked)}
+              />
+              <span>Require students to complete modules in order</span>
+            </label>
+          </fieldset>
 
           <div className="flex gap-4 pt-4">
             <button

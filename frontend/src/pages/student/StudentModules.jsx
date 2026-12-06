@@ -13,6 +13,8 @@ export function StudentModules() {
   const [selected, setSelected] = useState(null)
 
   const [fetchedModules, setModules] = useState([])
+  const [lessonsByModule, setLessonsByModule] = useState({})
+  const [lessonStatus, setLessonStatus] = useState('loading')
 
   const [status, setStatus] = useState('loading')
 
@@ -47,13 +49,27 @@ export function StudentModules() {
     if (!selected) return
 
     let active = true
-    backend
-      .getCourseModules(selected.id)
-      .then((data) => {
-        if (active) setModules(data)
+    backend.getCourseModules(selected.id)
+      .then(async (data) => {
+        if (!active) return
+        setModules(data)
+        const publishedModules = data.filter((module) => module.published)
+        const lessons = await Promise.all(
+          publishedModules.map(async (module) => [
+            module.id,
+            await backend.getModuleLessons(selected.id, module.id),
+          ]),
+        )
+        if (active) {
+          setLessonsByModule(Object.fromEntries(lessons))
+          setLessonStatus('ready')
+        }
       })
       .catch(() => {
-        if (active) setModules([])
+        if (!active) return
+        setModules([])
+        setLessonsByModule({})
+        setLessonStatus('error')
       })
 
     return () => {
@@ -63,6 +79,17 @@ export function StudentModules() {
 
   const modules = selected ? fetchedModules : []
   const publishedModules = modules.filter((module) => module.published)
+  const firstLesson = publishedModules
+    .flatMap((module) =>
+      (lessonsByModule[module.id] ?? [])
+        .filter((lesson) => !lesson.locked)
+        .map((lesson) => ({ module, lesson })),
+    )[0]
+  const resumeHref = firstLesson
+    ? `/courses/lessons?courseId=${selected?.id}&moduleId=${firstLesson.module.id}&lessonId=${firstLesson.lesson.id}`
+    : publishedModules[0]
+      ? `/courses/lessons?courseId=${selected?.id}&moduleId=${publishedModules[0].id}`
+      : '/courses/lessons'
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
@@ -80,9 +107,7 @@ export function StudentModules() {
 
           <Link
             to={
-              publishedModules[0]
-                ? `/courses/lessons?courseId=${selected.id}&moduleId=${publishedModules[0].id}`
-                : '/courses/lessons'
+              resumeHref
             }
             className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
           >
@@ -125,7 +150,12 @@ export function StudentModules() {
                   onChange={(event) => {
                     const next = courses.find((course) => course.id === Number(event.target.value))
 
-                    if (next) setSelected(next)
+                    if (next) {
+                      setLessonStatus('loading')
+                      setModules([])
+                      setLessonsByModule({})
+                      setSelected(next)
+                    }
                   }}
                   className="h-11 w-full rounded-[9px] border border-border-light bg-aktif-white px-4 font-display text-[13px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus lg:w-[240px]"
                 >
@@ -218,18 +248,43 @@ export function StudentModules() {
                       )}
                     </div>
 
-                    <div className="flex w-full shrink-0 flex-col gap-[23px] pt-4 sm:w-[176px]">
+                    <div className="flex w-full shrink-0 flex-col gap-3 pt-4 sm:w-[240px]">
                       <p className="font-display text-[10px] leading-[1.5] text-text-secondary">
                         {module.published ? 'Published' : 'Not published'}
                       </p>
-
-                      <Link
-                        to={`/courses/lessons?courseId=${selected?.id}&moduleId=${module.id}`}
-                        aria-disabled={!module.published}
-                        className={`flex h-[42px] w-full items-center justify-center rounded-[9px] font-display text-[12px] font-bold leading-[1.5] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${module.published ? 'border border-black bg-aktif-gold text-black hover:bg-amber-400' : 'pointer-events-none border border-border-light bg-aktif-white text-aktif-navy opacity-60'}`}
-                      >
-                        START
-                      </Link>
+                      {(lessonsByModule[module.id] ?? []).length > 0 ? (
+                        (lessonsByModule[module.id] ?? []).map((lesson) => (
+                          <Link
+                            key={lesson.id}
+                            to={`/courses/lessons?courseId=${selected?.id}&moduleId=${module.id}&lessonId=${lesson.id}`}
+                            aria-disabled={lesson.locked}
+                            onClick={(event) => {
+                              if (lesson.locked) event.preventDefault()
+                            }}
+                            className={`flex min-h-[42px] w-full items-center justify-center rounded-[9px] border px-3 text-center font-display text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+                              lesson.locked
+                                ? 'cursor-not-allowed border-border-light bg-surface-light text-text-secondary'
+                                : 'border-black bg-aktif-gold text-black hover:bg-amber-400'
+                            }`}
+                          >
+                            {lesson.locked
+                              ? `LOCKED · ${lesson.title}`
+                              : `START · ${lesson.title}`}
+                          </Link>
+                        ))
+                      ) : (
+                        <Link
+                          to={`/courses/lessons?courseId=${selected?.id}&moduleId=${module.id}`}
+                          aria-disabled={!module.published || lessonStatus !== 'ready'}
+                          className={`flex h-[42px] w-full items-center justify-center rounded-[9px] font-display text-[12px] font-bold leading-[1.5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+                            module.published && lessonStatus === 'ready'
+                              ? 'border border-black bg-aktif-gold text-black hover:bg-amber-400'
+                              : 'pointer-events-none border border-border-light bg-aktif-white text-aktif-navy opacity-60'
+                          }`}
+                        >
+                          START MODULE
+                        </Link>
+                      )}
                     </div>
                   </article>
                 ))}

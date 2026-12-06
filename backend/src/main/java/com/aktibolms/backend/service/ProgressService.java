@@ -22,6 +22,8 @@ public class ProgressService {
     private final CourseEnrollmentRepository enrollmentRepository;
     private final QuizAttemptRepository attemptRepository;
     private final QuizRepository quizRepository;
+    private final LessonRepository lessonRepository;
+    private final StudentLessonProgressRepository lessonProgressRepository;
 
     public ProgressService(StudentProgressRepository progressRepository,
                            StudentRepository studentRepository,
@@ -29,7 +31,9 @@ public class ProgressService {
                            CourseRepository courseRepository,
                            CourseEnrollmentRepository enrollmentRepository,
                            QuizAttemptRepository attemptRepository,
-                           QuizRepository quizRepository) {
+                           QuizRepository quizRepository,
+                           LessonRepository lessonRepository,
+                           StudentLessonProgressRepository lessonProgressRepository) {
         this.progressRepository = progressRepository;
         this.studentRepository = studentRepository;
         this.moduleRepository = moduleRepository;
@@ -37,6 +41,8 @@ public class ProgressService {
         this.enrollmentRepository = enrollmentRepository;
         this.attemptRepository = attemptRepository;
         this.quizRepository = quizRepository;
+        this.lessonRepository = lessonRepository;
+        this.lessonProgressRepository = lessonProgressRepository;
     }
 
     public ProgressResponse update(Long courseId, Long moduleId, ProgressRequest request) {
@@ -45,6 +51,15 @@ public class ProgressService {
                 .orElseThrow(() -> new ResourceNotFoundException("Active student not found"));
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
+        if (request.getStatus() == ProgressStatus.COMPLETED) {
+            List<Lesson> publishedLessons = lessonRepository
+                    .findByModuleIdAndPublishedTrueOrderBySequenceOrderAsc(module.getId());
+            boolean allLessonsCompleted = publishedLessons.stream().allMatch(lesson ->
+                    lessonProgressRepository.existsByStudentIdAndLessonId(student.getId(), lesson.getId()));
+            if (!publishedLessons.isEmpty() && !allLessonsCompleted) {
+                throw new IllegalArgumentException("Complete all published lessons before completing this module.");
+            }
+        }
         StudentProgress progress = progressRepository.findByStudentIdAndModuleId(student.getId(), module.getId())
                 .orElseGet(() -> {
                     StudentProgress created = new StudentProgress();
@@ -90,7 +105,8 @@ public class ProgressService {
                 .filter(value -> value.getStatus() == ProgressStatus.COMPLETED).count();
 
         long attempts = modules.stream()
-                .flatMap(module -> quizRepository.findByModuleIdAndPublishedTrueOrderByCreatedAtAsc(module.getId()).stream())
+                .flatMap(module -> quizRepository.findByModuleIdOrderByCreatedAtAsc(module.getId()).stream())
+                .filter(Quiz::isPublished)
                 .flatMap(quiz -> attemptRepository.findByQuizIdOrderBySubmittedAtDesc(quiz.getId()).stream())
                 .count();
 

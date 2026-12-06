@@ -6,6 +6,7 @@ import com.aktibolms.backend.entity.Course;
 import com.aktibolms.backend.entity.CourseStatus;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.CourseRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -16,9 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class CourseService {
 
     private final CourseRepository courseRepository;
+    private final BCryptPasswordEncoder passwordEncoder;
 
-    public CourseService(CourseRepository courseRepository) {
+    public CourseService(CourseRepository courseRepository, BCryptPasswordEncoder passwordEncoder) {
         this.courseRepository = courseRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public CourseResponse createCourse(CourseRequest request) {
@@ -83,10 +86,28 @@ public class CourseService {
     }
 
     private void applyRequest(Course course, CourseRequest request) {
+        String enrollmentCode = request.getEnrollmentCode();
+        if (Boolean.TRUE.equals(request.getRequireEnrollmentCode())) {
+            if (enrollmentCode != null && !enrollmentCode.isBlank()) {
+                String normalizedCode = enrollmentCode.trim();
+                if (normalizedCode.length() < 4) {
+                    throw new IllegalArgumentException("Enrollment codes must contain at least 4 characters");
+                }
+                course.setEnrollmentCodeHash(passwordEncoder.encode(normalizedCode));
+            } else if (course.getEnrollmentCodeHash() == null) {
+                throw new IllegalArgumentException(
+                        "An enrollment code is required when code-protected enrollment is enabled");
+            }
+        } else if (Boolean.FALSE.equals(request.getRequireEnrollmentCode())) {
+            course.setEnrollmentCodeHash(null);
+        }
         course.setCourseCode(request.getCourseCode());
         course.setCourseTitle(request.getCourseTitle());
         course.setDescription(request.getDescription());
         course.setUnits(request.getUnits());
         course.setStatus(request.getStatus());
+        if (request.getModulesSequential() != null) {
+            course.setModulesSequential(request.getModulesSequential());
+        }
     }
 }

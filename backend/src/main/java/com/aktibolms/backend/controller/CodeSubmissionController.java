@@ -20,7 +20,7 @@ public class CodeSubmissionController {
     }
 
     @PostMapping("/api/courses/{courseId}/modules/{moduleId}/submissions")
-    @PreAuthorize("hasRole('STUDENT')")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId)")
     public ResponseEntity<CodeSubmissionResponse> submit(
             @PathVariable Long courseId,
             @PathVariable Long moduleId,

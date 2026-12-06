@@ -50,13 +50,29 @@ public class QuizController {
         return ResponseEntity.ok(quizService.listForManagement(courseId, moduleId));
     }
 
+    @GetMapping("/api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}/quizzes")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId)")
+    public ResponseEntity<List<QuizResponse>> listPublishedForLesson(
+            @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long lessonId,
+            @RequestParam Long studentId) {
+        return ResponseEntity.ok(quizService.listPublishedForLesson(courseId, moduleId, lessonId, studentId));
+    }
+
+    @GetMapping("/api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}/quizzes/manage")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<List<QuizResponse>> listForLessonManagement(
+            @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long lessonId) {
+        return ResponseEntity.ok(quizService.listForLessonManagement(courseId, moduleId, lessonId));
+    }
+
     @GetMapping("/api/quizzes/{quizId}")
-    public ResponseEntity<QuizResponse> get(@PathVariable Long quizId) {
-        return ResponseEntity.ok(quizService.get(quizId));
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId)")
+    public ResponseEntity<QuizResponse> get(@PathVariable Long quizId, @RequestParam Long studentId) {
+        return ResponseEntity.ok(quizService.get(quizId, studentId));
     }
 
     @PostMapping("/api/quizzes/{quizId}/attempts")
-    @PreAuthorize("hasRole('STUDENT')")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId)")
     public ResponseEntity<Map<String, Object>> submit(
             @PathVariable Long quizId, @Valid @RequestBody QuizSubmissionRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(quizService.submit(quizId, request));

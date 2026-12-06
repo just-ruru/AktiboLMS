@@ -6,11 +6,14 @@ import com.aktibolms.backend.dto.response.QuizResponse;
 import com.aktibolms.backend.entity.*;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.*;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -19,29 +22,47 @@ import java.util.Map;
 public class QuizService {
     private final CourseModuleRepository moduleRepository;
     private final QuizRepository quizRepository;
+    private final LessonContentBlockRepository blockRepository;
+    private final LessonRepository lessonRepository;
     private final QuizAttemptRepository attemptRepository;
     private final StudentRepository studentRepository;
+    private final LessonAccessService lessonAccessService;
+    private final LessonProgressService lessonProgressService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public QuizService(CourseModuleRepository moduleRepository,
                        QuizRepository quizRepository,
+                       LessonContentBlockRepository blockRepository,
+                       LessonRepository lessonRepository,
                        QuizAttemptRepository attemptRepository,
-                       StudentRepository studentRepository) {
+                       StudentRepository studentRepository,
+                       LessonAccessService lessonAccessService,
+                       LessonProgressService lessonProgressService) {
         this.moduleRepository = moduleRepository;
         this.quizRepository = quizRepository;
+        this.blockRepository = blockRepository;
+        this.lessonRepository = lessonRepository;
         this.attemptRepository = attemptRepository;
         this.studentRepository = studentRepository;
+        this.lessonAccessService = lessonAccessService;
+        this.lessonProgressService = lessonProgressService;
     }
 
     public QuizResponse create(Long courseId, Long moduleId, QuizRequest request) {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
         validateJson(request.getQuestionsJson());
+        Integer sequenceOrder = request.getSequenceOrder() == null
+                ? nextSequenceOrder(moduleId)
+                : request.getSequenceOrder();
+        ensureSequenceAvailable(moduleId, sequenceOrder, null);
         Quiz quiz = new Quiz();
         quiz.setModule(module);
+        quiz.setLesson(findRequestedLesson(moduleId, request.getLessonId()));
         quiz.setTitle(request.getTitle());
         quiz.setQuestionsJson(request.getQuestionsJson());
         quiz.setPassingScore(request.getPassingScore());
+        quiz.setSequenceOrder(sequenceOrder);
         quiz.setPublished(request.isPublished());
         return new QuizResponse(quizRepository.save(quiz));
     }
@@ -53,10 +74,18 @@ public class QuizService {
                 .filter(value -> value.getModule().getId().equals(moduleId))
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
         validateJson(request.getQuestionsJson());
+        Integer sequenceOrder = request.getSequenceOrder() == null
+                ? (quiz.getSequenceOrder() == null ? nextSequenceOrder(moduleId) : quiz.getSequenceOrder())
+                : request.getSequenceOrder();
+        ensureSequenceAvailable(moduleId, sequenceOrder, quizId);
         quiz.setModule(module);
+        if (request.getLessonId() != null) {
+            quiz.setLesson(findRequestedLesson(moduleId, request.getLessonId()));
+        }
         quiz.setTitle(request.getTitle());
         quiz.setQuestionsJson(request.getQuestionsJson());
         quiz.setPassingScore(request.getPassingScore());
+        quiz.setSequenceOrder(sequenceOrder);
         quiz.setPublished(request.isPublished());
         return new QuizResponse(quizRepository.save(quiz));
     }
@@ -66,8 +95,8 @@ public class QuizService {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
         ensurePublished(module);
-        return quizRepository.findByModuleIdAndPublishedTrueOrderByCreatedAtAsc(moduleId)
-                .stream().map(QuizResponse::new).toList();
+        return quizRepository.findByModuleIdAndLessonIsNullAndPublishedTrueOrderBySequenceOrderAsc(moduleId)
+                .stream().map(this::toStudentResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -79,14 +108,46 @@ public class QuizService {
     }
 
     @Transactional(readOnly = true)
+    public List<QuizResponse> listPublishedForLesson(
+            Long courseId, Long moduleId, Long lessonId, Long studentId) {
+        CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
+        ensurePublished(module);
+        Lesson lesson = findLesson(moduleId, lessonId);
+        ensureLessonPublished(lesson);
+        lessonAccessService.ensureAccess(lesson, studentId);
+        return quizRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId)
+                .stream().map(this::toStudentResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<QuizResponse> listForLessonManagement(Long courseId, Long moduleId, Long lessonId) {
+        moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
+        findLesson(moduleId, lessonId);
+        return quizRepository.findByLessonIdOrderBySequenceOrderAsc(lessonId)
+                .stream().map(QuizResponse::new).toList();
+    }
+
+    @Transactional(readOnly = true)
     public QuizResponse get(Long quizId) {
+        return get(quizId, null);
+    }
+
+    public QuizResponse get(Long quizId, Long studentId) {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
         ensurePublished(quiz.getModule());
         if (!quiz.isPublished()) {
             throw new ResourceNotFoundException("Published quiz not found with id: " + quizId);
         }
-        return new QuizResponse(quiz);
+        if (quiz.getLesson() != null) {
+            if (studentId == null) {
+                throw new ResourceNotFoundException("Published quiz not found with id: " + quizId);
+            }
+            lessonAccessService.ensureAccess(quiz.getLesson(), studentId);
+        }
+        return toStudentResponse(quiz);
     }
 
     public Map<String, Object> submit(Long quizId, QuizSubmissionRequest request) {
@@ -99,20 +160,25 @@ public class QuizService {
         Student student = studentRepository.findById(request.getStudentId())
                 .filter(Student::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Active student not found"));
+        if (quiz.getLesson() != null) {
+            lessonAccessService.ensureAccess(quiz.getLesson(), student.getId());
+        }
 
         try {
             JsonNode questions = objectMapper.readTree(quiz.getQuestionsJson());
             JsonNode answers = objectMapper.readTree(request.getAnswersJson());
             int total = questions.isArray() ? questions.size() : 0;
             int score = 0;
-            if (answers.isArray()) {
-                for (int i = 0; i < total; i++) {
-                    JsonNode question = questions.get(i);
-                    JsonNode answer = answers.get(i);
-                    if (answer != null && question.has("correctIndex")
-                            && answer.isInt() && answer.asInt() == question.get("correctIndex").asInt()) {
-                        score++;
-                    }
+            List<Boolean> questionResults = new ArrayList<>(total);
+            JsonNode answerSet = answers.isArray() ? answers : null;
+            for (int i = 0; i < total; i++) {
+                JsonNode question = questions.get(i);
+                JsonNode answer = answerSet == null ? null : answerSet.get(i);
+                boolean correct = answer != null && question.has("correctIndex")
+                        && answer.isInt() && answer.asInt() == question.get("correctIndex").asInt();
+                questionResults.add(correct);
+                if (correct) {
+                    score++;
                 }
             }
             QuizAttempt attempt = new QuizAttempt();
@@ -123,15 +189,19 @@ public class QuizService {
             attempt.setTotalQuestions(total);
             attempt.setPassed(total > 0 && score * 100 / total >= quiz.getPassingScore());
             QuizAttempt saved = attemptRepository.save(attempt);
+            if (saved.isPassed() && quiz.getLesson() != null) {
+                lessonProgressService.refreshLessonProgress(quiz.getLesson(), student);
+            }
             return Map.of(
                     "attemptId", saved.getId(),
                     "score", score,
                     "totalQuestions", total,
-                    "passed", saved.isPassed()
+                    "passed", saved.isPassed(),
+                    "questionResults", questionResults
             );
         } catch (IllegalArgumentException ex) {
             throw ex;
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalArgumentException("Answers or quiz questions are invalid JSON");
         }
     }
@@ -144,14 +214,74 @@ public class QuizService {
             }
         } catch (IllegalArgumentException ex) {
             throw ex;
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalArgumentException("questionsJson must be valid JSON");
+        }
+    }
+
+    private QuizResponse toStudentResponse(Quiz quiz) {
+        QuizResponse response = new QuizResponse(quiz);
+        try {
+            JsonNode questions = objectMapper.readTree(quiz.getQuestionsJson());
+            if (questions.isArray()) {
+                for (JsonNode question : questions) {
+                    if (question.isObject()) {
+                        ((ObjectNode) question).remove("correctIndex");
+                    }
+                }
+            }
+            response.setQuestionsJson(objectMapper.writeValueAsString(questions));
+            return response;
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Stored quiz questions are invalid JSON", ex);
         }
     }
 
     private void ensurePublished(CourseModule module) {
         if (!module.isPublished() || module.getCourse().getStatus() != CourseStatus.PUBLISHED) {
             throw new ResourceNotFoundException("Published module not found");
+        }
+    }
+
+    private Lesson findRequestedLesson(Long moduleId, Long lessonId) {
+        if (lessonId == null) return null;
+        return findLesson(moduleId, lessonId);
+    }
+
+    private Lesson findLesson(Long moduleId, Long lessonId) {
+        return lessonRepository.findByIdAndModuleId(lessonId, moduleId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Lesson not found with id: " + lessonId + " in module: " + moduleId));
+    }
+
+    private void ensureLessonPublished(Lesson lesson) {
+        if (!lesson.isPublished()) {
+            throw new ResourceNotFoundException("Published lesson not found");
+        }
+    }
+
+    private Integer nextSequenceOrder(Long moduleId) {
+        int maxBlockOrder = blockRepository.findByModuleIdOrderBySequenceOrderAsc(moduleId).stream()
+                .map(LessonContentBlock::getSequenceOrder)
+                .filter(order -> order != null)
+                .mapToInt(Integer::intValue)
+                .max()
+                .orElse(0);
+        int maxQuizOrder = quizRepository.findByModuleIdOrderByCreatedAtAsc(moduleId).stream()
+                .map(Quiz::getSequenceOrder)
+                .filter(order -> order != null)
+                .mapToInt(Integer::intValue)
+                .max()
+                .orElse(0);
+        return Math.max(maxBlockOrder, maxQuizOrder) + 1;
+    }
+
+    private void ensureSequenceAvailable(Long moduleId, Integer sequenceOrder, Long currentQuizId) {
+        boolean quizSequenceExists = currentQuizId == null
+                ? quizRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder)
+                : quizRepository.existsByModuleIdAndSequenceOrderAndIdNot(moduleId, sequenceOrder, currentQuizId);
+        if (blockRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder) || quizSequenceExists) {
+            throw new IllegalArgumentException("Activity sequence order already exists in module " + moduleId);
         }
     }
 }

@@ -12,6 +12,8 @@ public class CourseResponse {
     private String description;
     private Integer units;
     private CourseStatus status;
+    private boolean requireEnrollmentCode;
+    private boolean modulesSequential;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -24,6 +26,8 @@ public class CourseResponse {
         description = course.getDescription();
         units = course.getUnits();
         status = course.getStatus();
+        requireEnrollmentCode = course.getEnrollmentCodeHash() != null;
+        modulesSequential = course.isModulesSequential();
         createdAt = course.getCreatedAt();
         updatedAt = course.getUpdatedAt();
     }
@@ -45,6 +49,14 @@ public class CourseResponse {
 
     public CourseStatus getStatus() { return status; }
     public void setStatus(CourseStatus status) { this.status = status; }
+
+    public boolean isRequireEnrollmentCode() { return requireEnrollmentCode; }
+    public void setRequireEnrollmentCode(boolean requireEnrollmentCode) {
+        this.requireEnrollmentCode = requireEnrollmentCode;
+    }
+
+    public boolean isModulesSequential() { return modulesSequential; }
+    public void setModulesSequential(boolean modulesSequential) { this.modulesSequential = modulesSequential; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
