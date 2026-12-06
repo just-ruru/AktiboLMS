@@ -95,13 +95,13 @@ export function StudentModules() {
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/courses" />
 
-      <section className="flex min-h-[176px] shrink-0 flex-col gap-[9px] bg-aktif-navy px-6 pb-[36px] pt-[22px] lg:px-[72px]">
-        <p className="font-display text-[11px] font-bold leading-[1.5] text-aktif-gold">
+      <section className="flex min-h-[176px] shrink-0 flex-col gap-2 bg-aktif-navy px-5 pb-8 pt-6 sm:px-8 lg:px-16">
+        <p className="font-display text-[12px] font-bold leading-[1.5] tracking-wide text-aktif-gold">
           {selected ? `COURSES  /  ${selected.courseCode}` : 'COURSES'}
         </p>
 
         <div className="flex min-h-[62px] flex-col items-start gap-4 pt-[6px] sm:flex-row">
-          <h1 className="font-['Castoro_Titling'] text-[34px] leading-[1.5] text-text-inverse">
+          <h1 className="font-['Castoro_Titling'] text-[32px] leading-tight text-text-inverse sm:text-[38px]">
             {selected?.courseTitle ?? 'Course modules'}
           </h1>
 
@@ -109,29 +109,29 @@ export function StudentModules() {
             to={
               resumeHref
             }
-            className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
+            className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[13px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
           >
             RESUME LEARNING
           </Link>
         </div>
 
-        <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee]">
+        <p className="font-display text-[15px] leading-relaxed text-[#d1d8ee]">
           {selected
             ? `${selected.units} units  ·  ${publishedModules.length} published modules`
             : 'No course is available to show modules for.'}
         </p>
       </section>
 
-      <main className="mx-auto w-full max-w-page flex-1 px-6 pt-8 lg:px-[72px]">
-        <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[28px] pb-[36px]">
-          <div className="flex min-h-11 flex-wrap items-start gap-4">
-            <span className="flex h-11 w-[192px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black">
+      <main className="mx-auto w-full max-w-page flex-1 px-4 pt-8 sm:px-6 lg:px-10">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-10">
+          <div className="flex min-h-11 flex-wrap items-center gap-3">
+            <span className="flex h-11 items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-5 font-display text-[13px] font-bold leading-[1.5] text-black">
               MODULES  {modules.length}
             </span>
 
             <Link
               to="/courses/progress"
-              className="flex h-11 w-[176px] items-center justify-center rounded-[9px] border border-border-light bg-aktif-white font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="flex h-11 items-center justify-center rounded-[9px] border border-border-light bg-aktif-white px-5 font-display text-[13px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               ACTIVITY
             </Link>
@@ -141,7 +141,7 @@ export function StudentModules() {
                 htmlFor="course-switcher"
                 className="ml-auto flex h-11 w-full items-center gap-3 lg:w-auto"
               >
-                <span className="font-display text-[10px] font-bold leading-[1.5] text-text-secondary">
+                <span className="font-display text-[12px] font-bold leading-[1.5] text-text-secondary">
                   COURSE
                 </span>
                 <select
@@ -157,7 +157,7 @@ export function StudentModules() {
                       setSelected(next)
                     }
                   }}
-                  className="h-11 w-full rounded-[9px] border border-border-light bg-aktif-white px-4 font-display text-[13px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus lg:w-[240px]"
+                  className="h-11 w-full rounded-[9px] border border-border-light bg-aktif-white px-4 font-display text-[14px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus lg:w-[240px]"
                 >
                   {courses.map((course) => (
                     <option value={course.id} key={course.id}>
@@ -173,26 +173,26 @@ export function StudentModules() {
             <div className="flex w-full min-w-0 flex-col gap-[16px]">
               <section
                 aria-label="Course module summary"
-                className="flex min-h-[96px] w-full flex-col gap-[10px] rounded-[16px] border border-border-light bg-aktif-white px-6 pb-6 pt-[17px]"
+                className="flex min-h-[112px] w-full flex-col gap-3 rounded-2xl border border-border-light bg-aktif-white p-5 sm:p-6"
               >
                 <div className="flex items-start justify-between gap-4">
-                  <p className="font-display text-[20px] font-bold leading-[1.5] text-text-primary">
+                  <p className="font-display text-[21px] font-bold leading-snug text-text-primary">
                     {selected?.courseTitle ?? 'Course modules'}
                   </p>
 
-                  <p className="font-display text-[24px] font-bold leading-[1.5] text-aktif-navy">
+                  <p className="font-display text-[26px] font-bold leading-[1.5] text-aktif-navy">
                     —
                   </p>
                 </div>
 
-                <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
+                <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
                   {modules.length} modules  ·  {publishedModules.length} published  ·   completion
                   not tracked
                 </p>
               </section>
 
               {status === 'loading' && (
-                <p className="font-display text-[13px] leading-[1.5] text-text-secondary">
+                <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
                   Loading modules…
                 </p>
               )}
@@ -200,23 +200,23 @@ export function StudentModules() {
               {status === 'error' && (
                 <p
                   role="alert"
-                  className="font-display text-[13px] leading-[1.5] text-state-danger"
+                  className="font-display text-[14px] leading-[1.5] text-state-danger"
                 >
                   {message}
                 </p>
               )}
 
               {status === 'ready' && modules.length === 0 && (
-                <section className="flex min-h-[112px] w-full flex-col gap-[9px] rounded-[16px] border border-border-light bg-aktif-white px-5 pb-5 pt-3">
-                  <p className="font-display text-[10px] font-bold leading-[1.5] text-text-secondary">
+                <section className="flex min-h-[160px] w-full flex-col gap-3 rounded-2xl border border-border-light bg-aktif-white p-5">
+                  <p className="font-display text-[12px] font-bold leading-[1.5] text-text-secondary">
                     MODULE
                   </p>
 
-                  <p className="font-display text-[17px] font-bold leading-[1.5] text-text-primary">
+                  <p className="font-display text-[20px] font-bold leading-snug text-text-primary">
                     No modules published yet
                   </p>
 
-                  <p className="font-display text-[11px] leading-[1.5] text-text-secondary">
+                  <p className="font-display text-[14px] leading-relaxed text-text-secondary">
                     {selected
                       ? 'This course has no modules available.'
                       : 'There is no course to load modules from.'}
@@ -227,29 +227,29 @@ export function StudentModules() {
               {status === 'ready' &&
                 modules.map((module) => (
                   <article
-                    className="flex min-h-[112px] w-full flex-wrap items-start gap-5 rounded-[16px] border border-border-light bg-aktif-white px-5 pb-5 pt-3"
+                    className="flex w-full flex-col items-start gap-5 rounded-2xl border border-border-light bg-aktif-white p-5 sm:flex-row sm:items-start sm:p-6"
                     key={module.id}
                   >
-                    <div className="flex size-12 shrink-0 items-start justify-center rounded-[8px] bg-surface-light pb-3 pl-[11px] pr-4 pt-[13px]">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-light">
                       <p className="font-display text-[15px] font-bold leading-[1.5] text-aktif-navy">
                         {String(module.sequenceOrder).padStart(2, '0')}
                       </p>
                     </div>
 
-                    <div className="flex w-full min-w-0 flex-1 flex-col gap-[16px] pt-[10px]">
-                      <p className="font-display text-[17px] font-bold leading-[1.5] text-text-primary">
+                    <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
+                      <p className="font-display text-[20px] font-bold leading-snug text-text-primary">
                         {module.moduleTitle}
                       </p>
 
                       {module.description && (
-                        <p className="font-display text-[11px] leading-[1.5] text-text-secondary">
+                        <p className="font-display text-[14px] leading-relaxed text-text-secondary">
                           {module.description}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex w-full shrink-0 flex-col gap-3 pt-4 sm:w-[240px]">
-                      <p className="font-display text-[10px] leading-[1.5] text-text-secondary">
+                    <div className="flex w-full shrink-0 flex-col gap-3 sm:w-[260px]">
+                      <p className="font-display text-[13px] leading-[1.5] text-text-secondary">
                         {module.published ? 'Published' : 'Not published'}
                       </p>
                       {(lessonsByModule[module.id] ?? []).length > 0 ? (
@@ -261,7 +261,7 @@ export function StudentModules() {
                             onClick={(event) => {
                               if (lesson.locked) event.preventDefault()
                             }}
-                            className={`flex min-h-[42px] w-full items-center justify-center rounded-[9px] border px-3 text-center font-display text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+                            className={`flex min-h-12 w-full items-center justify-center rounded-[9px] border px-3 text-center font-display text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                               lesson.locked
                                 ? 'cursor-not-allowed border-border-light bg-surface-light text-text-secondary'
                                 : 'border-black bg-aktif-gold text-black hover:bg-amber-400'
@@ -276,7 +276,7 @@ export function StudentModules() {
                         <Link
                           to={`/courses/lessons?courseId=${selected?.id}&moduleId=${module.id}`}
                           aria-disabled={!module.published || lessonStatus !== 'ready'}
-                          className={`flex h-[42px] w-full items-center justify-center rounded-[9px] font-display text-[12px] font-bold leading-[1.5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+                          className={`flex min-h-12 w-full items-center justify-center rounded-[9px] font-display text-[13px] font-bold leading-[1.5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                             module.published && lessonStatus === 'ready'
                               ? 'border border-black bg-aktif-gold text-black hover:bg-amber-400'
                               : 'pointer-events-none border border-border-light bg-aktif-white text-aktif-navy opacity-60'

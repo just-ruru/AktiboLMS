@@ -19,7 +19,7 @@ const ACTIVITY_PALETTE = [
   { value: 'QUIZ', label: 'Quick check', kind: 'QUIZ' },
 ]
 const CONTROL_CLASS =
-  'w-full rounded-[9px] border border-border-light bg-aktif-white px-3 py-2 font-display text-[12px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus'
+  'w-full rounded-[9px] border border-border-light bg-aktif-white px-4 py-3 font-display text-[14px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus'
 
 function emptyActivityForm(sequenceOrder = 1) {
   return {
@@ -111,6 +111,7 @@ export function InstructorModules() {
   const [activityFormOpen, setActivityFormOpen] = useState(false)
   const [activityForm, setActivityForm] = useState(emptyActivityForm())
   const [draggedPaletteValue, setDraggedPaletteValue] = useState('')
+  const [dragOverActivityKey, setDragOverActivityKey] = useState('')
   const [savingActivity, setSavingActivity] = useState(false)
   const [updatingModuleId, setUpdatingModuleId] = useState(null)
   const [updatingActivityId, setUpdatingActivityId] = useState(null)
@@ -595,80 +596,82 @@ export function InstructorModules() {
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/instructor/courses/modules" navIndicator="full" />
 
-      <section className="flex min-h-[176px] flex-col gap-2 bg-aktif-navy px-6 pb-5 pt-[22px] lg:px-[72px]">
-        <p className="font-display text-[10px] font-bold text-aktif-gold">INSTRUCTOR WORKSPACE</p>
+      <section className="flex min-h-[176px] flex-col gap-2 bg-aktif-navy px-5 pb-6 pt-6 sm:px-8 lg:px-16">
+        <p className="font-display text-[12px] font-bold tracking-wide text-aktif-gold">
+          INSTRUCTOR WORKSPACE
+        </p>
 
-        <div className="flex min-h-[60px] items-start justify-between shrink-0 w-full gap-4 flex-wrap sm:flex-nowrap">
-          <h1 className="font-['Castoro_Titling'] text-[40px] leading-[1.5] text-text-inverse">
+        <div className="flex min-h-[60px] w-full shrink-0 flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
+          <h1 className="font-['Castoro_Titling'] text-[32px] leading-tight text-text-inverse sm:text-[36px]">
             {course?.courseTitle || 'Course modules'}
           </h1>
         </div>
 
-        <p className="font-display text-[14px] text-[#d1d8ee]">
+        <p className="font-display text-[15px] leading-relaxed text-[#d1d8ee]">
           {course
             ? `Manage modules for ${course.courseCode}.`
             : 'Choose a course from your courses list to manage its modules.'}
         </p>
       </section>
 
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-6 px-6 pt-[32px] lg:px-[72px]">
-        <div className="flex gap-4 w-full items-start flex-wrap sm:flex-nowrap">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-start gap-6 px-4 py-8 sm:px-6 lg:px-10">
+        <div className="flex w-full flex-wrap items-start gap-3">
           <a
             href="#new-module-title"
             aria-disabled={!course}
-            className="flex h-[44px] items-center justify-center rounded-[9px] border border-black border-solid bg-aktif-gold px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-black transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+            className="flex min-h-11 items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[13px] font-bold text-black transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             CREATE MODULE
           </a>
 
           <Link
             to="/instructor/progress"
-            className="flex h-[44px] items-center justify-center rounded-[9px] border border-[#dee4ee] border-solid bg-surface-white px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-[#000e53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+            className="flex min-h-11 items-center justify-center rounded-[9px] border border-border-light bg-surface-white px-4 text-center font-display text-[13px] font-bold text-aktif-navy transition-colors hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             ACTIVITY
           </Link>
 
           <Link
             to="/instructor/courses"
-            className="flex h-[44px] items-center justify-center rounded-[9px] border border-[#dee4ee] border-solid bg-surface-white px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-[#000e53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+            className="flex min-h-11 items-center justify-center rounded-[9px] border border-border-light bg-surface-white px-4 text-center font-display text-[13px] font-bold text-aktif-navy transition-colors hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             BACK TO COURSES
           </Link>
         </div>
 
-        {error && <p role="alert" className="font-display text-[12px] text-state-danger">{error}</p>}
+        {error && <p role="alert" className="font-display text-[14px] text-state-danger">{error}</p>}
 
-        <section className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-[21px] font-bold text-text-primary">
+        <section className="flex w-full flex-col gap-5 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="font-display text-[22px] font-bold text-text-primary">
               {course ? `Modules · ${modules.length}` : 'Modules'}
             </h2>
-            <label className="flex items-center gap-2 font-display text-[11px] font-bold text-text-secondary">
+            <label className="flex flex-wrap items-center gap-2 font-display text-[13px] font-bold text-text-secondary">
               STATUS
               <select
                 value={moduleStatusFilter}
                 onChange={(event) => setModuleStatusFilter(event.target.value)}
-                className="h-10 rounded-[9px] border border-border-light bg-aktif-white px-3 text-text-primary"
+                className="h-11 rounded-[9px] border border-border-light bg-aktif-white px-3 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 <option value="ALL">All modules</option>
                 <option value="PUBLISHED">Published</option>
                 <option value="DRAFT">Draft</option>
               </select>
             </label>
-            <p className="font-display text-[12px] text-text-secondary">
+            <p className="font-display text-[13px] text-text-secondary">
               {loading ? 'Loading…' : course ? course.status : 'No course selected'}
             </p>
           </div>
           {!course && !loading && (
-            <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
+            <p className="font-display text-[14px] leading-relaxed text-text-secondary">
               Open a course from your courses list to manage its modules.
             </p>
           )}
           {course && !loading && modules.length === 0 && (
-            <p className="font-display text-[12px] text-text-secondary">No modules added yet.</p>
+            <p className="font-display text-[14px] text-text-secondary">No modules added yet.</p>
           )}
           {course && !loading && modules.length > 0 && visibleModules.length === 0 && (
-            <p className="font-display text-[12px] text-text-secondary">
+            <p className="font-display text-[14px] text-text-secondary">
               No modules match the selected status.
             </p>
           )}
@@ -692,25 +695,25 @@ export function InstructorModules() {
             return (
               <article
                 key={module.id}
-                className="flex flex-col gap-4 border-t border-border-light py-4"
+                className="flex flex-col gap-5 rounded-xl border border-border-light bg-surface-white p-4 sm:p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-col items-start justify-between gap-4 xl:flex-row xl:items-center">
                   <div>
-                    <h3 className="font-display text-[14px] font-bold text-text-primary">
+                    <h3 className="font-display text-[18px] font-bold leading-snug text-text-primary">
                       {String(module.sequenceOrder).padStart(2, '0')} · {module.moduleTitle}
                     </h3>
-                    <p className="font-display text-[11px] text-text-secondary">
+                    <p className="mt-1 font-display text-[13px] text-text-secondary">
                       {module.published ? 'Published' : 'Draft'}
                       {Object.prototype.hasOwnProperty.call(activitiesByModule, key) &&
                         ` · ${activities.length} ${activities.length === 1 ? 'activity' : 'activities'}`}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex w-full flex-wrap gap-2 xl:w-auto">
                     <button
                       type="button"
                       aria-expanded={expanded}
                       onClick={() => toggleActivities(module.id)}
-                      className="h-10 rounded-[9px] border border-border-light px-3 font-display text-[11px] font-bold text-aktif-navy hover:border-aktif-navy"
+                      className="min-h-11 rounded-[9px] border border-border-light px-4 font-display text-[13px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       {expanded ? 'HIDE LESSONS' : 'MANAGE LESSONS'}
                     </button>
@@ -718,7 +721,7 @@ export function InstructorModules() {
                       type="button"
                       onClick={() => openActivityForm(module.id)}
                       disabled={!selectedLessonId || activityLoading || lessonLoading}
-                      className="h-10 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[11px] font-bold text-black hover:bg-amber-400"
+                      className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       ADD ACTIVITY
                     </button>
@@ -726,7 +729,7 @@ export function InstructorModules() {
                       type="button"
                       disabled={updatingModuleId === module.id}
                       onClick={() => void updateModulePublication(module)}
-                      className="h-10 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[11px] font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                      className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:opacity-50"
                     >
                       {updatingModuleId === module.id
                         ? 'SAVING…'
@@ -737,7 +740,7 @@ export function InstructorModules() {
                     <button
                       type="button"
                       onClick={() => void archiveModule(module.id)}
-                      className="h-10 px-2 font-display text-[11px] font-bold text-state-danger underline"
+                      className="min-h-11 rounded-[9px] px-3 font-display text-[13px] font-bold text-state-danger underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       ARCHIVE
                     </button>
@@ -745,29 +748,29 @@ export function InstructorModules() {
                 </div>
 
                 {expanded && (
-                  <div className="flex flex-col gap-4 border-t border-border-light pt-4">
-                    <section className="flex flex-col gap-3 rounded-[12px] border border-border-light p-4">
+                  <div className="flex flex-col gap-6 border-t border-border-light pt-6">
+                    <section className="flex flex-col gap-4 rounded-xl border border-border-light bg-surface-light p-4 sm:p-5">
                       <div>
-                        <h4 className="font-display text-[13px] font-bold text-text-primary">
+                        <h4 className="font-display text-[18px] font-bold text-text-primary">
                           Lessons
                         </h4>
-                        <p className="mt-1 font-display text-[11px] text-text-secondary">
+                        <p className="mt-1 font-display text-[14px] leading-relaxed text-text-secondary">
                           Create lesson sections, then add activities to the selected lesson.
                         </p>
                       </div>
                       {lessonLoading && (
-                        <p role="status" className="font-display text-[12px] text-text-secondary">
+                        <p role="status" className="font-display text-[14px] text-text-secondary">
                           Loading lessons…
                         </p>
                       )}
                       {!lessonLoading && lessons.length === 0 && (
-                        <p className="font-display text-[12px] text-text-secondary">
+                        <p className="font-display text-[14px] text-text-secondary">
                           No lessons yet. Add a lesson to start building an interactive lesson.
                         </p>
                       )}
                       {lessons.length > 0 && (
                         <>
-                          <label className="flex max-w-[480px] flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                          <label className="flex max-w-[560px] flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                             Lesson to edit
                             <select
                               value={selectedLessonId}
@@ -791,13 +794,13 @@ export function InstructorModules() {
                             {lessons.map((lesson) => (
                               <li
                                 key={lesson.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] bg-surface-light px-3 py-3"
+                                className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border-light bg-aktif-white p-4 sm:flex-row sm:items-center"
                               >
                                 <div>
-                                  <p className="font-display text-[12px] font-bold text-text-primary">
+                                  <p className="font-display text-[15px] font-bold text-text-primary">
                                     {lesson.sequenceOrder}. {lesson.title}
                                   </p>
-                                  <p className="font-display text-[10px] text-text-secondary">
+                                  <p className="mt-1 font-display text-[13px] text-text-secondary">
                                     {lesson.published ? 'Published' : 'Draft'} ·{' '}
                                     {lesson.accessOverride === 'LOCKED'
                                       ? 'Manually locked'
@@ -819,11 +822,11 @@ export function InstructorModules() {
                                       )
                                     }}
                                     aria-expanded={previewLessonId === lesson.id}
-                                    className="min-h-[36px] rounded-[9px] border border-aktif-navy px-3 font-display text-[10px] font-bold text-aktif-navy hover:bg-surface-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                                    className="min-h-10 rounded-[9px] border border-aktif-navy px-3 font-display text-[12px] font-bold text-aktif-navy hover:bg-surface-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                                   >
                                     {previewLessonId === lesson.id ? 'CLOSE PREVIEW' : 'PREVIEW'}
                                   </button>
-                                  <label className="font-display text-[10px] font-bold text-text-secondary">
+                                  <label className="flex flex-wrap items-center gap-2 font-display text-[12px] font-bold text-text-secondary">
                                     ACCESS
                                     <select
                                       value={lesson.accessOverride}
@@ -833,7 +836,7 @@ export function InstructorModules() {
                                           accessOverride: event.target.value,
                                         })
                                       }
-                                      className="ml-2 min-h-[36px] rounded-[9px] border border-border-light bg-aktif-white px-2 text-text-primary"
+                                      className="min-h-10 rounded-[9px] border border-border-light bg-aktif-white px-3 font-display text-[13px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                                     >
                                       <option value="AUTOMATIC">Automatic</option>
                                       <option value="LOCKED">Lock</option>
@@ -848,7 +851,7 @@ export function InstructorModules() {
                                         published: !lesson.published,
                                       })
                                     }
-                                    className="min-h-[36px] rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[10px] font-bold text-black disabled:opacity-50"
+                                    className="min-h-10 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[12px] font-bold text-black disabled:opacity-50"
                                   >
                                     {lesson.published ? 'UNPUBLISH' : 'PUBLISH'}
                                   </button>
@@ -859,13 +862,13 @@ export function InstructorModules() {
                           {previewLessonId === Number(selectedLessonId) && (
                             <section
                               aria-label={`Learner preview: ${lessons.find((item) => item.id === previewLessonId)?.title ?? 'lesson'}`}
-                              className="flex flex-col gap-4 rounded-[12px] border border-aktif-navy bg-surface-light p-4"
+                              className="flex flex-col gap-4 rounded-xl border border-aktif-navy bg-surface-white p-5"
                             >
                               <div>
                                 <h5 className="font-display text-[14px] font-bold text-text-primary">
                                   Learner preview
                                 </h5>
-                                <p className="mt-1 font-display text-[11px] text-text-secondary">
+                                <p className="mt-1 font-display text-[13px] leading-relaxed text-text-secondary">
                                   Draft and published activities are shown in saved order. This preview is visible only to instructors.
                                 </p>
                               </div>
@@ -879,7 +882,7 @@ export function InstructorModules() {
                                     key={getActivityKey(activity)}
                                     className="rounded-[9px] border border-border-light bg-aktif-white p-4"
                                   >
-                                    <p className="font-display text-[10px] font-bold text-text-secondary">
+                                    <p className="font-display text-[12px] font-bold text-text-secondary">
                                       {activity.activityKind === 'QUIZ'
                                         ? 'QUICK CHECK'
                                         : activity.blockType}
@@ -901,7 +904,7 @@ export function InstructorModules() {
                                                 (option, optionIndex) => (
                                                   <li
                                                     key={`${activity.id}-${index}-${optionIndex}`}
-                                                    className="font-display text-[11px] text-text-secondary"
+                                                    className="font-display text-[13px] text-text-secondary"
                                                   >
                                                     {String.fromCharCode(65 + optionIndex)}. {option}
                                                   </li>
@@ -933,7 +936,7 @@ export function InstructorModules() {
                         }}
                         className="grid gap-3 sm:grid-cols-2"
                       >
-                        <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                           New lesson title
                           <input
                             value={lessonTitle}
@@ -943,7 +946,7 @@ export function InstructorModules() {
                             required
                           />
                         </label>
-                        <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                           Description
                           <input
                             value={lessonDescription}
@@ -955,81 +958,56 @@ export function InstructorModules() {
                         <button
                           type="submit"
                           disabled={lessonSaving}
-                          className="min-h-[40px] w-fit rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[11px] font-bold text-black disabled:opacity-50"
+                          className="min-h-11 w-fit rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black disabled:opacity-50"
                         >
                           {lessonSaving ? 'SAVING…' : 'ADD LESSON'}
                         </button>
                       </form>
                     </section>
-                    <h4 className="font-display text-[13px] font-bold text-text-primary">
-                      Activities
-                    </h4>
-                    <p className="font-display text-[11px] text-text-secondary">
-                      Drag activities to reorder, or use the move buttons.
-                    </p>
-                    <label className="flex items-center gap-2 font-display text-[11px] font-bold text-text-secondary">
+                    <div className="grid gap-5 border-t border-border-light pt-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+                      <section className="flex min-w-0 flex-col gap-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div>
+                            <h4 className="font-display text-[19px] font-bold text-text-primary">
+                              Lesson activities
+                            </h4>
+                            <p className="mt-1 font-display text-[14px] leading-relaxed text-text-secondary">
+                              Drag activities to reorder them, or use the move buttons.
+                            </p>
+                          </div>
+                          <label className="flex shrink-0 items-center gap-2 font-display text-[13px] font-bold text-text-secondary">
                       STATUS
                       <select
                         value={activityStatusFilter}
                         onChange={(event) => setActivityStatusFilter(event.target.value)}
-                        className="h-10 rounded-[9px] border border-border-light bg-aktif-white px-3 text-text-primary"
+                        className="h-11 rounded-[9px] border border-border-light bg-aktif-white px-3 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
                         <option value="ALL">All activities</option>
                         <option value="PUBLISHED">Published</option>
                         <option value="DRAFT">Draft</option>
                       </select>
                     </label>
-                    <div className="flex flex-col gap-2 rounded-[12px] border border-border-light p-4">
-                      <div>
-                        <h5 className="font-display text-[12px] font-bold text-text-primary">
-                          Activity palette
-                        </h5>
-                        <p className="mt-1 font-display text-[10px] text-text-secondary">
-                          Drag a block to the lesson canvas, or select it to add by keyboard.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {ACTIVITY_PALETTE.map((item) => (
-                          <button
-                            key={item.value}
-                            type="button"
-                            draggable
-                            disabled={!selectedLessonId || activityLoading || lessonLoading}
-                            onDragStart={(event) => {
-                              setDraggedPaletteValue(item.value)
-                              event.dataTransfer.effectAllowed = 'copy'
-                              event.dataTransfer.setData('application/x-aktibo-activity', item.value)
-                              event.dataTransfer.setData('text/plain', `palette:${item.value}`)
-                            }}
-                            onDragEnd={() => setDraggedPaletteValue('')}
-                            onClick={() => openActivityForm(module.id, item)}
-                            className="min-h-[40px] rounded-[9px] border border-border-light bg-aktif-white px-3 font-display text-[11px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                        </div>
                     {activityLoading && (
-                      <p role="status" className="font-display text-[12px] text-text-secondary">
+                      <p role="status" className="font-display text-[14px] text-text-secondary">
                         Loading activities…
                       </p>
                     )}
                     {activityError && (
-                      <p role="alert" className="font-display text-[12px] text-state-danger">
+                      <p role="alert" className="font-display text-[14px] text-state-danger">
                         {activityError}
                       </p>
                     )}
                     {Object.prototype.hasOwnProperty.call(activitiesByModule, key) &&
                       visibleActivities.length === 0 && (
-                        <p className="font-display text-[12px] text-text-secondary">
+                        <p className="font-display text-[14px] text-text-secondary">
                           {scopedActivities.length === 0
-                            ? 'No activities have been added to this module yet.'
+                            ? 'This lesson is ready for its first activity. Add one from the component panel.'
                             : 'No activities match this status filter.'}
                         </p>
                       )}
                     {visibleActivities.length > 0 && (
-                      <ul className="flex flex-col gap-2">
+                      <ul aria-label="Lesson activity order" className="flex flex-col gap-3">
                         {visibleActivities.map((activity, index) => (
                           <li
                             key={`${activity.activityKind}-${activity.id}`}
@@ -1045,22 +1023,19 @@ export function InstructorModules() {
                               event.dataTransfer.setData('text/plain', activityKey)
                             }}
                             onDragOver={(event) => {
-                              if (activityStatusFilter === 'ALL') event.preventDefault()
+                              if (activityStatusFilter === 'ALL' && draggedActivityKey) {
+                                event.preventDefault()
+                                event.dataTransfer.dropEffect = 'move'
+                                setDragOverActivityKey(getActivityKey(activity))
+                              }
+                            }}
+                            onDragLeave={(event) => {
+                              if (!event.currentTarget.contains(event.relatedTarget)) {
+                                setDragOverActivityKey('')
+                              }
                             }}
                             onDrop={(event) => {
                               event.preventDefault()
-                              const paletteValue =
-                                event.dataTransfer.getData('application/x-aktibo-activity') ||
-                                event.dataTransfer.getData('text/plain').replace(/^palette:/, '') ||
-                                draggedPaletteValue
-                              const paletteItem = ACTIVITY_PALETTE.find(
-                                (item) => item.value === paletteValue,
-                              )
-                              if (paletteItem) {
-                                openActivityForm(module.id, paletteItem)
-                                return
-                              }
-
                               const sourceKey =
                                 event.dataTransfer.getData('text/plain') || draggedActivityKey
                               const source = scopedActivities.find(
@@ -1072,17 +1047,25 @@ export function InstructorModules() {
                               if (source) {
                                 reorderActivity(module.id, source, targetIndex, scopedActivities)
                               }
+                              setDragOverActivityKey('')
                             }}
-                            onDragEnd={() => setDraggedActivityKey('')}
-                            className={`flex flex-wrap items-center justify-between gap-2 rounded-[9px] bg-surface-light px-4 py-3 ${
+                            onDragEnd={() => {
+                              setDraggedActivityKey('')
+                              setDragOverActivityKey('')
+                            }}
+                            className={`flex flex-col items-start justify-between gap-4 rounded-xl border border-border-light bg-surface-light p-4 sm:flex-row sm:items-center ${
                               draggedActivityKey === getActivityKey(activity) ? 'opacity-50' : ''
+                            } ${
+                              dragOverActivityKey === getActivityKey(activity)
+                                ? 'border-aktif-navy ring-2 ring-aktif-navy/20'
+                                : ''
                             }`}
                           >
-                            <div>
-                              <p className="font-display text-[12px] font-bold text-text-primary">
+                            <div className="min-w-0">
+                              <p className="font-display text-[15px] font-bold text-text-primary">
                                 {activity.title || activity.blockType || 'Untitled activity'}
                               </p>
-                              <p className="mt-1 font-display text-[10px] text-text-secondary">
+                              <p className="mt-1 font-display text-[13px] text-text-secondary">
                                 {activity.activityKind === 'QUIZ'
                                   ? `Quiz · ${activity.passingScore}% passing score`
                                   : `${activity.blockType} · Activity ${activity.sequenceOrder}`}
@@ -1090,7 +1073,7 @@ export function InstructorModules() {
                                   ` · Activity ${activity.sequenceOrder ?? '—'}`}
                               </p>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                               <button
                                 type="button"
                                 disabled={
@@ -1103,7 +1086,7 @@ export function InstructorModules() {
                                   reorderActivity(module.id, activity, index - 1, scopedActivities)
                                 }
                                 aria-label={`Move ${activity.title || 'activity'} up`}
-                                className="min-h-[36px] rounded-[9px] border border-border-light px-2 font-display text-[10px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
+                                className="min-h-10 rounded-[9px] border border-border-light px-3 font-display text-[12px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 MOVE UP
                               </button>
@@ -1111,7 +1094,7 @@ export function InstructorModules() {
                                 type="button"
                                 disabled={
                                   activityStatusFilter !== 'ALL' ||
-                                  index === activities.length - 1 ||
+                                  index === scopedActivities.length - 1 ||
                                   reorderingModuleId !== null ||
                                   updatingActivityId !== null
                                 }
@@ -1119,11 +1102,11 @@ export function InstructorModules() {
                                   reorderActivity(module.id, activity, index + 1, scopedActivities)
                                 }
                                 aria-label={`Move ${activity.title || 'activity'} down`}
-                                className="min-h-[36px] rounded-[9px] border border-border-light px-2 font-display text-[10px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
+                                className="min-h-10 rounded-[9px] border border-border-light px-3 font-display text-[12px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 MOVE DOWN
                               </button>
-                              <span className="font-display text-[10px] font-bold text-aktif-navy">
+                              <span className="font-display text-[12px] font-bold text-aktif-navy">
                                 {activity.published ? 'PUBLISHED' : 'DRAFT'}
                               </span>
                               <button
@@ -1134,7 +1117,7 @@ export function InstructorModules() {
                                   reorderingModuleId !== null
                                 }
                                 onClick={() => void updateActivityPublication(module.id, activity)}
-                                className="h-9 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[10px] font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                                className="min-h-10 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[12px] font-bold text-black hover:bg-amber-400 disabled:opacity-50"
                               >
                                 {activity.published ? 'UNPUBLISH' : 'PUBLISH'}
                               </button>
@@ -1144,7 +1127,18 @@ export function InstructorModules() {
                       </ul>
                     )}
                     <div
-                      onDragOver={(event) => event.preventDefault()}
+                    role="region"
+                    aria-label="Drop activity here to add it to this lesson"
+                    onDragEnter={() => setDragOverActivityKey('new-activity')}
+                    onDragLeave={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget)) {
+                        setDragOverActivityKey('')
+                      }
+                    }}
+                    onDragOver={(event) => {
+                      event.preventDefault()
+                      event.dataTransfer.dropEffect = draggedPaletteValue ? 'copy' : 'move'
+                    }}
                       onDrop={(event) => {
                         event.preventDefault()
                         const paletteValue = event.dataTransfer.getData(
@@ -1157,6 +1151,8 @@ export function InstructorModules() {
                         )
                         if (paletteItem) {
                           openActivityForm(module.id, paletteItem)
+                          setDraggedPaletteValue('')
+                          setDragOverActivityKey('')
                           return
                         }
 
@@ -1172,21 +1168,35 @@ export function InstructorModules() {
                             scopedActivities,
                           )
                         }
+                        setDraggedPaletteValue('')
+                        setDraggedActivityKey('')
+                        setDragOverActivityKey('')
                       }}
-                      className="flex min-h-[64px] items-center justify-center rounded-[9px] border border-dashed border-aktif-navy px-4 text-center font-display text-[11px] text-text-secondary"
+                      className={`flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 text-center transition-colors ${
+                        dragOverActivityKey === 'new-activity'
+                          ? 'border-aktif-navy bg-[#eef2fa] text-aktif-navy'
+                          : 'border-border-light bg-aktif-white text-text-secondary'
+                      }`}
                     >
-                      Drop a palette block here to configure it for this lesson.
+                      <span className="font-display text-[14px] font-bold">
+                        {draggedPaletteValue
+                          ? 'Release to add this component'
+                          : 'Drop a component here to add it after the last activity'}
+                      </span>
+                      <span className="font-display text-[13px]">
+                        You can also select a component from the panel.
+                      </span>
                     </div>
 
                     {activityFormOpen && expanded && (
                       <form
                         onSubmit={(event) => void createActivity(event, module.id)}
-                        className="flex flex-col gap-4 rounded-[12px] border border-border-light p-4"
+                        className="flex flex-col gap-4 rounded-xl border border-border-light bg-aktif-white p-5"
                       >
-                        <h4 className="font-display text-[13px] font-bold text-text-primary">
+                        <h4 className="font-display text-[17px] font-bold text-text-primary">
                           Add activity to {module.moduleTitle}
                         </h4>
-                        <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                           Activity type
                           <select
                             className={CONTROL_CLASS}
@@ -1202,7 +1212,7 @@ export function InstructorModules() {
                             <option value="QUIZ">Multiple-choice quiz</option>
                           </select>
                         </label>
-                        <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                           Activity title
                           <input
                             className={CONTROL_CLASS}
@@ -1218,7 +1228,7 @@ export function InstructorModules() {
                           />
                         </label>
 
-                        <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                           Activity order
                           <input
                             className={CONTROL_CLASS}
@@ -1238,7 +1248,7 @@ export function InstructorModules() {
                         {activityForm.kind === 'BLOCK' ? (
                           <>
                             <div className="grid gap-4 sm:grid-cols-2">
-                              <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                              <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                                 Content type
                                 <select
                                   className={CONTROL_CLASS}
@@ -1259,7 +1269,7 @@ export function InstructorModules() {
                               </label>
                             </div>
                             {activityForm.blockType === 'CODE' && (
-                              <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                              <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                                 Programming language
                                 <select
                                   className={CONTROL_CLASS}
@@ -1278,7 +1288,7 @@ export function InstructorModules() {
                                 </select>
                               </label>
                             )}
-                            <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                            <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                               {activityForm.blockType === 'IMAGE' ||
                               activityForm.blockType === 'VIDEO'
                                 ? 'Content URL'
@@ -1304,7 +1314,7 @@ export function InstructorModules() {
                           </>
                         ) : (
                           <>
-                            <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                            <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                               Question
                               <textarea
                                 className={`${CONTROL_CLASS} min-h-[88px]`}
@@ -1319,13 +1329,13 @@ export function InstructorModules() {
                               />
                             </label>
                             <fieldset className="flex flex-col gap-3">
-                              <legend className="mb-2 font-display text-[11px] font-bold text-text-primary">
+                              <legend className="mb-2 font-display text-[14px] font-bold text-text-primary">
                                 Answer options
                               </legend>
                               {activityForm.options.map((option, index) => (
                                 <label
                                   key={`option-${index}`}
-                                  className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary"
+                                  className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary"
                                 >
                                   Option {index + 1}
                                   <input
@@ -1345,7 +1355,7 @@ export function InstructorModules() {
                               ))}
                             </fieldset>
                             <div className="grid gap-4 sm:grid-cols-2">
-                              <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                              <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                                 Correct answer
                                 <select
                                   className={CONTROL_CLASS}
@@ -1364,7 +1374,7 @@ export function InstructorModules() {
                                   ))}
                                 </select>
                               </label>
-                              <label className="flex flex-col gap-2 font-display text-[11px] font-bold text-text-primary">
+                              <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                                 Passing score (%)
                                 <input
                                   className={CONTROL_CLASS}
@@ -1385,7 +1395,7 @@ export function InstructorModules() {
                           </>
                         )}
 
-                        <label className="flex items-center gap-2 font-display text-[11px] text-text-primary">
+                        <label className="flex items-center gap-2 font-display text-[14px] text-text-primary">
                           <input
                             type="checkbox"
                             checked={activityForm.published}
@@ -1402,7 +1412,7 @@ export function InstructorModules() {
                           <button
                             type="submit"
                             disabled={savingActivity || activityLoading}
-                            className="h-10 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[11px] font-bold text-black disabled:opacity-50"
+                            className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black disabled:opacity-50"
                           >
                             {savingActivity
                               ? 'SAVING…'
@@ -1414,13 +1424,59 @@ export function InstructorModules() {
                             type="button"
                             disabled={savingActivity}
                             onClick={() => setActivityFormOpen(false)}
-                            className="h-10 rounded-[9px] border border-border-light px-4 font-display text-[11px] font-bold text-aktif-navy disabled:opacity-50"
+                            className="min-h-11 rounded-[9px] border border-border-light px-4 font-display text-[13px] font-bold text-aktif-navy disabled:opacity-50"
                           >
                             CANCEL
                           </button>
                         </div>
                       </form>
                     )}
+                      </section>
+                      <aside className="flex h-fit flex-col gap-4 rounded-xl border border-border-light bg-aktif-white p-5 xl:sticky xl:top-6">
+                        <div>
+                          <h5 className="font-display text-[17px] font-bold text-text-primary">
+                            Components
+                          </h5>
+                          <p className="mt-1 font-display text-[14px] leading-relaxed text-text-secondary">
+                            Drag a component to the canvas or select it to add with your keyboard.
+                          </p>
+                        </div>
+                        <div className="grid gap-2">
+                          {ACTIVITY_PALETTE.map((item) => (
+                            <button
+                              key={item.value}
+                              type="button"
+                              draggable
+                              disabled={!selectedLessonId || activityLoading || lessonLoading}
+                              onDragStart={(event) => {
+                                setDraggedPaletteValue(item.value)
+                                event.dataTransfer.effectAllowed = 'copy'
+                                event.dataTransfer.setData(
+                                  'application/x-aktibo-activity',
+                                  item.value,
+                                )
+                                event.dataTransfer.setData('text/plain', `palette:${item.value}`)
+                              }}
+                              onDragEnd={() => {
+                                setDraggedPaletteValue('')
+                                setDragOverActivityKey('')
+                              }}
+                              onClick={() => openActivityForm(module.id, item)}
+                              className="flex min-h-12 items-center justify-between rounded-[9px] border border-border-light bg-aktif-white px-4 text-left font-display text-[14px] font-bold text-aktif-navy hover:border-aktif-navy hover:bg-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <span>{item.label}</span>
+                              <span aria-hidden="true" className="text-[18px] font-normal">
+                                +
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        <p className="rounded-lg bg-surface-light p-3 font-display text-[13px] leading-relaxed text-text-secondary">
+                          Reorder activities with drag and drop, or use each activity’s Move up
+                          and Move down buttons.
+                        </p>
+                      </aside>
+                    </div>
                   </div>
                 )}
               </article>
@@ -1432,10 +1488,10 @@ export function InstructorModules() {
           <form
             id="new-module-title"
             onSubmit={(event) => void createModule(event)}
-            className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] bg-surface-white p-6 lg:p-10"
+            className="flex w-full flex-col gap-5 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-7"
           >
-            <h2 className="font-display text-[21px] font-bold text-text-primary">Add a module</h2>
-            <label htmlFor="moduleTitle" className="font-display text-[12px] font-bold">
+            <h2 className="font-display text-[22px] font-bold text-text-primary">Add a module</h2>
+            <label htmlFor="moduleTitle" className="font-display text-[14px] font-bold text-text-primary">
               Module title
               <input
                 id="moduleTitle"
@@ -1443,20 +1499,22 @@ export function InstructorModules() {
                 maxLength={150}
                 value={moduleTitle}
                 onChange={(event) => setModuleTitle(event.target.value)}
-                className="mt-2 h-11 w-full rounded border border-border-light px-3 font-normal"
+                className="mt-2 h-12 w-full rounded-[9px] border border-border-light px-4 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               />
             </label>
-            <label className="flex items-center gap-2 font-display text-[12px]">
+            <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
               <input
                 type="checkbox"
+                className="mt-1 size-4 accent-aktif-navy"
                 checked={published}
                 onChange={(event) => setPublished(event.target.checked)}
               />
               Publish immediately
             </label>
-            <label className="flex items-center gap-2 font-display text-[12px]">
+            <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
               <input
                 type="checkbox"
+                className="mt-1 size-4 accent-aktif-navy"
                 checked={lessonsSequential}
                 onChange={(event) => setLessonsSequential(event.target.checked)}
               />
@@ -1465,7 +1523,7 @@ export function InstructorModules() {
             <button
               type="submit"
               disabled={saving}
-              className="h-11 w-full max-w-[264px] rounded bg-aktif-gold font-display text-[12px] font-bold disabled:opacity-60"
+              className="min-h-12 w-full max-w-[264px] rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? 'SAVING…' : 'ADD MODULE'}
             </button>

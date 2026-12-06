@@ -119,12 +119,57 @@ test('palette blocks can be dragged onto the lesson canvas and edited', async ({
 
   await page
     .getByRole('button', { name: 'Code block' })
-    .dragTo(page.getByText('Objects', { exact: true }).locator('xpath=ancestor::li'))
+    .dragTo(
+      page.getByRole('region', {
+        name: 'Drop activity here to add it to this lesson',
+      }),
+    )
 
   const form = page.getByRole('heading', { name: 'Add activity to Objects and methods' })
   await expect(form).toBeVisible()
   await expect(page.getByLabel('Content type')).toHaveValue('CODE')
   await expect(page.getByLabel('Programming language')).toHaveValue('javascript')
+})
+
+test('instructor can reorder activities with accessible move controls', async ({ page }) => {
+  const savedOrders = []
+  await openInstructorModuleEditor(page)
+  await page.route('**/api/courses/1/modules/10/**', async (route) => {
+    const request = route.request()
+    if (request.method() !== 'PUT') {
+      await route.fallback()
+      return
+    }
+
+    const id = Number(new URL(request.url()).pathname.split('/').pop())
+    const body = request.postDataJSON()
+    savedOrders.push({ id, sequenceOrder: body.sequenceOrder })
+    await route.fulfill({ json: { ...body, id } })
+  })
+
+  await page.getByRole('button', { name: 'Move Objects down' }).focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => savedOrders.length).toBe(8)
+  await expect(page.getByRole('button', { name: 'Move Objects up' })).toBeEnabled()
+  await expect(
+    page.getByRole('list', { name: 'Lesson activity order' }).locator('li').first(),
+  ).toContainText('Entity relationship diagram')
+  expect(savedOrders.slice(-4)).toEqual([
+    { id: 31, sequenceOrder: 1 },
+    { id: 30, sequenceOrder: 2 },
+    { id: 32, sequenceOrder: 3 },
+    { id: 40, sequenceOrder: 4 },
+  ])
+})
+
+test('course authoring fits common mobile and desktop widths', async ({ page }) => {
+  await openInstructorModuleEditor(page)
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true)
+  }
 })
 
 test('palette blocks can be added without dragging', async ({ page }) => {
@@ -232,9 +277,13 @@ test('student can pass a recall check and run lesson code with inline progress',
     })
   })
 
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/courses/lessons?courseId=1&moduleId=10&lessonId=20')
   await expect(page.locator('h1', { hasText: 'Objects and methods' })).toBeVisible()
   await expect(page.getByText('correctIndex')).toHaveCount(0)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true)
   await page.getByLabel('A class').check()
   await page.getByRole('button', { name: 'CHECK ANSWERS' }).click()
   await expect(page.getByText('Correct', { exact: true })).toBeVisible()

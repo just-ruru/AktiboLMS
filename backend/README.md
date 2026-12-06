@@ -13,7 +13,7 @@ Spring Boot 4.1.2 + MySQL backend for the AktiboLMS project (Interactive Learnin
 | Build | Maven |
 | Authentication | Stateless JWT bearer tokens with Spring Security |
 | Password hashing | BCrypt |
-| CORS | Configured for `http://localhost:5173` (Vite dev server) |
+| CORS | Browser-independent origin allowlist; defaults to `http://localhost:5173` |
 
 ## Setup and run
 
@@ -92,6 +92,9 @@ hidden from those reads.
 ## Notes
 
 - Authentication is provided by JWT bearer tokens through `/api/auth/login`.
+- CORS checks the frontend origin (scheme, host, and port), not the browser vendor.
+  Add other frontend origins as a comma-separated `CORS_ALLOWED_ORIGINS` value;
+  keep the allowlist specific because authenticated API requests allow credentials.
 - Course, module, student, instructor, enrollment, and learning endpoints require a valid bearer token; login, password reset, account registration, and API documentation routes are public.
 - Student and instructor mutations enforce ownership and role checks.
 - Password-reset delivery requires a configured mail provider.

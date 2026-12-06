@@ -260,7 +260,7 @@ HTTP `401`.
 | API calls fail with connection refused | Start the backend and check that it is listening on port 8080. |
 | API returns `401 Unauthorized` | Sign in again; confirm the frontend is using the expected backend URL and the backend has the current JWT secret. |
 | API returns `403 Forbidden` | The account is authenticated but lacks the role or ownership required for that operation. |
-| CORS errors | Keep the frontend at `http://localhost:5173`, or update `app.cors.allowed-origins` to the frontend origin. |
+| CORS errors | CORS is browser-independent; the frontend origin (scheme, host, and port) must match. Keep the frontend at `http://localhost:5173`, or set `CORS_ALLOWED_ORIGINS` to a comma-separated list of the exact frontend origins. |
 | Port 8080 or 5173 is already in use | Stop the other process or change the corresponding backend/Vite port. |
 
 ## 10. Keep local secrets out of Git

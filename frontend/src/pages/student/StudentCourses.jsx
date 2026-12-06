@@ -149,40 +149,40 @@ export function StudentCourses() {
       <Navbar activePath="/courses" />
 
       <section className="shrink-0 bg-aktif-navy">
-        <div className="mx-auto flex min-h-[176px] w-full max-w-page flex-col gap-[8px] px-6 pb-[36px] pt-[22px]">
-          <p className="font-display text-[11px] font-bold leading-[1.5] text-aktif-gold">
+        <div className="mx-auto flex min-h-[176px] w-full max-w-page flex-col gap-2 px-5 pb-8 pt-6 sm:px-8 lg:px-16">
+          <p className="font-display text-[12px] font-bold leading-[1.5] tracking-wide text-aktif-gold">
             STUDENT WORKSPACE
           </p>
 
           <div className="flex min-h-[64px] flex-col items-start gap-4 pt-[4px] sm:flex-row">
-            <h1 className="font-['Castoro_Titling'] text-[34px] leading-[1.5] text-text-inverse lg:text-[40px]">
+            <h1 className="font-['Castoro_Titling'] text-[34px] leading-tight text-text-inverse lg:text-[40px]">
               Courses
             </h1>
 
             <Link
               to="/courses/enroll"
-              className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
+              className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[13px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
             >
               ENROLL COURSE
             </Link>
           </div>
 
-          <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee]">
+          <p className="font-display text-[15px] leading-relaxed text-[#d1d8ee]">
             Find a course, explore its modules and activities, and keep learning actively.
           </p>
         </div>
       </section>
 
-      <main className="mx-auto flex-1 w-full max-w-page px-6 pt-8">
-        <div className="flex w-full max-w-[1296px] flex-col gap-[20px] pb-[40px]">
+      <main className="mx-auto w-full max-w-page flex-1 px-4 pt-8 sm:px-6 lg:px-10">
+        <div className="flex w-full max-w-7xl flex-col gap-6 pb-10">
           {status === 'ready' && message && (
-            <p role="alert" className="font-display text-[12px] text-state-danger">
+            <p role="alert" className="font-display text-[14px] text-state-danger">
               {message}
             </p>
           )}
 
-          <div className="flex min-h-11 flex-wrap items-start gap-4">
-            <span className="flex h-11 w-[224px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[12px] font-bold leading-[1.5] text-black">
+          <div className="flex min-h-11 flex-wrap items-start gap-3">
+            <span className="flex h-11 items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-5 font-display text-[13px] font-bold leading-[1.5] text-black">
               ALL COURSES  {courses.length}
             </span>
 
@@ -190,7 +190,7 @@ export function StudentCourses() {
               type="button"
               aria-pressed={showMyLearning}
               onClick={() => setShowMyLearning((current) => !current)}
-              className={`flex h-11 w-[224px] items-center justify-center rounded-[9px] border font-display text-[12px] font-bold leading-[1.5] text-aktif-navy ${showMyLearning ? 'border-black bg-aktif-gold' : 'border-border-light bg-aktif-white'}`}
+              className={`flex h-11 items-center justify-center rounded-[9px] border px-5 font-display text-[13px] font-bold leading-[1.5] text-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${showMyLearning ? 'border-black bg-aktif-gold' : 'border-border-light bg-aktif-white'}`}
             >
               MY LEARNING  {enrolledCourseIds.length}
             </button>
@@ -199,17 +199,17 @@ export function StudentCourses() {
               type="button"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
-              className="ml-auto flex h-11 w-[128px] items-center justify-center rounded-[9px] border border-border-light bg-aktif-white font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="ml-auto flex h-11 items-center justify-center rounded-[9px] border border-border-light bg-aktif-white px-5 font-display text-[13px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              FILTERS
+              {filtersOpen ? 'HIDE FILTERS' : 'FILTERS'}
             </button>
           </div>
 
           {filtersOpen && (
-            <div className="flex h-12 items-center gap-4 animate-slide-down">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-light bg-aktif-white p-4 animate-slide-down">
               <label
                 htmlFor="course-status-filter"
-                className="font-display text-[12px] font-bold text-text-secondary"
+                className="font-display text-[13px] font-bold text-text-secondary"
               >
                 STATUS
               </label>
@@ -218,7 +218,7 @@ export function StudentCourses() {
                 id="course-status-filter"
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
-                className="h-11 w-[280px] rounded-[9px] border border-border-light bg-aktif-white px-4 font-display text-[13px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                className="h-11 w-full max-w-[280px] rounded-[9px] border border-border-light bg-aktif-white px-4 font-display text-[14px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 <option value="ALL">All statuses</option>
 
@@ -230,7 +230,7 @@ export function StudentCourses() {
                 <button
                   type="button"
                   onClick={() => setStatusFilter('ALL')}
-                  className="font-display text-[12px] font-bold text-aktif-navy underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                  className="font-display text-[13px] font-bold text-aktif-navy underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   CLEAR
                 </button>
@@ -238,8 +238,8 @@ export function StudentCourses() {
             </div>
           )}
 
-          <div className="flex flex-col items-start gap-6 xl:flex-row">
-            <div className="flex h-[52px] w-full items-center rounded-[9px] border border-border-light bg-aktif-white pb-[17px] pl-5 pr-5 pt-[15px] xl:w-[640px]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="flex min-h-12 w-full items-center rounded-[9px] border border-border-light bg-aktif-white px-5">
               <label htmlFor="course-search" className="sr-only">
                 Search course title, code, or instructor
               </label>
@@ -250,11 +250,11 @@ export function StudentCourses() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search course title, code, or instructor"
-                className="w-full bg-transparent font-display text-[13px] leading-[1.5] text-text-primary placeholder:text-text-secondary focus-visible:outline-none"
+                className="w-full bg-transparent font-display text-[15px] leading-[1.5] text-text-primary placeholder:text-text-secondary focus-visible:outline-none"
               />
             </div>
 
-            <div className="flex h-[52px] w-full items-center justify-between rounded-[9px] border border-border-light bg-aktif-white pb-[15px] pl-4 pr-6 pt-[13px] xl:w-[328px]">
+            <div className="flex min-h-12 w-full items-center justify-between rounded-[9px] border border-border-light bg-aktif-white px-4">
               <label htmlFor="course-sort" className="sr-only">
                 Sort courses
               </label>
@@ -263,7 +263,7 @@ export function StudentCourses() {
                 id="course-sort"
                 value={sort}
                 onChange={(event) => setSort(event.target.value)}
-                className="w-full appearance-none bg-transparent font-display text-[13px] leading-[1.5] text-text-primary focus-visible:outline-none"
+                className="w-full appearance-none bg-transparent font-display text-[14px] leading-[1.5] text-text-primary focus-visible:outline-none"
               >
                 <option value="updated">Sort: Recently updated</option>
 
@@ -274,43 +274,43 @@ export function StudentCourses() {
 
               <span
                 aria-hidden="true"
-                className="font-display text-[16px] leading-[1.5] text-text-secondary"
+                className="font-display text-[18px] leading-[1.5] text-text-secondary"
               >
                 ▾
               </span>
             </div>
           </div>
 
-          <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
+          <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
             {courses.length} published courses  ·  {assignments.length} instructor assignments
             {query.trim() ? `  ·  ${visible.length} matching` : ''}
           </p>
 
           {status === 'loading' && (
-            <p className="font-display text-[13px] leading-[1.5] text-text-secondary">
+            <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
               Loading the course catalogue…
             </p>
           )}
 
           {status === 'error' && (
-            <p role="alert" className="font-display text-[13px] leading-[1.5] text-state-danger">
+            <p role="alert" className="font-display text-[14px] leading-[1.5] text-state-danger">
               {message}
             </p>
           )}
 
           {status === 'ready' && visible.length === 0 && (
-            <section className="flex h-[250px] w-full max-w-[416px] flex-col gap-[9px] rounded-[16px] border border-border-light bg-aktif-white p-5">
-              <p className="font-display text-[10px] font-bold leading-[1.5] text-text-secondary">
+            <section className="flex min-h-[220px] w-full max-w-xl flex-col gap-3 rounded-2xl border border-border-light bg-aktif-white p-6">
+              <p className="font-display text-[12px] font-bold leading-[1.5] text-text-secondary">
                 COURSE
               </p>
 
-              <h2 className="font-display text-[18px] font-bold leading-[1.5] text-text-primary">
+              <h2 className="font-display text-[21px] font-bold leading-snug text-text-primary">
                 {courses.length === 0
                   ? 'No courses published yet'
                   : 'No course matches those filters'}
               </h2>
 
-              <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
+              <p className="font-display text-[14px] leading-relaxed text-text-secondary">
                 {courses.length === 0
                   ? 'The course catalogue is empty, so there is nothing to browse yet.'
                   : 'Clear the search or status filter to see the full catalogue.'}
@@ -319,49 +319,49 @@ export function StudentCourses() {
           )}
 
           {status === 'ready' && visible.length > 0 && (
-            <ul className="flex w-full flex-wrap gap-6">
+            <ul className="grid w-full grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
               {visible.map((course) => (
                 <li
-                  className="flex min-h-[250px] w-full max-w-[416px] flex-col gap-[9px] rounded-[16px] border border-border-light bg-aktif-white p-5 transition-shadow duration-200 hover:shadow-[0_10px_30px_rgba(0,14,83,0.08)]"
+                  className="flex min-h-[280px] w-full min-w-0 flex-col gap-4 rounded-2xl border border-border-light bg-aktif-white p-5 transition-shadow duration-200 hover:shadow-[0_10px_30px_rgba(0,14,83,0.08)] sm:p-6"
                   key={course.id}
                 >
-                  <div className="flex h-[26px] items-start justify-between gap-2">
-                    <span className="flex h-[26px] w-[94px] items-center justify-center rounded-[6px] bg-surface-light font-display text-[10px] leading-[1.5] text-aktif-navy">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="flex min-h-8 items-center justify-center rounded-md bg-surface-light px-3 font-display text-[12px] font-bold leading-[1.5] text-aktif-navy">
                       {course.courseCode}
                     </span>
 
-                    <span className="flex h-[26px] w-[126px] items-center justify-center rounded-[6px] bg-surface-light font-display text-[10px] leading-[1.5] text-text-secondary">
+                    <span className="flex min-h-8 items-center justify-center rounded-md bg-surface-light px-3 font-display text-[12px] leading-[1.5] text-text-secondary">
                       {CARD_STATUS[course.status]}
                     </span>
                   </div>
 
                   <div className="flex h-[59px] items-start pt-[5px]">
-                    <h2 className="font-display text-[18px] font-bold leading-[1.5] text-text-primary">
+                    <h2 className="font-display text-[20px] font-bold leading-snug text-text-primary">
                       {course.courseTitle}
                     </h2>
                   </div>
 
                   <div className="flex h-5 items-start pt-[3px]">
-                    <p className="font-display text-[11px] leading-[1.5] text-text-secondary">
+                    <p className="font-display text-[13px] leading-[1.5] text-text-secondary">
                       {course.units} units  ·  {moduleCounts[course.id] ?? 0} modules
                     </p>
                   </div>
 
                   <div className="flex min-h-[51px] flex-wrap items-start gap-x-5 gap-y-3 pt-[11px]">
-                    <div className="flex w-[160px] shrink-0 flex-col gap-[13px]">
-                      <p className="font-display text-[10px] leading-[1.5] text-text-secondary">
+                    <div className="flex w-full max-w-[200px] shrink-0 flex-col gap-2">
+                      <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
                         Progress not tracked
                       </p>
 
                       <div
-                        className="h-[5px] w-[160px] overflow-hidden rounded-[3px] bg-[#e5eaf4]"
+                        className="h-2 w-full overflow-hidden rounded-full bg-[#e5eaf4]"
                         aria-hidden="true"
                       />
                     </div>
 
                     <Link
                       to={`/courses/modules?courseId=${course.id}`}
-                      className={`flex h-10 w-[176px] shrink-0 items-center justify-center rounded-[9px] font-display text-[12px] font-bold leading-[1.5] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${course.status === 'PUBLISHED' ? 'border border-black bg-aktif-gold text-black hover:bg-amber-400' : 'border border-border-light bg-aktif-white text-aktif-navy hover:border-aktif-navy'}`}
+                      className={`flex min-h-11 w-full max-w-[220px] shrink-0 items-center justify-center rounded-[9px] px-4 font-display text-[13px] font-bold leading-[1.5] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${course.status === 'PUBLISHED' ? 'border border-black bg-aktif-gold text-black hover:bg-amber-400' : 'border border-border-light bg-aktif-white text-aktif-navy hover:border-aktif-navy'}`}
                     >
                       {enrolledCourseIds.includes(course.id)
                         ? 'CONTINUE LEARNING'

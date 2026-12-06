@@ -49,18 +49,19 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        Student student = studentRepository.findByEmail(request.getEmail())
+        String email = request.getEmail() == null ? "" : request.getEmail().trim();
+        Student student = studentRepository.findByEmailIgnoreCase(email)
                 .filter(Student::isActive)
-                .filter(account -> passwordEncoder.matches(request.getPassword(), account.getPassword()))
+                .filter(account -> passwordMatches(request.getPassword(), account.getPassword()))
                 .orElse(null);
         if (student != null) {
             String token = jwtService.generateToken(student.getEmail(), "STUDENT", student.getId());
             return new AuthResponse(token, "STUDENT", new StudentResponse(student));
         }
 
-        Instructor instructor = instructorRepository.findByEmail(request.getEmail())
+        Instructor instructor = instructorRepository.findByEmailIgnoreCase(email)
                 .filter(Instructor::isActive)
-                .filter(account -> passwordEncoder.matches(request.getPassword(), account.getPassword()))
+                .filter(account -> passwordMatches(request.getPassword(), account.getPassword()))
                 .orElse(null);
         if (instructor != null) {
             String token = jwtService.generateToken(instructor.getEmail(), "INSTRUCTOR", instructor.getId());
@@ -68,6 +69,13 @@ public class AuthService {
         }
 
         throw new IllegalArgumentException("Invalid email or password");
+    }
+
+    private boolean passwordMatches(String rawPassword, String storedHash) {
+        if (rawPassword == null || storedHash == null || storedHash.isBlank()) {
+            return false;
+        }
+        return passwordEncoder.matches(rawPassword, storedHash);
     }
 
     public Map<String, String> changePassword(String email, String role, ChangePasswordRequest request) {

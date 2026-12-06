@@ -195,12 +195,12 @@ export function StudentInteractiveLesson() {
 
       <section className="bg-aktif-navy px-6 pb-[36px] pt-[22px] lg:px-[72px]">
         <div className="flex flex-col gap-[9px]">
-          <p className="font-display text-[11px] font-bold text-aktif-gold whitespace-nowrap">
+          <p className="font-display text-[12px] font-bold tracking-wide text-aktif-gold whitespace-nowrap">
             STUDENT WORKSPACE
           </p>
 
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-[12px] lg:gap-0 w-full">
-            <h1 className="font-['Castoro_Titling'] text-[32px] leading-[1.5] text-text-inverse sm:text-[36px] whitespace-normal">
+            <h1 className="font-['Castoro_Titling'] whitespace-normal text-[34px] leading-tight text-text-inverse sm:text-[40px]">
               {lesson?.title || module?.moduleTitle || 'Interactive lesson'}
             </h1>
 
@@ -208,7 +208,7 @@ export function StudentInteractiveLesson() {
               {lessonId ? (
                 <div
                   role="status"
-                  className="flex min-h-[48px] w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[12px] font-bold text-black"
+                  className="flex min-h-12 w-full max-w-[280px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[13px] font-bold text-black"
                 >
                   {lessonProgress?.completed
                     ? 'LESSON COMPLETED'
@@ -221,7 +221,7 @@ export function StudentInteractiveLesson() {
                   type="button"
                   disabled={!module || completed || savingProgress || !quizzesPassed}
                   onClick={() => void markComplete()}
-                  className="bg-aktif-gold border border-black border-solid flex h-[48px] w-full max-w-[264px] items-center justify-center overflow-clip relative rounded-[9px] px-4 font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex min-h-12 w-full max-w-[280px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {savingProgress ? 'SAVING…' : completed ? 'COMPLETED' : 'MARK COMPLETE'}
                 </button>
@@ -229,53 +229,50 @@ export function StudentInteractiveLesson() {
             </div>
           </div>
 
-          <p className="font-display text-[13px] leading-[1.5] text-[#d1d8ee] whitespace-pre-line">
+          <p className="font-display text-[14px] leading-[1.5] text-[#d1d8ee] whitespace-pre-line">
             {module &&
               `${lesson ? `Lesson ${lesson.sequenceOrder} · ` : ''}Module ${module.sequenceOrder} · ${orderedActivities.length} activities`}
           </p>
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-page flex-1 px-6 pt-[32px] lg:px-[72px]">
-        <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px] lg:flex-row">
+      <main className="mx-auto w-full max-w-page flex-1 px-4 pt-8 sm:px-6 lg:px-10">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-10 lg:flex-row lg:items-start">
           {error && (
-            <p role="alert" className="basis-full font-display text-[12px] text-state-danger">
+            <p role="alert" className="basis-full font-display text-[14px] text-state-danger">
               {error}
             </p>
           )}
-          <aside className="bg-surface-white border border-border-light border-solid flex flex-col gap-[12px] items-start overflow-clip relative rounded-[16px] shrink-0 w-full lg:w-[312px] px-[16px] pb-[68px] pt-[22px]">
-            <div className="flex flex-col h-[18px] items-start pl-[8px] w-[80px]">
-              <p className="font-display text-[12px] font-bold text-aktif-navy whitespace-nowrap">
+          <aside className="flex w-full shrink-0 flex-col items-start gap-4 rounded-2xl border border-border-light bg-surface-white p-5 lg:w-[288px]">
+            <div>
+              <p className="font-display text-[12px] font-bold tracking-wide text-aktif-navy whitespace-nowrap">
                 MODULES
               </p>
-            </div>
-
-            <div className="flex flex-col min-h-[50px] items-start pl-[8px] pt-[4px] w-full max-w-[143px]">
-              <h2 className="font-display text-[15px] font-bold leading-[1.5] text-text-primary w-full max-w-[220px]">
+              <h2 className="mt-1 font-display text-[17px] font-bold leading-[1.4] text-text-primary">
                 {module ? 'Course modules' : 'Choose a course module'}
               </h2>
             </div>
 
-            <div className="flex flex-col h-[112px] items-start pt-[12px] w-full">
+            <div className="flex w-full flex-col gap-2">
               {modules.map((item) => (
                 <div
-                  className="bg-surface-white flex flex-col gap-[24px] h-[100px] items-start overflow-clip pb-[13px] pt-[12px] px-[12px] relative rounded-[9px] shrink-0 w-full"
+                  className="flex w-full flex-col gap-2 rounded-xl border border-border-light bg-surface-white p-3"
                   key={item.id}
                 >
-                  <div className="flex gap-[20px] h-[36px] items-start w-full">
-                    <div className="flex h-[20px] items-start pt-[3px] w-[16px]">
-                      <p className="font-display text-[11px] font-bold text-text-secondary whitespace-nowrap">
+                  <div className="flex items-start gap-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-light">
+                      <p className="font-display text-[12px] font-bold text-text-secondary whitespace-nowrap">
                         {String(item.sequenceOrder).padStart(2, '0')}
                       </p>
                     </div>
 
-                    <h3 className="font-display text-[12px] font-bold leading-[1.5] text-text-primary w-full max-w-[220px]">
+                    <h3 className="min-w-0 pt-1 font-display text-[14px] font-bold leading-snug text-text-primary">
                       {item.moduleTitle}
                     </h3>
                   </div>
 
-                  <div className="flex flex-col min-h-[15px] items-start pl-[36px] w-full max-w-[102px]">
-                    <p className="font-display text-[10px] leading-[1.5] text-text-secondary whitespace-pre-wrap">
+                  <div className="pl-11">
+                    <p className="font-display text-[13px] leading-[1.5] text-text-secondary whitespace-pre-wrap">
                       {item.published ? 'Published' : 'Draft'}
                     </p>
                   </div>
@@ -283,14 +280,11 @@ export function StudentInteractiveLesson() {
               ))}
             </div>
 
-            <div className="flex flex-col h-[55px] items-start pl-[8px] pt-[40px] w-[123px]">
-              <p className="font-display text-[10px] font-bold text-text-secondary whitespace-nowrap">
+            <div className="border-t border-border-light pt-4">
+              <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary whitespace-nowrap">
                 ACTIVITY CHECKS
               </p>
-            </div>
-
-            <div className="flex flex-col h-[39px] items-start pl-[8px] pt-[5px] w-full max-w-[272px]">
-              <p className="font-display text-[11px] leading-[1.5] text-text-secondary w-full max-w-[264px] whitespace-pre-wrap">
+              <p className="mt-2 font-display text-[14px] leading-relaxed text-text-secondary">
                 {lessonId && lessonProgress?.completed
                   ? 'Lesson completed. Your progress is saved.'
                   : lessonId && lessonProgress
@@ -304,9 +298,11 @@ export function StudentInteractiveLesson() {
             </div>
           </aside>
 
-          <div className="flex w-full min-w-0 flex-col gap-[24px] lg:flex-1">
-            <section className="bg-surface-white border border-border-light border-solid flex min-h-[176px] flex-col gap-[13px] items-start pb-[43px] pt-[18px] px-[24px] relative rounded-[16px] w-full">
-              <p className="font-display text-[10px] font-bold text-text-secondary">LESSON CONTENT</p>
+          <div className="flex w-full min-w-0 flex-col gap-6 lg:flex-1">
+            <section className="flex w-full flex-col items-start gap-5 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-7">
+              <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary">
+                LESSON CONTENT
+              </p>
               {loading ? (
               <p className="font-display text-[14px] text-text-secondary">Loading lesson…</p>
               ) : orderedActivities.length > 0 ? (
@@ -344,7 +340,7 @@ export function StudentInteractiveLesson() {
                       {activity.blockType === 'IMAGE' || activity.blockType === 'VIDEO' ? (
                         <LessonMedia block={activity} />
                       ) : (
-                        <p className="mt-2 whitespace-pre-wrap font-display text-[14px] leading-[1.5] text-text-primary">
+                        <p className="mt-3 max-w-[72ch] whitespace-pre-wrap font-display text-[16px] leading-relaxed text-text-primary">
                           {activity.content}
                         </p>
                       )}
@@ -353,7 +349,7 @@ export function StudentInteractiveLesson() {
                           type="button"
                           disabled={isActivityCompleted('BLOCK', activity.id)}
                           onClick={() => void completeBlock(activity)}
-                          className="mt-3 min-h-[40px] rounded-[9px] border border-aktif-navy px-4 font-display text-[11px] font-bold text-aktif-navy hover:bg-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+                          className="mt-4 min-h-11 rounded-[9px] border border-aktif-navy px-4 font-display text-[13px] font-bold text-aktif-navy hover:bg-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {isActivityCompleted('BLOCK', activity.id) ? 'COMPLETED' : 'MARK COMPLETE'}
                         </button>

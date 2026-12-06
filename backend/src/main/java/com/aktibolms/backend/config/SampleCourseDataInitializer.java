@@ -4,16 +4,19 @@ import com.aktibolms.backend.entity.ContentBlockType;
 import com.aktibolms.backend.entity.Course;
 import com.aktibolms.backend.entity.CourseModule;
 import com.aktibolms.backend.entity.CourseStatus;
+import com.aktibolms.backend.entity.Instructor;
 import com.aktibolms.backend.entity.Lesson;
 import com.aktibolms.backend.entity.LessonContentBlock;
 import com.aktibolms.backend.entity.Quiz;
 import com.aktibolms.backend.repository.CourseModuleRepository;
 import com.aktibolms.backend.repository.CourseRepository;
+import com.aktibolms.backend.repository.InstructorRepository;
 import com.aktibolms.backend.repository.LessonContentBlockRepository;
 import com.aktibolms.backend.repository.LessonRepository;
 import com.aktibolms.backend.repository.QuizRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,23 +32,39 @@ public class SampleCourseDataInitializer implements ApplicationRunner {
     private final LessonRepository lessonRepository;
     private final LessonContentBlockRepository blockRepository;
     private final QuizRepository quizRepository;
+    private final InstructorRepository instructorRepository;
+    private final BCryptPasswordEncoder passwordEncoder;
 
     public SampleCourseDataInitializer(
             CourseRepository courseRepository,
             CourseModuleRepository moduleRepository,
             LessonRepository lessonRepository,
             LessonContentBlockRepository blockRepository,
-            QuizRepository quizRepository) {
+            QuizRepository quizRepository,
+            InstructorRepository instructorRepository,
+            BCryptPasswordEncoder passwordEncoder) {
         this.courseRepository = courseRepository;
         this.moduleRepository = moduleRepository;
         this.lessonRepository = lessonRepository;
         this.blockRepository = blockRepository;
         this.quizRepository = quizRepository;
+        this.instructorRepository = instructorRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (instructorRepository.count() == 0) {
+            instructorRepository.save(new Instructor(
+                    "INST-001",
+                    "Sample",
+                    "Instructor",
+                    "instructor@aktibo.edu",
+                    passwordEncoder.encode("Instructor123!"),
+                    "Default sample instructor account."
+            ));
+        }
         List<SampleCourse> samples = List.of(
                 new SampleCourse(
                         "CSIT001",

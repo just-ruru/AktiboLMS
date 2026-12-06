@@ -16,6 +16,8 @@ public interface InstructorRepository extends JpaRepository<Instructor, Long> {
 
     Optional<Instructor> findByEmail(String email);
 
+    Optional<Instructor> findByEmailIgnoreCase(String email);
+
     boolean existsByEmail(String email);
 
     boolean existsByInstructorId(String instructorId);

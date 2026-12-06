@@ -54,7 +54,7 @@ export function QuickCheck({ quiz, answers, result, submitting, onChooseAnswer, 
               type="button"
               disabled={submitting}
               onClick={onSubmit}
-              className="min-h-[44px] rounded-[9px] border border-aktif-navy bg-aktif-navy px-4 font-display text-[12px] font-bold text-text-inverse hover:bg-aktif-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-[44px] rounded-[9px] border border-aktif-navy bg-aktif-navy px-4 font-display text-[13px] font-bold text-text-inverse hover:bg-aktif-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? 'CHECKING…' : 'CHECK ANSWERS'}
             </button>
