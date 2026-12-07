@@ -6,8 +6,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,25 +17,19 @@ import java.util.Set;
  * Cross-Origin Resource Sharing (CORS) configuration.
  *
  * Allows the React frontend (localhost / 127.0.0.1 / configured origins)
- * to call this backend.
+ * to call this backend. CORS is configured here as a single
+ * {@link CorsConfigurationSource} bean used by Spring Security's
+ * {@code .cors(Customizer.withDefaults())} in {@code ApiSecurityConfig}.
+ * The Spring MVC {@code WebMvcConfigurer} CORS mapping is intentionally
+ * not used here — having both would register two CorsFilters that can
+ * suppress the {@code Access-Control-Allow-Origin} response header on
+ * preflight (OPTIONS) requests.
  */
 @Configuration
-public class WebConfig implements WebMvcConfigurer {
+public class WebConfig {
 
     @Value("${app.cors.allowed-origins:http://localhost:5173}")
     private String allowedOrigins;
-
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        String[] originPatterns = resolveAllowedOriginPatterns().toArray(String[]::new);
-        registry.addMapping("/api/**")
-                .allowedOriginPatterns(originPatterns)
-                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                .allowedHeaders("*")
-                .exposedHeaders("Authorization", "Content-Type")
-                .allowCredentials(true)
-                .maxAge(3600);
-    }
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
