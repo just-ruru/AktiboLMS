@@ -107,8 +107,8 @@ public class CourseModuleService {
 
     private void ensureSequenceAvailable(Long courseId, Integer sequenceOrder, Long currentModuleId) {
         boolean exists = currentModuleId == null
-                ? moduleRepository.existsByCourseIdAndSequenceOrder(courseId, sequenceOrder)
-                : moduleRepository.existsByCourseIdAndSequenceOrderAndIdNot(courseId, sequenceOrder, currentModuleId);
+                ? moduleRepository.existsByCourseIdAndSequenceOrderAndIsArchivedFalse(courseId, sequenceOrder)
+                : moduleRepository.existsByCourseIdAndSequenceOrderAndIdNotAndIsArchivedFalse(courseId, sequenceOrder, currentModuleId);
         if (exists) {
             throw new IllegalArgumentException(
                     "Module sequence order already exists in course " + courseId + ": " + sequenceOrder);
