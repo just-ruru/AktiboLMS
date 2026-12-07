@@ -157,7 +157,7 @@ The current worktree has one pending code change (`frontend/src/pages/student/St
 - [x] **Lesson creation:** draggable canvas blocks, palette icons, deletable activities incl. quiz deletion (committed: `edffa10c`)
 - [x] **InstructorCreateCourse:** all form inputs and action buttons converted to shared Button/Input components
 - [x] **StudentCourses:** all inline buttons/inputs converted to shared Button/Input components (ENROLL COURSE header CTA, MY LEARNING toggle, FILTERS toggle, search Input); course card action Links kept as styled Links (navigation); committed
-- [ ] **StudentModules:** Fix completion tracking display, improve lesson navigation, clearer published/draft states
+- [x] **StudentModules:** Added completion tracking via `getMyProgress()` — shows COMPLETED/IN PROGRESS/NOT STARTED badges on module cards, completed modules show gold-styled lesson links with "COMPLETED · {title}" labels, summary line shows completed count; clearer published/draft states
 - [ ] **StudentInteractiveLesson:** Improve lesson content layout, better empty states, progress bar visibility, code activity polish
 - [ ] **InstructorCourses:** Improve course cards, publishing flow feedback, course creation CTA prominence
 - [ ] **Navbar:** Consistent active states, mobile menu polish, account switching clarity

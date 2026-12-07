@@ -16,6 +16,8 @@ export function StudentModules() {
   const [lessonsByModule, setLessonsByModule] = useState({})
   const [lessonStatus, setLessonStatus] = useState('loading')
 
+  const [completionByModule, setCompletionByModule] = useState({})
+
   const [status, setStatus] = useState('loading')
 
   const [message, setMessage] = useState('')
@@ -70,6 +72,22 @@ export function StudentModules() {
         setModules([])
         setLessonsByModule({})
         setLessonStatus('error')
+      })
+
+    backend
+      .getMyProgress()
+      .then((records) => {
+        if (!active) return
+        const byModule = {}
+        records.forEach((record) => {
+          if (record.courseId === selected.id && record.moduleId) {
+            byModule[String(record.moduleId)] = record.status
+          }
+        })
+        setCompletionByModule(byModule)
+      })
+      .catch(() => {
+        // Completion tracking is non-critical; fail silently.
       })
 
     return () => {
@@ -186,7 +204,7 @@ export function StudentModules() {
                 </div>
 
                 <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
-                  {modules.length} modules  ·  {publishedModules.length} published
+                  {modules.length} modules  ·  {publishedModules.length} published  ·  {Object.values(completionByModule).filter((status) => status === 'COMPLETED').length} completed
                 </p>
               </section>
 
@@ -251,26 +269,51 @@ export function StudentModules() {
                       <p className="font-display text-[13px] leading-[1.5] text-text-secondary">
                         {module.published ? 'Published' : 'Not published'}
                       </p>
+                      {completionByModule[module.id] && (
+                        <p
+                          className={`font-display text-[12px] font-bold leading-[1.5] whitespace-nowrap ${
+                            completionByModule[module.id] === 'COMPLETED'
+                              ? 'text-aktif-gold'
+                              : completionByModule[module.id] === 'IN_PROGRESS'
+                                ? 'text-aktif-navy'
+                                : 'text-text-secondary'
+                          }`}
+                        >
+                          {completionByModule[module.id] === 'COMPLETED'
+                            ? 'COMPLETED'
+                            : completionByModule[module.id] === 'IN_PROGRESS'
+                              ? 'IN PROGRESS'
+                              : 'NOT STARTED'}
+                        </p>
+                      )}
                       {(lessonsByModule[module.id] ?? []).length > 0 ? (
-                        (lessonsByModule[module.id] ?? []).map((lesson) => (
-                          <Link
-                            key={lesson.id}
-                            to={`/courses/lessons?courseId=${selected?.id}&moduleId=${module.id}&lessonId=${lesson.id}`}
-                            aria-disabled={lesson.locked}
-                            onClick={(event) => {
-                              if (lesson.locked) event.preventDefault()
-                            }}
-                            className={`flex min-h-12 w-full items-center justify-center rounded-[9px] border px-3 text-center font-display text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
-                              lesson.locked
-                                ? 'cursor-not-allowed border-border-light bg-surface-light text-text-secondary'
-                                : 'border-black bg-aktif-gold text-black hover:bg-amber-400'
-                            }`}
-                          >
-                            {lesson.locked
-                              ? `LOCKED · ${lesson.title}`
-                              : `START · ${lesson.title}`}
-                          </Link>
-                        ))
+                        (lessonsByModule[module.id] ?? []).map((lesson) => {
+                          const moduleCompleted =
+                            completionByModule[module.id] === 'COMPLETED'
+                          return (
+                            <Link
+                              key={lesson.id}
+                              to={`/courses/lessons?courseId=${selected?.id}&moduleId=${module.id}&lessonId=${lesson.id}`}
+                              aria-disabled={lesson.locked}
+                              onClick={(event) => {
+                                if (lesson.locked) event.preventDefault()
+                              }}
+                              className={`flex min-h-12 w-full items-center justify-center rounded-[9px] border px-3 text-center font-display text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+                                lesson.locked
+                                  ? 'cursor-not-allowed border-border-light bg-surface-light text-text-secondary'
+                                  : moduleCompleted
+                                    ? 'border-aktif-gold bg-[#fdf3e3] text-aktif-gold'
+                                    : 'border-black bg-aktif-gold text-black hover:bg-amber-400'
+                              }`}
+                            >
+                              {moduleCompleted
+                                ? `COMPLETED · ${lesson.title}`
+                                : lesson.locked
+                                  ? `LOCKED · ${lesson.title}`
+                                  : `START · ${lesson.title}`}
+                            </Link>
+                          )
+                        })
                       ) : (
                         <Link
                           to={`/courses/lessons?courseId=${selected?.id}&moduleId=${module.id}`}

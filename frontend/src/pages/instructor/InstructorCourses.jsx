@@ -149,14 +149,14 @@ export function InstructorCourses() {
               ALL COURSES&nbsp; {courses.length}
             </span>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
-              className="ml-auto flex h-11 items-center justify-center rounded-[9px] border border-border-light bg-aktif-white px-5 font-display text-[13px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               {filtersOpen ? 'HIDE FILTERS' : 'FILTERS'}
-            </button>
+            </Button>
           </div>
 
           {filtersOpen && (
@@ -178,13 +178,14 @@ export function InstructorCourses() {
                 <option value="DRAFT">Draft</option>
               </select>
               {statusFilter !== 'ALL' && (
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="xs"
                   onClick={() => setStatusFilter('ALL')}
-                  className="font-display text-[12px] font-bold text-aktif-navy underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   CLEAR
-                </button>
+                </Button>
               )}
             </div>
           )}
