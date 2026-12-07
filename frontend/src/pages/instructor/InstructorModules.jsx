@@ -1734,11 +1734,11 @@ export function InstructorModules() {
                                 setDragOverActivityKey('')
                               }}
                               onClick={() => openActivityForm(module.id, item)}
-                              className="text-left text-[14px] font-bold text-aktif-navy hover:bg-surface-light"
+                              className="text-left text-[13px] font-semibold text-aktif-navy hover:bg-surface-light"
                             >
                               {PALETTE_ICONS[item.value]}
                               <span>{item.label}</span>
-                              <span aria-hidden="true" className="text-[18px] font-normal">
+                              <span aria-hidden="true" className="text-[14px] font-normal">
                                 +
                               </span>
                             </Button>

@@ -9,7 +9,7 @@ export function Input({
   const inputClasses = [
     // height by size variant
     inputSize === 'register' ? 'h-[46px]' : inputSize === 'auth' ? 'h-[42px]' : 'h-[48px]',
-    'rounded-[9px] border border-border-light border-solid bg-surface-white px-4 text-[14px] font-display text-text-primary',
+    'rounded-[9px] border border-border-light border-solid bg-surface-white px-4 text-[14px] font-["Inter"] text-text-primary',
     'focus:outline-none focus:ring-2 focus:ring-border-focus',
     error ? 'border-state-danger focus:ring-state-danger' : '',
     className,
