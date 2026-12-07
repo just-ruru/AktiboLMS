@@ -8,6 +8,38 @@ const LANGUAGES = [
   { value: 'cpp', label: 'C++' },
 ]
 
+function isRunnerUnavailableError(cause) {
+  const message = cause instanceof Error ? cause.message : String(cause)
+  return (
+    /code runner/i.test(message) ||
+    /runner unavailable/i.test(message) ||
+    /HTTP 401/.test(message) ||
+    /HTTP 403/.test(message)
+  )
+}
+
+function analyzeJavaScript(code) {
+  const lines = code.split('\n')
+  const variables = new Set()
+  const functions = new Set()
+  const logs = []
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+
+    const varMatch = trimmed.match(/(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_]*)/)
+    if (varMatch) variables.add(varMatch[1])
+
+    const fnMatch = trimmed.match(/function\s+([A-Za-z_$][A-Za-z0-9_]*)/)
+    if (fnMatch) functions.add(fnMatch[1])
+
+    const logMatch = trimmed.match(/console\.log\((.*)\)/)
+    if (logMatch) logs.push(logMatch[1].trim())
+  }
+
+  return { variables: Array.from(variables), functions: Array.from(functions), logs }
+}
+
 export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUpdated }) {
   const [language, setLanguage] = useState(block.language || 'javascript')
   const [sourceCode, setSourceCode] = useState(block.content)
@@ -15,10 +47,13 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [running, setRunning] = useState(false)
+  const [runnerUnavailable, setRunnerUnavailable] = useState(false)
+  const [simulationMode, setSimulationMode] = useState(false)
 
   async function runCode() {
     setError('')
     setRunning(true)
+    setRunnerUnavailable(false)
     try {
       const response = await backend.submitCode(
         courseId,
@@ -31,10 +66,26 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
       setResult(response)
       if (response.status === 'COMPLETED' && lessonId) void onProgressUpdated?.()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'We couldn’t run this code.')
+      const message = cause instanceof Error ? cause.message : 'We couldn’t run this code.'
+      setError(message)
+      if (isRunnerUnavailableError(cause)) {
+        setRunnerUnavailable(true)
+      }
     } finally {
       setRunning(false)
     }
+  }
+
+  function retryCode() {
+    setError('')
+    setRunnerUnavailable(false)
+    setSimulationMode(false)
+    void runCode()
+  }
+
+  function toggleSimulation() {
+    setSimulationMode((prev) => !prev)
+    if (!prev) setError('')
   }
 
   return (
@@ -62,7 +113,7 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
           value={sourceCode}
           onChange={(event) => setSourceCode(event.target.value)}
           spellCheck="false"
-          className="min-h-[220px] w-full rounded-[9px] border border-border-light bg-[#101820] p-4 font-mono text-[14px] leading-6 text-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+          className="min-h-[320px] w-full rounded-[9px] border border-border-light bg-[#0f172a] p-4 font-mono text-[13px] leading-6 text-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
         />
       </label>
       <label className="mt-4 flex max-w-[480px] flex-col gap-2 font-display text-[14px] font-semibold text-text-primary">
@@ -82,10 +133,83 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
       >
         {running ? 'RUNNING…' : 'RUN CODE'}
       </button>
-      {error && (
+      {runnerUnavailable && (
+        <section className="mt-4 rounded-[9px] border border-border-light bg-surface-light p-4">
+          <p className="font-display text-[14px] font-bold text-text-primary">
+            Code runner temporarily unavailable
+          </p>
+          <p className="mt-1 font-display text-[13px] leading-relaxed text-text-secondary">
+            The external code runner cannot be reached right now. Your code is saved locally in this
+            session — you can keep editing it, or use local preview below to review its structure.
+          </p>
+          <div className="mt-3 flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={simulationMode}
+              onChange={() => toggleSimulation()}
+              className="size-4 accent-aktif-navy"
+            />
+            <label className="font-display text-[13px] text-text-primary cursor-pointer select-none">
+              {simulationMode ? 'Hide local preview' : 'Show local preview (JavaScript only)'}
+            </label>
+          </div>
+          <button
+            type="button"
+            onClick={() => void retryCode()}
+            className="mt-3 min-h-10 rounded-[9px] border border-border-light bg-aktif-white px-3 font-display text-[12px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+          >
+            TRY AGAIN
+          </button>
+        </section>
+      )}
+      {error && !runnerUnavailable && (
         <p role="alert" className="mt-3 font-display text-[14px] text-state-danger">
           {error}
         </p>
+      )}
+      {simulationMode && language === 'javascript' && sourceCode.trim() && (
+        <section className="mt-4 rounded-[9px] border border-aktif-navy bg-[#eef2fa] p-4">
+          <h3 className="font-display text-[14px] font-bold text-aktif-navy">
+            Local preview — code structure
+          </h3>
+          <p className="mt-1 font-display text-[12px] text-text-secondary">
+            Static analysis only — no code is executed.
+          </p>
+          {(() => {
+            const { variables, functions, logs } = analyzeJavaScript(sourceCode)
+            return (
+              <ul className="mt-2 flex flex-col gap-1 font-mono text-[12px] text-text-primary">
+                {variables.length > 0 && (
+                  <>
+                    <li>
+                      <span className="font-bold text-aktif-navy">Variables:</span>{' '}
+                      {variables.join(', ')}
+                    </li>
+                  </>
+                )}
+                {functions.length > 0 && (
+                  <>
+                    <li>
+                      <span className="font-bold text-aktif-navy">Functions:</span>{' '}
+                      {functions.join(', ')}
+                    </li>
+                  </>
+                )}
+                {logs.length > 0 && (
+                  <>
+                    <li>
+                      <span className="font-bold text-aktif-navy">console.log:</span>{' '}
+                      {logs.join(', ')}
+                    </li>
+                  </>
+                )}
+                {variables.length === 0 && functions.length === 0 && logs.length === 0 && (
+                  <li>No declarations or log statements detected.</li>
+                )}
+              </ul>
+            )
+          })()}
+        </section>
       )}
       {result && (
         <section
