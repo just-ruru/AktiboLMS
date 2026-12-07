@@ -56,7 +56,7 @@ export function Login() {
           </header>
 
           <div className="space-y-3">
-            <label className="block font-display text-[12px] font-bold" htmlFor="email">
+            <label className="block font-display text-[12px] font-bold text-text-primary" htmlFor="email">
               Email address <span aria-hidden="true">*</span>
               <input
                 id="email"
@@ -66,11 +66,11 @@ export function Login() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="Enter your email"
-                className="mt-2 h-12 w-full rounded-lg border border-[#dfe5f0] bg-white px-3 font-display text-[12px] font-normal placeholder:text-text-secondary focus:border-aktif-navy focus:outline-none focus:ring-2 focus:ring-border-focus"
+                className="mt-2 h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] font-normal text-text-primary placeholder:text-text-secondary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
               />
             </label>
 
-            <label className="block font-display text-[12px] font-bold" htmlFor="password">
+            <label className="block font-display text-[12px] font-bold text-text-primary" htmlFor="password">
               Password <span aria-hidden="true">*</span>
               <input
                 id="password"
@@ -80,7 +80,7 @@ export function Login() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter password"
-                className="mt-2 h-12 w-full rounded-lg border border-[#dfe5f0] bg-white px-3 font-display text-[12px] font-normal placeholder:text-text-secondary focus:border-aktif-navy focus:outline-none focus:ring-2 focus:ring-border-focus"
+                className="mt-2 h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] font-normal text-text-primary placeholder:text-text-secondary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
               />
             </label>
           </div>
@@ -89,7 +89,7 @@ export function Login() {
             type="button"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             onClick={() => setShowPassword((shown) => !shown)}
-            className="mt-2 block w-full text-right font-display text-[8px] font-bold text-aktif-navy"
+            className="mt-2 block w-full text-right font-display text-[11px] font-bold text-aktif-navy"
           >
             SHOW / HIDE PASSWORDS
           </button>
@@ -97,7 +97,7 @@ export function Login() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-3 h-11 w-full rounded-[9px] border border-aktif-navy bg-aktif-gold px-3 font-display text-[11px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 disabled:cursor-wait disabled:opacity-70"
+            className="mt-3 h-12 w-full rounded-[9px] border border-aktif-navy bg-aktif-gold px-4 font-display text-[13px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 disabled:cursor-wait disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             {isSubmitting ? 'SIGNING IN…' : 'SIGN IN'}
           </button>

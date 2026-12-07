@@ -350,7 +350,7 @@ export function StudentCourses() {
                   <div className="flex min-h-[51px] flex-wrap items-start gap-x-5 gap-y-3 pt-[11px]">
                     <div className="flex w-full max-w-[200px] shrink-0 flex-col gap-2">
                       <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-                        Progress not tracked
+                        {enrolledCourseIds.includes(course.id) ? 'Enrolled' : 'Not enrolled'}
                       </p>
 
                       <div

@@ -119,7 +119,7 @@ export function StudentProgress() {
                     {label === 'MODULES COMPLETE'
                       ? loading
                         ? 'Loading progress records…'
-                        : 'Completed modules recorded by Aktibo LMS'
+                        : `${completedCount} of ${progress.length} module progress records across your courses`
                       : 'Not included in current progress data'}
                   </p>
                 </div>
@@ -154,8 +154,8 @@ export function StudentProgress() {
 
             <p className="font-display text-[14px] leading-[1.5] text-text-primary whitespace-pre-wrap">
               {progress.length
-                ? `${completedCount} modules completed · ${progress.length - completedCount} in progress or not completed`
-                : 'No module progress has been recorded yet.'}
+                ? `${completedCount} modules completed · ${progress.length - completedCount} in progress`
+                : 'No module progress has been recorded yet. Start a lesson to record your first completion.'}
             </p>
           </section>
         </div>

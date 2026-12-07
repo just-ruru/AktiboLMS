@@ -186,8 +186,7 @@ export function StudentModules() {
                 </div>
 
                 <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
-                  {modules.length} modules  ·  {publishedModules.length} published  ·   completion
-                  not tracked
+                  {modules.length} modules  ·  {publishedModules.length} published
                 </p>
               </section>
 

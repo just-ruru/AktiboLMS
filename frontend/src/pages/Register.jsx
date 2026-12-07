@@ -15,9 +15,9 @@ const INITIAL_FORM = {
 }
 
 const fieldClass =
-  'mt-2 h-12 w-full rounded-[8px] border border-[#dfe5f0] bg-white px-3 font-display text-[12px] font-normal text-text-primary placeholder:text-text-secondary focus:border-aktif-navy focus:outline-none focus:ring-2 focus:ring-border-focus'
+  'mt-2 h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] font-normal text-text-primary placeholder:text-text-secondary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus'
 
-const labelClass = 'block font-display text-[12px] font-bold leading-[18px] text-[#15203a]'
+const labelClass = 'block font-display text-[12px] font-bold leading-[18px] text-text-primary'
 
 const fields = [
   {
@@ -233,11 +233,11 @@ export function Register() {
             )}
           </div>
 
-          <div className="flex h-11 items-center justify-center">
+          <div className="flex h-12 items-center justify-center">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-11 w-full max-w-[689px] rounded-[9px] border border-aktif-navy bg-aktif-gold px-3 font-display text-[11px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-wait disabled:opacity-70"
+              className="h-12 w-full max-w-[689px] rounded-[9px] border border-aktif-navy bg-aktif-gold px-4 font-display text-[13px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-wait disabled:opacity-70"
             >
               {isSubmitting ? 'CREATING ACCOUNT…' : 'CREATE ACCOUNT'}
             </button>
@@ -246,7 +246,7 @@ export function Register() {
           {formError && (
             <p
               role="alert"
-              className="rounded-lg bg-red-50 p-3 font-display text-[12px] text-state-danger"
+              className="rounded-[9px] bg-red-50 p-3 font-display text-[12px] text-state-danger"
             >
               {formError}
             </p>
@@ -256,7 +256,7 @@ export function Register() {
             <p
               role="status"
               aria-live="polite"
-              className="rounded-lg bg-green-50 p-3 font-display text-[12px] text-green-800"
+              className="rounded-[9px] bg-green-50 p-3 font-display text-[12px] text-green-800"
             >
               {status}
             </p>
@@ -265,7 +265,7 @@ export function Register() {
           {registeredEmail && (
             <Link
               to="/login"
-              className="mx-auto flex h-11 w-full max-w-[689px] items-center justify-center rounded-[9px] border border-aktif-navy bg-aktif-gold px-3 font-display text-[11px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="mx-auto flex h-12 w-full max-w-[689px] items-center justify-center rounded-[9px] border border-aktif-navy bg-aktif-gold px-4 font-display text-[13px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               SIGN IN AS {registeredEmail}
             </Link>
