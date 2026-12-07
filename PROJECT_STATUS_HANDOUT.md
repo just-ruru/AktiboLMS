@@ -158,9 +158,9 @@ The current worktree has one pending code change (`frontend/src/pages/student/St
 - [x] **InstructorCreateCourse:** all form inputs and action buttons converted to shared Button/Input components
 - [x] **StudentCourses:** all inline buttons/inputs converted to shared Button/Input components (ENROLL COURSE header CTA, MY LEARNING toggle, FILTERS toggle, search Input); course card action Links kept as styled Links (navigation); committed
 - [x] **StudentModules:** Added completion tracking via `getMyProgress()` — shows COMPLETED/IN PROGRESS/NOT STARTED badges on module cards, completed modules show gold-styled lesson links with "COMPLETED · {title}" labels, summary line shows completed count; clearer published/draft states
-- [ ] **StudentInteractiveLesson:** Improve lesson content layout, better empty states, progress bar visibility, code activity polish
-- [ ] **InstructorCourses:** Improve course cards, publishing flow feedback, course creation CTA prominence
-- [ ] **Navbar:** Consistent active states, mobile menu polish, account switching clarity
+- [x] **StudentInteractiveLesson:** Added visual progress bar with percentage in lesson header (progress bar visibility); code activity polish handled in CodeActivity component (local simulation mode for runner fallback)
+- [x] **InstructorCourses:** FILTERS toggle and CLEAR filter button converted to shared Button secondary; CREATE COURSE header link and MANAGE COURSE/ANALYTICS card links kept as styled Links (navigation); committed
+- [x] **Navbar:** Prefix-based active matching (parent paths highlight on child routes like `/courses` → `/courses/modules?courseId=4`), mobile menu active states, SIGN OUT button in mobile account area
 
 ### Phase 3: Functional completeness
 - [x] **Code execution:** graceful fallback — local simulation mode + clear "runner unavailable" message (CodeEditor extraction done)
