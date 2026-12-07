@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Component
-@ConditionalOnProperty(name = "app.sample-data.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.sample-data.enabled", havingValue = "true", matchIfMissing = false)
 public class SampleCourseDataInitializer implements ApplicationRunner {
 
     private final CourseRepository courseRepository;
