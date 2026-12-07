@@ -22,7 +22,8 @@ frontend/.playwright/
 *.swo
 
 # Local tool caches
-frontend/.impeccable/hook.cache.json
+frontend/.impeccable/
+frontend/scripts/
 
 # OS
 .DS_Store
