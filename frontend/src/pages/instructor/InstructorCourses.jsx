@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
+import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Input'
+import { Card } from '../../components/ui/Card'
 import { backend } from '../../lib/backendAdapter'
 
 const COURSE_STATUS = {
@@ -34,7 +37,7 @@ export function InstructorCourses() {
       .catch((cause) => {
         if (!active) return
         setError(
-          cause instanceof Error ? cause.message : 'We couldn’t load courses. Please try again.',
+          cause instanceof Error ? cause.message : "We couldn't load courses. Please try again.",
         )
         setStatus('error')
       })
@@ -104,7 +107,7 @@ export function InstructorCourses() {
         current.map((item) => (item.id === updatedCourse.id ? updatedCourse : item)),
       )
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : 'We couldn’t publish this course.')
+      setActionError(cause instanceof Error ? cause.message : "We couldn't publish this course.")
     } finally {
       setPublishingCourseId(null)
     }
@@ -187,38 +190,36 @@ export function InstructorCourses() {
           )}
 
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="flex min-h-12 w-full items-center rounded-[9px] border border-border-light bg-aktif-white px-5">
-              <label htmlFor="instructor-course-search" className="sr-only">
-                Search course title, code, or description
-              </label>
-              <input
-                id="instructor-course-search"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search course title, code, or description"
-                className="w-full bg-transparent font-display text-[15px] leading-[1.5] text-text-primary placeholder:text-text-secondary focus-visible:outline-none"
-              />
-            </div>
+            <Card variant="outlined" className="p-0">
+              <div className="flex min-h-12 w-full items-center rounded-[9px] border-b border-border-light bg-aktif-white px-5">
+                <Input
+                  id="instructor-course-search"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search course title, code, or description"
+                  className="w-full bg-transparent border-none px-0 font-display text-[15px] leading-[1.5] text-text-primary placeholder:text-text-secondary focus-visible:outline-none focus-visible:ring-0"
+                />
+              </div>
+            </Card>
 
-            <div className="flex min-h-12 w-full items-center justify-between rounded-[9px] border border-border-light bg-aktif-white px-4">
-              <label htmlFor="instructor-course-sort" className="sr-only">
-                Sort courses
-              </label>
-              <select
-                id="instructor-course-sort"
-                value={sort}
-                onChange={(event) => setSort(event.target.value)}
-                className="w-full appearance-none bg-transparent font-display text-[14px] leading-[1.5] text-text-primary focus-visible:outline-none"
-              >
-                <option value="updated">Sort: Recently updated</option>
-                <option value="title">Sort: Title A–Z</option>
-                <option value="units">Sort: Most units</option>
-              </select>
-              <span aria-hidden="true" className="text-text-secondary">
-                ▾
-              </span>
-            </div>
+            <Card variant="outlined" className="p-0">
+              <div className="flex min-h-12 w-full items-center justify-between rounded-[9px] border-b border-border-light bg-aktif-white px-4">
+                <select
+                  id="instructor-course-sort"
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value)}
+                  className="w-full appearance-none bg-transparent font-display text-[14px] leading-[1.5] text-text-primary focus-visible:outline-none"
+                >
+                  <option value="updated">Sort: Recently updated</option>
+                  <option value="title">Sort: Title A–Z</option>
+                  <option value="units">Sort: Most units</option>
+                </select>
+                <span aria-hidden="true" className="text-text-secondary">
+                  ▾
+                </span>
+              </div>
+            </Card>
           </div>
 
           <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
@@ -247,7 +248,7 @@ export function InstructorCourses() {
           )}
 
           {status === 'ready' && visibleCourses.length === 0 && (
-            <section className="flex min-h-[220px] w-full max-w-xl flex-col gap-3 rounded-2xl border border-border-light bg-aktif-white p-6">
+            <Card variant="surface" className="min-h-[220px] w-full max-w-xl p-6">
               <p className="font-display text-[12px] font-bold leading-[1.5] text-text-secondary">
                 COURSES
               </p>
@@ -267,14 +268,14 @@ export function InstructorCourses() {
                   CREATE COURSE
                 </Link>
               )}
-            </section>
+            </Card>
           )}
 
           {status === 'ready' && visibleCourses.length > 0 && (
             <ul className="grid w-full grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
               {visibleCourses.map((course) => (
                 <li
-                  className="flex min-h-[280px] w-full min-w-0 flex-col gap-4 rounded-2xl border border-border-light bg-aktif-white p-5 transition-shadow duration-200 hover:shadow-[0_10px_30px_rgba(0,14,83,0.08)] sm:p-6"
+                  className="flex min-h-[280px] w-full min-w-0 flex-col gap-4 rounded-[16px] border border-border-light bg-aktif-white p-5 transition-shadow duration-200 hover:shadow-[0_10px_30px_rgba(0,14,83,0.08)] sm:p-6"
                   key={course.id}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -303,14 +304,15 @@ export function InstructorCourses() {
 
                   <div className="mt-auto flex flex-wrap gap-3 pt-2">
                     {course.status === 'DRAFT' && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
+                        size="sm"
                         disabled={publishingCourseId === course.id}
                         onClick={() => void publishCourse(course)}
-                        className="flex min-h-11 min-w-[120px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[13px] font-bold text-black hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="min-w-[120px] text-[13px]"
                       >
                         {publishingCourseId === course.id ? 'PUBLISHING…' : 'PUBLISH'}
-                      </button>
+                      </Button>
                     )}
                     <Link
                       to={`/instructor/courses/modules?courseId=${course.id}`}

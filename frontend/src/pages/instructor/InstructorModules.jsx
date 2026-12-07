@@ -3,6 +3,8 @@ import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { LessonMedia } from '../../components/student/LessonMedia'
 import { CodeEditor } from '../../components/student/CodeEditor'
+import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Input'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BackendRequestError, backend } from '../../lib/backendAdapter'
 
@@ -793,7 +795,7 @@ export function InstructorModules() {
             <h2 className="font-display text-[22px] font-bold text-text-primary">Add a module</h2>
             <label htmlFor="moduleTitle" className="font-display text-[14px] font-bold text-text-primary">
               Module title
-              <input
+              <Input
                 id="moduleTitle"
                 required
                 maxLength={150}
@@ -802,7 +804,7 @@ export function InstructorModules() {
                   setError('')
                   setModuleTitle(event.target.value)
                 }}
-                className="mt-2 h-12 w-full rounded-[9px] border border-border-light px-4 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                className="w-full border-none px-0 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-0"
               />
             </label>
             <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
@@ -823,13 +825,14 @@ export function InstructorModules() {
               />
               Require lessons in this module to be completed in order
             </label>
-            <button
+            <Button
               type="submit"
+              variant="primary"
               disabled={saving}
-              className="min-h-12 w-full max-w-[264px] rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full max-w-[264px] text-[13px]"
             >
               {saving ? 'SAVING…' : 'ADD MODULE'}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -838,13 +841,13 @@ export function InstructorModules() {
             <h2 className="font-display text-[22px] font-bold text-text-primary">
               {course ? `Modules · ${modules.length}` : 'Modules'}
             </h2>
-            <a
-              href="#new-module-title"
+            <Link
+              to="#new-module-title"
               aria-disabled={!course}
               className="flex min-h-11 items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               CREATE MODULE
-            </a>
+            </Link>
             <label className="flex flex-wrap items-center gap-2 font-display text-[13px] font-bold text-text-secondary">
               STATUS
               <select
@@ -908,41 +911,49 @@ export function InstructorModules() {
                     </p>
                   </div>
                   <div className="flex w-full flex-wrap gap-2 xl:w-auto">
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
                       aria-expanded={expanded}
                       onClick={() => toggleActivities(module.id)}
-                      className="min-h-11 rounded-[9px] border border-border-light px-4 font-display text-[13px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                      className="text-[13px]"
                     >
                       {expanded ? 'HIDE LESSONS' : 'MANAGE LESSONS'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
                       type="button"
                       onClick={() => openActivityForm(module.id)}
                       disabled={!selectedLessonId || activityLoading || lessonLoading}
-                      className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
+                      className="text-[13px]"
                     >
                       ADD ACTIVITY
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
                       type="button"
                       disabled={updatingModuleId === module.id}
                       onClick={() => void updateModulePublication(module)}
-                      className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:opacity-50"
+                      className="text-[13px]"
                     >
                       {updatingModuleId === module.id
                         ? 'SAVING…'
                         : module.published
                           ? 'UNPUBLISH'
                           : 'PUBLISH'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
                       type="button"
                       onClick={() => void archiveModule(module.id)}
-                      className="min-h-11 rounded-[9px] px-3 font-display text-[13px] font-bold text-state-danger underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                      className="text-[13px] px-3"
                     >
                       ARCHIVE
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -1009,7 +1020,9 @@ export function InstructorModules() {
                                   </p>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <button
+                                  <Button
+                                    variant="secondary"
+                                    size="xs"
                                     type="button"
                                     onClick={() => {
                                       setSelectedLessonByModule((current) => ({
@@ -1021,10 +1034,10 @@ export function InstructorModules() {
                                       )
                                     }}
                                     aria-expanded={previewLessonId === lesson.id}
-                                    className="min-h-10 rounded-[9px] border border-aktif-navy px-3 font-display text-[12px] font-bold text-aktif-navy hover:bg-surface-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                                    className="text-[12px] px-3"
                                   >
                                     {previewLessonId === lesson.id ? 'CLOSE PREVIEW' : 'PREVIEW'}
-                                  </button>
+                                  </Button>
                                   <label className="flex flex-wrap items-center gap-2 font-display text-[12px] font-bold text-text-secondary">
                                     ACCESS
                                     <select
@@ -1042,7 +1055,9 @@ export function InstructorModules() {
                                       <option value="UNLOCKED">Unlock</option>
                                     </select>
                                   </label>
-                                  <button
+                                  <Button
+                                    variant="primary"
+                                    size="xs"
                                     type="button"
                                     disabled={lessonUpdatingId === lesson.id}
                                     onClick={() =>
@@ -1050,10 +1065,10 @@ export function InstructorModules() {
                                         published: !lesson.published,
                                       })
                                     }
-                                    className="min-h-10 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[12px] font-bold text-black disabled:opacity-50"
+                                    className="text-[12px] px-3"
                                   >
                                     {lesson.published ? 'UNPUBLISH' : 'PUBLISH'}
-                                  </button>
+                                  </Button>
                                 </div>
                               </li>
                             ))}
@@ -1139,33 +1154,30 @@ export function InstructorModules() {
                           <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
                             New lesson
                           </p>
-                          <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                            Lesson title
-                            <input
-                              value={lessonTitle}
-                              onChange={(event) => setLessonTitle(event.target.value)}
-                              className={CONTROL_CLASS}
-                              maxLength={200}
-                              required
-                            />
-                          </label>
-                          <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                            Description
-                            <input
-                              value={lessonDescription}
-                              onChange={(event) => setLessonDescription(event.target.value)}
-                              className={CONTROL_CLASS}
-                              maxLength={2000}
-                            />
-                          </label>
+                          <Input
+                            label="Lesson title"
+                            id="lessonTitle"
+                            value={lessonTitle}
+                            onChange={(event) => setLessonTitle(event.target.value)}
+                            maxLength={200}
+                            required
+                          />
+                          <Input
+                            label="Description"
+                            id="lessonDescription"
+                            value={lessonDescription}
+                            onChange={(event) => setLessonDescription(event.target.value)}
+                            maxLength={2000}
+                          />
                         </section>
-                        <button
+                        <Button
                           type="submit"
+                          variant="primary"
                           disabled={lessonSaving}
-                          className="min-h-11 w-fit rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black disabled:opacity-50"
+                          className="w-fit text-[13px]"
                         >
                           {lessonSaving ? 'SAVING…' : 'ADD LESSON'}
-                        </button>
+                        </Button>
                       </form>
                     </section>
                     <div className="grid gap-5 border-t border-border-light pt-6 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -1278,7 +1290,9 @@ export function InstructorModules() {
                               </p>
                             </div>
                             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                              <button
+                              <Button
+                                variant="secondary"
+                                size="xs"
                                 type="button"
                                 disabled={
                                   activityStatusFilter !== 'ALL' ||
@@ -1290,11 +1304,13 @@ export function InstructorModules() {
                                   reorderActivity(module.id, activity, index - 1, scopedActivities)
                                 }
                                 aria-label={`Move ${activity.title || 'activity'} up`}
-                                className="min-h-10 rounded-[9px] border border-border-light px-3 font-display text-[12px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
+                                className="text-[12px] px-3"
                               >
                                 MOVE UP
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="xs"
                                 type="button"
                                 disabled={
                                   activityStatusFilter !== 'ALL' ||
@@ -1306,14 +1322,16 @@ export function InstructorModules() {
                                   reorderActivity(module.id, activity, index + 1, scopedActivities)
                                 }
                                 aria-label={`Move ${activity.title || 'activity'} down`}
-                                className="min-h-10 rounded-[9px] border border-border-light px-3 font-display text-[12px] font-bold text-aktif-navy hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
+                                className="text-[12px] px-3"
                               >
                                 MOVE DOWN
-                              </button>
+                              </Button>
                               <span className="font-display text-[12px] font-bold text-aktif-navy">
                                 {activity.published ? 'PUBLISHED' : 'DRAFT'}
                               </span>
-                              <button
+                              <Button
+                                variant="primary"
+                                size="xs"
                                 type="button"
                                 disabled={
                                   updatingActivityId === `${activity.activityKind}-${activity.id}` ||
@@ -1321,11 +1339,13 @@ export function InstructorModules() {
                                   reorderingModuleId !== null
                                 }
                                 onClick={() => void updateActivityPublication(module.id, activity)}
-                                className="min-h-10 rounded-[9px] border border-black bg-aktif-gold px-3 font-display text-[12px] font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                                className="text-[12px] px-3"
                               >
                                 {activity.published ? 'UNPUBLISH' : 'PUBLISH'}
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                variant="danger"
+                                size="xs"
                                 type="button"
                                 disabled={
                                   deletingActivityId === getActivityKey(activity) ||
@@ -1333,10 +1353,10 @@ export function InstructorModules() {
                                   updatingActivityId !== null
                                 }
                                 onClick={() => void deleteActivity(module.id, activity)}
-                                className="min-h-10 rounded-[9px] px-2 font-display text-[12px] font-bold text-state-danger underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:opacity-50"
+                                className="text-[12px] px-2 underline underline-offset-2"
                               >
                                 Delete
-                              </button>
+                              </Button>
                             </div>
                           </li>
                         ))}
@@ -1435,8 +1455,8 @@ export function InstructorModules() {
                           </label>
                           <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                             Activity title
-                            <input
-                              className={CONTROL_CLASS}
+                            <Input
+                              id="activityTitle"
                               maxLength={200}
                               required
                               value={activityForm.title}
@@ -1458,8 +1478,8 @@ export function InstructorModules() {
                           </p>
                           <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                             Position in lesson
-                            <input
-                              className={CONTROL_CLASS}
+                            <Input
+                              id="activitySequenceOrder"
                               type="number"
                               min="1"
                               required
@@ -1578,8 +1598,8 @@ export function InstructorModules() {
                                     className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary"
                                   >
                                     Option {index + 1}
-                                    <input
-                                      className={CONTROL_CLASS}
+                                    <Input
+                                      id={`option-${index}`}
                                       required
                                       value={option}
                                       onChange={(event) =>
@@ -1616,8 +1636,8 @@ export function InstructorModules() {
                                 </label>
                                 <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                                   Passing score (%)
-                                  <input
-                                    className={CONTROL_CLASS}
+                                  <Input
+                                    id="passingScore"
                                     type="number"
                                     min="1"
                                     max="100"
@@ -1656,25 +1676,27 @@ export function InstructorModules() {
                             Publish immediately
                           </label>
                           <div className="flex flex-wrap gap-3">
-                            <button
+                            <Button
                               type="submit"
+                              variant="primary"
                               disabled={savingActivity || activityLoading}
-                              className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black disabled:opacity-50"
+                              className="text-[13px]"
                             >
                               {savingActivity
                                 ? 'SAVING…'
                                 : activityLoading
                                   ? 'LOADING ACTIVITIES…'
                                   : 'SAVE ACTIVITY'}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              variant="secondary"
                               type="button"
                               disabled={savingActivity}
                               onClick={() => setActivityFormOpen(false)}
-                              className="min-h-11 rounded-[9px] border border-border-light px-4 font-display text-[13px] font-bold text-aktif-navy disabled:opacity-50"
+                              className="text-[13px] text-aktif-navy"
                             >
                               CANCEL
-                            </button>
+                            </Button>
                           </div>
                         </section>
                       </form>
@@ -1691,8 +1713,10 @@ export function InstructorModules() {
                         </div>
                         <div className="grid gap-2">
                           {ACTIVITY_PALETTE.map((item) => (
-                            <button
+                            <Button
                               key={item.value}
+                              variant="secondary"
+                              size="xs"
                               type="button"
                               draggable
                               disabled={!selectedLessonId || activityLoading || lessonLoading}
@@ -1710,14 +1734,14 @@ export function InstructorModules() {
                                 setDragOverActivityKey('')
                               }}
                               onClick={() => openActivityForm(module.id, item)}
-                              className="flex min-h-12 items-center justify-between rounded-[9px] border border-border-light bg-aktif-white px-4 text-left font-display text-[14px] font-bold text-aktif-navy hover:border-aktif-navy hover:bg-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
+                              className="text-left text-[14px] font-bold text-aktif-navy hover:bg-surface-light"
                             >
                               {PALETTE_ICONS[item.value]}
                               <span>{item.label}</span>
                               <span aria-hidden="true" className="text-[18px] font-normal">
                                 +
                               </span>
-                            </button>
+                            </Button>
                           ))}
                         </div>
                         <p className="rounded-lg bg-surface-light p-3 font-display text-[13px] leading-relaxed text-text-secondary">

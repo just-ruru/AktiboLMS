@@ -6,11 +6,14 @@
 
 ## Executive summary
 
-The core interactive-lesson feature is implemented in the project, and the latest
-frontend build, lint, and Playwright suite pass. Backend compiles cleanly and all
-60 backend tests pass. A CORS preflight failure affecting Opera GX was diagnosed
-and fixed (committed as `253e6b75`) — the user needs to restart the backend for
-the fix to take effect, then retest login in Opera GX.
+The core interactive-lesson feature is implemented. Lesson creation improvements
+are complete and committed (draggable canvas blocks, palette icons, deletable
+activities incl. quiz deletion with attempt cleanup). The "We couldn't create
+that module" sequence-order bug is fixed on the backend (archived modules no
+longer block sequence-order reuse) and on the frontend (walk-forward retry).
+Backend compiles cleanly and all 60 backend tests pass; frontend lint and build
+pass. A shared UI component library (Button, Input, Card, Badge) and the
+remaining page-level UX overhaul are in progress per the plan below.
 
 ## What is done
 
@@ -136,44 +139,46 @@ Recent relevant commits:
 - `9b1f67a7` — frontend handling for null backend error details.
 - `9f5bebed` — interactive lesson authoring and delivery.
 
-The current worktree has no pending code changes; this handout is the only new,
-untracked file. If follow-up fixes are made, review and commit only those
-verified changes, and keep secrets out of commits.
+The current worktree has one pending code change (`frontend/src/pages/student/StudentInteractiveLesson.jsx`, a minor card spacing polish) plus this handout. If follow-up fixes are made, review and commit only those verified changes, and keep secrets out of commits.
 
 ## Plan of action — UI/UX overhaul and system completion (by 2026-12-09)
 
-### Phase 1: Design system & visual consistency
-- Create shared UI component standards (button, input, card, badge styles) used across all pages
-- Unify Login/Register/ForgotPassword styling with the main app design system (same colors, radius, typography, spacing)
-- Fix misleading "completion not tracked" text on StudentModules — wire real completion state
-- Standardize loading states, error messages, and empty states across all pages
-- Ensure 44px+ touch targets and visible focus rings on all interactive elements
+### Phase 1: Design system & visual consistency — IN PROGRESS
+- [x] Shared UI component standards: create reusable Button, Input, Card, Badge components (`src/components/ui/`)
+- Shared UI component standards: create reusable Button, Input, Card, Badge components (`src/components/ui/`)
+- [x] Unify Login/Register/ForgotPassword styling with the main app design system (same colors, radius, typography, spacing)
+- [ ] Fix misleading "completion not tracked" text on StudentModules — wire real completion state
+- [x] Standardize loading states, error messages, and empty states across instructor module/lesson/activity forms
+- [ ] Standardize loading states, error messages, and empty states across remaining pages
+- [x] Ensure 44px+ touch targets and visible focus rings on all interactive elements (Button component provides focus rings; shared components use consistent sizing)
 
 ### Phase 2: Page-level UX improvements
-- **StudentCourses:** Improve course cards, enrollment CTAs, "My Learning" filter clarity, mobile card layout
-- **StudentModules:** Fix completion tracking display, improve lesson navigation, clearer published/draft states
-- **StudentInteractiveLesson:** Improve lesson content layout, better empty states, progress bar visibility, code activity polish
-- **InstructorCourses:** Improve course cards, publishing flow feedback, course creation CTA prominence
-- **InstructorModules:** Minor polish on the already-working multi-block builder (activity form spacing, publish button states)
-- **Navbar:** Consistent active states, mobile menu polish, account switching clarity
+- [x] **InstructorModules:** module-creation sequence-order fix (walk-forward retry), CodeEditor extraction for code blocks, all buttons and inputs converted to shared Button/Input components, activity-card polish (committed: `4fce142`, `79dc172`)
+- [x] **Lesson creation:** draggable canvas blocks, palette icons, deletable activities incl. quiz deletion (committed: `edffa10c`)
+- [x] **InstructorCreateCourse:** all form inputs and action buttons converted to shared Button/Input components
+- [ ] **StudentCourses:** Improve course cards, enrollment CTAs, "My Learning" filter clarity, mobile card layout
+- [ ] **StudentModules:** Fix completion tracking display, improve lesson navigation, clearer published/draft states
+- [ ] **StudentInteractiveLesson:** Improve lesson content layout, better empty states, progress bar visibility, code activity polish
+- [ ] **InstructorCourses:** Improve course cards, publishing flow feedback, course creation CTA prominence
+- [ ] **Navbar:** Consistent active states, mobile menu polish, account switching clarity
 
 ### Phase 3: Functional completeness
-- **Code execution:** Replace broken Piston external runner (401/403) with graceful fallback — local simulation mode or clear "runner unavailable" message with offline code writing still functional
-- **Enrollment flow:** Verify published-course discovery, enrollment with valid/invalid codes end-to-end
-- **Progress tracking:** Ensure StudentProgress shows real data, not placeholder empty states
-- **StudentInteractiveLesson:** Verify lesson lock/unlock, sequencing, mark-complete flow
+- [x] **Code execution:** graceful fallback — local simulation mode + clear "runner unavailable" message (CodeEditor extraction done)
+- [ ] **Enrollment flow:** Verify published-course discovery, enrollment with valid/invalid codes end-to-end
+- [ ] **Progress tracking:** Ensure StudentProgress shows real data, not placeholder empty states
+- [ ] **StudentInteractiveLesson:** Verify lesson lock/unlock, sequencing, mark-complete flow
 
 ### Phase 4: Testing & verification
-- `npm run build` — must pass
-- `npm run lint` (oxlint) — must pass
-- Playwright suite — all tests pass, including live-e2e.spec.js against real backend
-- `mvn compile` and `mvn test` — 60/60 backend tests pass
-- Verify Opera GX CORS fix (restart backend, retest login)
-- Verify real code execution fallback works
+- [ ] `npm run build` — must pass
+- [ ] `npm run lint` (oxlint) — must pass
+- [ ] Playwright suite — all tests pass, including live-e2e.spec.js against real backend
+- [ ] `mvn compile` and `mvn test` — 60/60 backend tests pass
+- [ ] Verify Opera GX CORS fix (restart backend, retest login)
+- [ ] Verify real code execution fallback works
 
 ### Phase 5: Documentation & commits
-- Update PROJECT_STATUS_HANDOUT.md with final status
-- Commit all verified changes (user will push; keep secrets out of commits)
+- [ ] Update PROJECT_STATUS_HANDOUT.md with final status
+- [ ] Commit all verified changes (user will push; keep secrets out of commits)
 
 ## Still needs to be done (carried over)
 

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
+import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Input'
 import { FormValidationOverlay } from '../../components/overlays/FormValidationOverlay'
 import { backend, BackendRequestError } from '../../lib/backendAdapter'
 
@@ -120,12 +122,11 @@ export function InstructorCreateCourse() {
               Course code
             </label>
 
-            <input
+            <Input
               id="courseCode"
               name="courseCode"
               value={form.courseCode}
               onChange={(e) => handleChange('courseCode', e.target.value)}
-              className="h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               placeholder="e.g. CS-301"
             />
           </div>
@@ -138,12 +139,11 @@ export function InstructorCreateCourse() {
               Course title
             </label>
 
-            <input
+            <Input
               id="courseTitle"
               name="courseTitle"
               value={form.courseTitle}
               onChange={(e) => handleChange('courseTitle', e.target.value)}
-              className="h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               placeholder="e.g. Data Structures"
             />
           </div>
@@ -171,14 +171,13 @@ export function InstructorCreateCourse() {
               Units
             </label>
 
-            <input
+            <Input
               id="units"
               name="units"
               type="number"
               min="1"
               value={form.units}
               onChange={(e) => handleChange('units', e.target.value)}
-              className="h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               placeholder="e.g. 3"
             />
           </div>
@@ -224,7 +223,7 @@ export function InstructorCreateCourse() {
                 <label htmlFor="enrollmentCode" className="font-display text-[14px] font-bold text-text-primary">
                   Enrollment code
                 </label>
-                <input
+                <Input
                   id="enrollmentCode"
                   name="enrollmentCode"
                   type="password"
@@ -233,7 +232,6 @@ export function InstructorCreateCourse() {
                   maxLength={128}
                   value={form.enrollmentCode}
                   onChange={(event) => handleChange('enrollmentCode', event.target.value)}
-                  className="h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   required
                 />
                 <p className="font-display text-[13px] leading-relaxed text-text-secondary">
@@ -253,13 +251,14 @@ export function InstructorCreateCourse() {
           </fieldset>
 
           <div className="flex flex-col gap-3 border-t border-border-light pt-5 sm:flex-row">
-            <button
+            <Button
               type="submit"
+              variant="primary"
               disabled={loading}
-              className="flex min-h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[13px] font-bold leading-[1.5] text-black transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full max-w-[264px] text-center"
             >
               {loading ? 'Creating…' : 'Create course'}
-            </button>
+            </Button>
 
             <Link
               to="/instructor/courses"

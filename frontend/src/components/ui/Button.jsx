@@ -9,9 +9,9 @@ const VARIANTS = {
   primary:
     'bg-aktif-gold border border-aktif-navy border-solid text-aktif-navy hover:bg-amber-400 active:bg-amber-500 transition-colors duration-200',
   secondary:
-    'bg-aktif-white border border-border-light border-solid text-aktif-inverse hover:bg-gray-100 active:bg-gray-200 transition-colors duration-200',
+    'bg-aktif-white border border-border-light border-solid text-aktif-navy hover:bg-surface-light active:bg-[#e5eaf4] transition-colors duration-200',
   danger:
-    'bg-state-danger border border-aktif-navy border-solid text-aktif-white hover:bg-[#ff4044] active:bg-[#e83a3d] transition-colors duration-200',
+    'bg-state-danger border border-state-danger border-solid text-text-inverse hover:bg-[#ff4044] active:bg-[#e83a3d] transition-colors duration-200',
 }
 
 export function Button({
@@ -23,7 +23,7 @@ export function Button({
   ...props
 }) {
   const base =
-    'rounded-[8px] flex items-center justify-center font-semibold font-["Inter"] transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus disabled:opacity-50 disabled:pointer-events-none'
+    'rounded-[9px] flex items-center justify-center font-semibold font-["Inter"] transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus disabled:opacity-50 disabled:pointer-events-none'
 
   return (
     <button
