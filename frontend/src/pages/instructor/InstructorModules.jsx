@@ -616,14 +616,6 @@ export function InstructorModules() {
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-start gap-6 px-4 py-8 sm:px-6 lg:px-10">
         <div className="flex w-full flex-wrap items-start gap-3">
-          <a
-            href="#new-module-title"
-            aria-disabled={!course}
-            className="flex min-h-11 items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[13px] font-bold text-black transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-          >
-            CREATE MODULE
-          </a>
-
           <Link
             to="/instructor/progress"
             className="flex min-h-11 items-center justify-center rounded-[9px] border border-border-light bg-surface-white px-4 text-center font-display text-[13px] font-bold text-aktif-navy transition-colors hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
@@ -641,11 +633,64 @@ export function InstructorModules() {
 
         {error && <p role="alert" className="font-display text-[14px] text-state-danger">{error}</p>}
 
+        {course && (
+          <form
+            id="new-module-title"
+            onSubmit={(event) => void createModule(event)}
+            className="flex w-full flex-col gap-5 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-7"
+          >
+            <h2 className="font-display text-[22px] font-bold text-text-primary">Add a module</h2>
+            <label htmlFor="moduleTitle" className="font-display text-[14px] font-bold text-text-primary">
+              Module title
+              <input
+                id="moduleTitle"
+                required
+                maxLength={150}
+                value={moduleTitle}
+                onChange={(event) => setModuleTitle(event.target.value)}
+                className="mt-2 h-12 w-full rounded-[9px] border border-border-light px-4 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              />
+            </label>
+            <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
+              <input
+                type="checkbox"
+                className="mt-1 size-4 accent-aktif-navy"
+                checked={published}
+                onChange={(event) => setPublished(event.target.checked)}
+              />
+              Publish immediately
+            </label>
+            <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
+              <input
+                type="checkbox"
+                className="mt-1 size-4 accent-aktif-navy"
+                checked={lessonsSequential}
+                onChange={(event) => setLessonsSequential(event.target.checked)}
+              />
+              Require lessons in this module to be completed in order
+            </label>
+            <button
+              type="submit"
+              disabled={saving}
+              className="min-h-12 w-full max-w-[264px] rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {saving ? 'SAVING…' : 'ADD MODULE'}
+            </button>
+          </form>
+        )}
+
         <section className="flex w-full flex-col gap-5 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 className="font-display text-[22px] font-bold text-text-primary">
               {course ? `Modules · ${modules.length}` : 'Modules'}
             </h2>
+            <a
+              href="#new-module-title"
+              aria-disabled={!course}
+              className="flex min-h-11 items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 text-center font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+            >
+              CREATE MODULE
+            </a>
             <label className="flex flex-wrap items-center gap-2 font-display text-[13px] font-bold text-text-secondary">
               STATUS
               <select
@@ -1228,6 +1273,8 @@ export function InstructorModules() {
                           />
                         </label>
 
+                        <hr className="border-border-light my-3" />
+
                         <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                           Activity order
                           <input
@@ -1247,6 +1294,7 @@ export function InstructorModules() {
 
                         {activityForm.kind === 'BLOCK' ? (
                           <>
+                            <hr className="border-border-light my-3" />
                             <div className="grid gap-4 sm:grid-cols-2">
                               <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                                 Content type
@@ -1314,6 +1362,7 @@ export function InstructorModules() {
                           </>
                         ) : (
                           <>
+                            <hr className="border-border-light my-3" />
                             <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                               Question
                               <textarea
@@ -1394,6 +1443,8 @@ export function InstructorModules() {
                             </div>
                           </>
                         )}
+
+                        <hr className="border-border-light my-3" />
 
                         <label className="flex items-center gap-2 font-display text-[14px] text-text-primary">
                           <input
@@ -1484,51 +1535,6 @@ export function InstructorModules() {
           })}
         </section>
 
-        {course && (
-          <form
-            id="new-module-title"
-            onSubmit={(event) => void createModule(event)}
-            className="flex w-full flex-col gap-5 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-7"
-          >
-            <h2 className="font-display text-[22px] font-bold text-text-primary">Add a module</h2>
-            <label htmlFor="moduleTitle" className="font-display text-[14px] font-bold text-text-primary">
-              Module title
-              <input
-                id="moduleTitle"
-                required
-                maxLength={150}
-                value={moduleTitle}
-                onChange={(event) => setModuleTitle(event.target.value)}
-                className="mt-2 h-12 w-full rounded-[9px] border border-border-light px-4 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-              />
-            </label>
-            <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
-              <input
-                type="checkbox"
-                className="mt-1 size-4 accent-aktif-navy"
-                checked={published}
-                onChange={(event) => setPublished(event.target.checked)}
-              />
-              Publish immediately
-            </label>
-            <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
-              <input
-                type="checkbox"
-                className="mt-1 size-4 accent-aktif-navy"
-                checked={lessonsSequential}
-                onChange={(event) => setLessonsSequential(event.target.checked)}
-              />
-              Require lessons in this module to be completed in order
-            </label>
-            <button
-              type="submit"
-              disabled={saving}
-              className="min-h-12 w-full max-w-[264px] rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {saving ? 'SAVING…' : 'ADD MODULE'}
-            </button>
-          </form>
-        )}
       </main>
 
       <div className="pt-8">
