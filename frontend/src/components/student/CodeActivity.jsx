@@ -1,12 +1,6 @@
 import { useState } from 'react'
 import { backend } from '../../lib/backendAdapter'
-
-const LANGUAGES = [
-  { value: 'javascript', label: 'JavaScript' },
-  { value: 'python', label: 'Python' },
-  { value: 'java', label: 'Java' },
-  { value: 'cpp', label: 'C++' },
-]
+import { CodeEditor } from './CodeEditor'
 
 function isRunnerUnavailableError(cause) {
   const message = cause instanceof Error ? cause.message : String(cause)
@@ -93,29 +87,13 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
       <h2 className="font-display text-[20px] font-bold text-text-primary">
         {block.title || 'Code activity'}
       </h2>
-      <label className="mt-4 flex max-w-[240px] flex-col gap-2 font-display text-[14px] font-semibold text-text-primary">
-        Programming language
-        <select
-          value={language}
-          onChange={(event) => setLanguage(event.target.value)}
-          className="min-h-12 rounded-[9px] border border-border-light bg-aktif-white px-3 font-display text-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-        >
-          {LANGUAGES.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="mt-4 flex flex-col gap-2 font-display text-[14px] font-semibold text-text-primary">
-        Your code
-        <textarea
-          value={sourceCode}
-          onChange={(event) => setSourceCode(event.target.value)}
-          spellCheck="false"
-          className="min-h-[320px] w-full rounded-[9px] border border-border-light bg-[#0f172a] p-4 font-mono text-[13px] leading-6 text-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-        />
-      </label>
+      <CodeEditor
+        value={sourceCode}
+        onChange={(event) => setSourceCode(event.target.value)}
+        language={language}
+        onLanguageChange={(event) => setLanguage(event.target.value)}
+        minHeight="320px"
+      />
       <label className="mt-4 flex max-w-[480px] flex-col gap-2 font-display text-[14px] font-semibold text-text-primary">
         Program input <span className="font-normal text-text-secondary">(optional)</span>
         <textarea

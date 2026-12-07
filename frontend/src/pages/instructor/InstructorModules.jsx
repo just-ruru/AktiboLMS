@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { LessonMedia } from '../../components/student/LessonMedia'
+import { CodeEditor } from '../../components/student/CodeEditor'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BackendRequestError, backend } from '../../lib/backendAdapter'
 
@@ -1060,7 +1061,7 @@ export function InstructorModules() {
                           {previewLessonId === Number(selectedLessonId) && (
                             <section
                               aria-label={`Learner preview: ${lessons.find((item) => item.id === previewLessonId)?.title ?? 'lesson'}`}
-                              className="flex flex-col gap-4 rounded-xl border border-aktif-navy bg-surface-white p-5"
+                              className="flex flex-col gap-6"
                             >
                               <div>
                                 <h5 className="font-display text-[14px] font-bold text-text-primary">
@@ -1078,23 +1079,16 @@ export function InstructorModules() {
                                 scopedActivities.map((activity) => (
                                   <article
                                     key={getActivityKey(activity)}
-                                    className="rounded-[9px] border border-border-light bg-aktif-white p-4"
+                                    className="flex flex-col gap-3"
                                   >
-                                    <p className="font-display text-[12px] font-bold text-text-secondary">
-                                      {activity.activityKind === 'QUIZ'
-                                        ? 'QUICK CHECK'
-                                        : activity.blockType}
-                                      {' · '}
-                                      {activity.published ? 'PUBLISHED' : 'DRAFT'}
-                                    </p>
-                                    <h6 className="mt-1 font-display text-[13px] font-bold text-text-primary">
+                                    <h6 className="font-display text-[15px] font-bold text-text-primary">
                                       {activity.title || 'Untitled activity'}
                                     </h6>
                                     {activity.activityKind === 'QUIZ' ? (
                                       (getQuizQuestions(activity.questionsJson) ?? []).map(
                                         (question, index) => (
                                           <div key={`${activity.id}-${index}`} className="mt-3">
-                                            <p className="font-display text-[12px] text-text-primary">
+                                            <p className="font-display text-[13px] text-text-primary">
                                               {question.prompt}
                                             </p>
                                             <ul className="mt-2 flex flex-col gap-1">
@@ -1115,10 +1109,17 @@ export function InstructorModules() {
                                     ) : activity.blockType === 'IMAGE' ||
                                       activity.blockType === 'VIDEO' ? (
                                       <LessonMedia block={activity} />
+                                    ) : activity.blockType === 'CODE' ? (
+                                      <CodeEditor
+                                        value={activity.content}
+                                        language={activity.language}
+                                        disabled
+                                        minHeight="200px"
+                                      />
                                     ) : (
-                                      <pre className="mt-3 whitespace-pre-wrap break-words font-mono text-[12px] text-text-primary">
+                                      <p className="mt-3 max-w-[72ch] whitespace-pre-wrap font-display text-[14px] leading-relaxed text-text-primary">
                                         {activity.content}
-                                      </pre>
+                                      </p>
                                     )}
                                   </article>
                                 ))
@@ -1521,14 +1522,8 @@ export function InstructorModules() {
                                   </select>
                                 </label>
                               )}
-                              <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                                {activityForm.blockType === 'IMAGE' ||
-                                activityForm.blockType === 'VIDEO'
-                                  ? 'Content URL'
-                                  : 'Content'}
-                                <textarea
-                                  className={`${CONTROL_CLASS} min-h-[120px]`}
-                                  required
+                              {activityForm.blockType === 'CODE' ? (
+                                <CodeEditor
                                   value={activityForm.content}
                                   onChange={(event) =>
                                     setActivityForm((current) => ({
@@ -1536,14 +1531,40 @@ export function InstructorModules() {
                                       content: event.target.value,
                                     }))
                                   }
-                                  placeholder={
-                                    activityForm.blockType === 'IMAGE' ||
-                                    activityForm.blockType === 'VIDEO'
-                                      ? 'Paste a publicly accessible URL'
-                                      : 'Write the lesson or code activity content'
+                                  language={activityForm.language}
+                                  onLanguageChange={(event) =>
+                                    setActivityForm((current) => ({
+                                      ...current,
+                                      language: event.target.value,
+                                    }))
                                   }
+                                  minHeight="200px"
                                 />
-                              </label>
+                              ) : (
+                                <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                  {activityForm.blockType === 'IMAGE' ||
+                                  activityForm.blockType === 'VIDEO'
+                                    ? 'Content URL'
+                                    : 'Content'}
+                                  <textarea
+                                    className={`${CONTROL_CLASS} min-h-[120px]`}
+                                    required
+                                    value={activityForm.content}
+                                    onChange={(event) =>
+                                      setActivityForm((current) => ({
+                                        ...current,
+                                        content: event.target.value,
+                                      }))
+                                    }
+                                    placeholder={
+                                      activityForm.blockType === 'IMAGE' ||
+                                      activityForm.blockType === 'VIDEO'
+                                        ? 'Paste a publicly accessible URL'
+                                        : 'Write the lesson or code activity content'
+                                    }
+                                  />
+                                </label>
+                              )}
                             </section>
                           </>
                         ) : (
