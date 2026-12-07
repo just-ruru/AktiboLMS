@@ -90,6 +90,16 @@ public class QuizService {
         return new QuizResponse(quizRepository.save(quiz));
     }
 
+    public void delete(Long courseId, Long moduleId, Long quizId) {
+        CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
+        Quiz quiz = quizRepository.findById(quizId)
+                .filter(value -> value.getModule().getId().equals(moduleId))
+                .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
+        attemptRepository.deleteByQuizId(quizId);
+        quizRepository.delete(quiz);
+    }
+
     @Transactional(readOnly = true)
     public List<QuizResponse> list(Long courseId, Long moduleId) {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)

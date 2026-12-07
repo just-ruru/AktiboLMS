@@ -292,3 +292,57 @@ test('student can pass a recall check and run lesson code with inline progress',
   await expect(page.getByText('Run complete')).toBeVisible()
   await expect(page.getByText('LESSON COMPLETED', { exact: true })).toBeVisible()
 })
+
+test('palette component buttons show icons', async ({ page }) => {
+  await openInstructorModuleEditor(page)
+
+  const palette = page.locator('aside')
+  await expect(palette.getByText('Text block')).toBeVisible()
+  await expect(palette.getByText('Image block')).toBeVisible()
+  await expect(palette.getByText('Video block')).toBeVisible()
+  await expect(palette.getByText('Code block')).toBeVisible()
+  await expect(palette.getByText('Quick check')).toBeVisible()
+  await expect(palette.locator('svg')).toHaveCount(5)
+})
+
+test('instructor can delete a content block from the lesson canvas', async ({ page }) => {
+  await openInstructorModuleEditor(page)
+
+  page.on('dialog', (dialog) => dialog.accept())
+
+  await page.route('**/api/courses/1/modules/10/blocks/30', async (route) => {
+    if (route.request().method() === 'DELETE') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Content block deleted', id: '30' }),
+      })
+      return
+    }
+    await route.fallback()
+  })
+
+  await page.getByRole('button', { name: 'Delete' }).first().click()
+  await expect(page.getByText('Objects combine state and behavior.')).toHaveCount(0)
+})
+
+test('instructor can delete a quick check from the lesson canvas', async ({ page }) => {
+  await openInstructorModuleEditor(page)
+
+  page.on('dialog', (dialog) => dialog.accept())
+
+  await page.route('**/api/courses/1/modules/10/quizzes/40', async (route) => {
+    if (route.request().method() === 'DELETE') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Quiz deleted', id: '40' }),
+      })
+      return
+    }
+    await route.fallback()
+  })
+
+  await page.getByRole('button', { name: 'Delete' }).last().click()
+  await expect(page.getByText('Recall check')).toHaveCount(0)
+})

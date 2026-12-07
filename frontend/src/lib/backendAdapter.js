@@ -622,6 +622,34 @@ async function updateModuleLesson(courseId, moduleId, lessonId, lessonRequest) {
   return payload
 }
 
+async function deleteModuleContentBlock(courseId, moduleId, blockId) {
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/blocks/${blockId}`,
+    { method: 'DELETE', failureMessage: 'We couldn’t remove that activity.' },
+  );
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t remove that activity. Please try again.',
+      response.status,
+      readFieldErrors(await readJson(response)),
+    );
+  }
+}
+
+async function deleteModuleQuiz(courseId, moduleId, quizId) {
+  const response = await sendRequest(
+    `/api/courses/${courseId}/modules/${moduleId}/quizzes/${quizId}`,
+    { method: 'DELETE', failureMessage: 'We couldn’t remove that quiz.' },
+  );
+  if (!response.ok) {
+    throw new BackendRequestError(
+      'We couldn’t remove that quiz. Please try again.',
+      response.status,
+      readFieldErrors(await readJson(response)),
+    );
+  }
+}
+
 async function deleteModuleLesson(courseId, moduleId, lessonId) {
   const response = await sendRequest(
     `/api/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}`,
@@ -1081,6 +1109,8 @@ export const backend = {
   getModuleLessons,
   createModuleLesson,
   updateModuleLesson,
+  deleteModuleContentBlock,
+  deleteModuleQuiz,
   deleteModuleLesson,
   getLessonContentBlocks,
   getLessonQuizzes,

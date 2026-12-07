@@ -38,6 +38,14 @@ public class QuizController {
         return ResponseEntity.ok(quizService.update(courseId, moduleId, quizId, request));
     }
 
+    @DeleteMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes/{quizId}")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<Map<String, String>> delete(
+            @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long quizId) {
+        quizService.delete(courseId, moduleId, quizId);
+        return ResponseEntity.ok(Map.of("message", "Quiz deleted", "id", quizId.toString()));
+    }
+
     @GetMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes")
     public ResponseEntity<List<QuizResponse>> list(@PathVariable Long courseId, @PathVariable Long moduleId) {
         return ResponseEntity.ok(quizService.list(courseId, moduleId));

@@ -18,6 +18,95 @@ const ACTIVITY_PALETTE = [
   { value: 'CODE', label: 'Code block', kind: 'BLOCK', blockType: 'CODE' },
   { value: 'QUIZ', label: 'Quick check', kind: 'QUIZ' },
 ]
+const PALETTE_ICONS = {
+  TEXT: (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="M3 12h18M3 12l2-4m0 0 2 4m-2-4-2 4m18 0-2-4m-2 4-2 4" />
+    </svg>
+  ),
+  IMAGE: (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <polyline points="21 15 16 10 5 21" />
+    </svg>
+  ),
+  VIDEO: (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <polygon points="23 7 16 12 23 17 23 7" />
+      <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+    </svg>
+  ),
+  CODE: (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <polyline points="10 20 12 16 10 12" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="2 4 4 2 20 2 22 4" />
+      <polyline points="24 20 22 22 4 22 2 20" />
+    </svg>
+  ),
+  QUIZ: (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 8l3 3M12 8l-3 3M12 16l3-3M12 16l-3-3M16 12l3-3M16 12l-3-3M8 12l3 3M8 12l3-3" />
+    </svg>
+  ),
+}
 const CONTROL_CLASS =
   'w-full rounded-[9px] border border-border-light bg-aktif-white px-4 py-3 font-display text-[14px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus'
 
@@ -117,6 +206,7 @@ export function InstructorModules() {
   const [updatingActivityId, setUpdatingActivityId] = useState(null)
   const [reorderingModuleId, setReorderingModuleId] = useState(null)
   const [draggedActivityKey, setDraggedActivityKey] = useState('')
+  const [deletingActivityId, setDeletingActivityId] = useState('')
   const activityKey =
     courseId && expandedModuleId !== null ? `${courseId}:${expandedModuleId}` : ''
   const activityError = activityKey ? (activityLoadErrors[activityKey] ?? '') : ''
@@ -202,44 +292,49 @@ export function InstructorModules() {
     setError('')
     setSaving(true)
 
-    try {
-      const created = await backend.createCourseModule(courseId, {
+    const baseOrder = Math.max(0, ...modules.map((module) => module.sequenceOrder))
+    const tryCreate = async (offset) =>
+      backend.createCourseModule(courseId, {
         moduleTitle: moduleTitle.trim(),
-        sequenceOrder: Math.max(0, ...modules.map((module) => module.sequenceOrder)) + 1,
+        sequenceOrder: baseOrder + offset,
         published,
         lessonsSequential,
       })
-      setModules((current) => [...current, created].sort((a, b) => a.sequenceOrder - b.sequenceOrder))
+
+    const markCreated = (created) => {
+      setModules((current) =>
+        [...current, created].sort((a, b) => a.sequenceOrder - b.sequenceOrder),
+      )
       setModuleTitle('')
       setPublished(false)
       setLessonsSequential(false)
+    }
+
+    try {
+      const created = await tryCreate(1)
+      markCreated(created)
+      return
     } catch (cause) {
       const message =
         cause instanceof BackendRequestError ? cause.message : 'We couldn’t create that module. Please try again.'
-      // If the sequence order conflicts with existing data, retry with the next available order.
-      if (message.includes('sequence order already exists')) {
-        const nextOrder = Math.max(0, ...modules.map((module) => module.sequenceOrder)) + 2
+      if (!message.includes('sequence order already exists')) {
+        setError(message)
+        return
+      }
+      // Archived modules can still occupy sequence orders the client cannot see,
+      // so walk forward until a free order is found.
+      for (let offset = 2; offset <= 10; offset += 1) {
         try {
-          const retried = await backend.createCourseModule(courseId, {
-            moduleTitle: moduleTitle.trim(),
-            sequenceOrder: nextOrder,
-            published,
-            lessonsSequential,
-          })
-          setModules((current) =>
-            [...current, retried].sort((a, b) => a.sequenceOrder - b.sequenceOrder),
-          )
-          setModuleTitle('')
-          setPublished(false)
-          setLessonsSequential(false)
+          const retried = await tryCreate(offset)
+          markCreated(retried)
           return
         } catch (retryCause) {
-          setError(
-            retryCause instanceof BackendRequestError
-              ? retryCause.message
-              : 'We couldn’t create that module. Please try again.',
-          )
-          return
+          const retryMessage =
+            retryCause instanceof BackendRequestError ? retryCause.message : ''
+          if (!retryMessage.includes('sequence order already exists')) {
+            setError(retryMessage || message)
+            return
+          }
         }
       }
       setError(message)
@@ -323,6 +418,37 @@ export function InstructorModules() {
       }))
     } finally {
       setUpdatingActivityId(null)
+    }
+  }
+
+  async function deleteActivity(moduleId, activity) {
+    const key = `${courseId}:${moduleId}`
+    const title = activity.title || activity.blockType || 'Untitled activity'
+    if (!window.confirm(`Delete "${title}"?`)) return
+    setDeletingActivityId(getActivityKey(activity))
+    setActivityLoadErrors((current) => ({ ...current, [key]: '' }))
+    const previous = activitiesByModule[key] ?? []
+    setActivitiesByModule((current) => ({
+      ...current,
+      [key]: current[key]?.filter((item) => getActivityKey(item) !== getActivityKey(activity)) ?? [],
+    }))
+    try {
+      if (activity.activityKind === 'QUIZ') {
+        await backend.deleteModuleQuiz(courseId, moduleId, activity.id)
+      } else {
+        await backend.deleteModuleContentBlock(courseId, moduleId, activity.id)
+      }
+    } catch (cause) {
+      setActivitiesByModule((current) => ({
+        ...current,
+        [key]: previous,
+      }))
+      setActivityLoadErrors((current) => ({
+        ...current,
+        [key]: cause instanceof Error ? cause.message : 'We couldn’t delete that activity.',
+      }))
+    } finally {
+      setDeletingActivityId('')
     }
   }
 
@@ -1198,6 +1324,18 @@ export function InstructorModules() {
                               >
                                 {activity.published ? 'UNPUBLISH' : 'PUBLISH'}
                               </button>
+                              <button
+                                type="button"
+                                disabled={
+                                  deletingActivityId === getActivityKey(activity) ||
+                                  reorderingModuleId !== null ||
+                                  updatingActivityId !== null
+                                }
+                                onClick={() => void deleteActivity(module.id, activity)}
+                                className="min-h-10 rounded-[9px] px-2 font-display text-[12px] font-bold text-state-danger underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:opacity-50"
+                              >
+                                Delete
+                              </button>
                             </div>
                           </li>
                         ))}
@@ -1573,6 +1711,7 @@ export function InstructorModules() {
                               onClick={() => openActivityForm(module.id, item)}
                               className="flex min-h-12 items-center justify-between rounded-[9px] border border-border-light bg-aktif-white px-4 text-left font-display text-[14px] font-bold text-aktif-navy hover:border-aktif-navy hover:bg-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
                             >
+                              {PALETTE_ICONS[item.value]}
                               <span>{item.label}</span>
                               <span aria-hidden="true" className="text-[18px] font-normal">
                                 +
