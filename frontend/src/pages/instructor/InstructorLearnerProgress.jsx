@@ -1,5 +1,6 @@
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
+import { Button } from '../../components/ui/Button'
 import { Link, useNavigate } from 'react-router-dom'
 /**
  * Figma frame 140:631 — "Instructor · Learner progress".
@@ -30,13 +31,15 @@ export function InstructorLearnerProgress() {
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-6 px-6 pt-[32px] lg:px-[72px]">
         <div className="flex gap-4 w-full items-start flex-wrap sm:flex-nowrap">
-          <button
+          <Button
+            variant="secondary"
+            size="default"
             type="button"
-            className="flex h-[44px] items-center justify-center rounded-[9px] border border-[#dee4ee] border-solid bg-surface-white px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-[#000e53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             onClick={() => navigate('/instructor/analytics')}
+            className="h-[44px] px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy hover:bg-surface-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             BACK TO ANALYTICS
-          </button>
+          </Button>
 
           <Link
             to="/instructor/courses"
