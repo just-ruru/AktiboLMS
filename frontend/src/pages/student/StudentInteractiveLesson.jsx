@@ -332,7 +332,7 @@ export function StudentInteractiveLesson() {
                   ) : (
                     <article
                       key={`block-${activity.id}`}
-                      className="w-full border-t border-border-light pt-4"
+                      className="w-full mb-8"
                     >
                       <h2 className="font-display text-[20px] font-bold text-text-primary">
                         {activity.title || activity.blockType}

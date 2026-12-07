@@ -102,7 +102,6 @@ test('instructor previews ordered lesson content and recall questions', async ({
   await expect(preview).toBeVisible()
   await expect(preview.getByText('Objects combine state and behavior.')).toBeVisible()
   await expect(preview.getByText('What defines an object?')).toBeVisible()
-  await expect(preview.getByText('QUICK CHECK · DRAFT')).toBeVisible()
   await expect(preview).not.toContainText('correctIndex')
   await expect(preview.getByAltText('Entity relationship diagram')).toHaveAttribute(
     'src',

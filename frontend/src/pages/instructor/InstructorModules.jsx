@@ -1502,26 +1502,6 @@ export function InstructorModules() {
                                   </select>
                                 </label>
                               </div>
-                              {activityForm.blockType === 'CODE' && (
-                                <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                                  Programming language
-                                  <select
-                                    className={CONTROL_CLASS}
-                                    value={activityForm.language}
-                                    onChange={(event) =>
-                                      setActivityForm((current) => ({
-                                        ...current,
-                                        language: event.target.value,
-                                      }))
-                                    }
-                                  >
-                                    <option value="javascript">JavaScript</option>
-                                    <option value="python">Python</option>
-                                    <option value="java">Java</option>
-                                    <option value="cpp">C++</option>
-                                  </select>
-                                </label>
-                              )}
                               {activityForm.blockType === 'CODE' ? (
                                 <CodeEditor
                                   value={activityForm.content}
