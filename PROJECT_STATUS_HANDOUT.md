@@ -1,0 +1,207 @@
+# AktiboLMS Project Status Handout
+
+**Status as of:** 2026-12-08  
+**Project:** AktiboLMS interactive lessons and course experience  
+**Deadline:** All UI/UX overhaul and system completion by 2026-12-09
+
+## Executive summary
+
+The core interactive-lesson feature is implemented in the project, and the latest
+frontend build, lint, and Playwright suite pass. Backend compiles cleanly and all
+60 backend tests pass. A CORS preflight failure affecting Opera GX was diagnosed
+and fixed (committed as `253e6b75`) — the user needs to restart the backend for
+the fix to take effect, then retest login in Opera GX.
+
+## What is done
+
+- The application has a course, module, lesson, and ordered-activity learning
+  flow. Activities include text, image, video, code, and quick checks.
+- Instructors can manage lessons and activities, preview lesson content, set
+  publication and access states, and use keyboard controls as an alternative to
+  dragging.
+- Student lesson progress and quick-check feedback are represented in the
+  experience. Learner-facing quiz data is designed not to reveal the answer key
+  before submission.
+- Course enrollment codes, module/lesson sequencing settings, and manual lesson
+  lock overrides are implemented in the feature work.
+- The sample catalog contains CSIT001 Information Management, CSIT002 Data
+  Analytics, and CSIT003 Java Programming OOP. The live instructor course list
+  showed these courses as published.
+- Recent interface work improved course cards, course setup, lesson/activity
+  hierarchy, reading width, responsive spacing, and the activity component
+  palette. The student enrollment catalog no longer relies exclusively on
+  instructor assignments to show published courses.
+- A null-auth-error-details bug was fixed so a backend error is not masked by a
+  frontend exception.
+- A reliable live end-to-end test (`frontend/tests/live-e2e.spec.js`) was added
+  and committed (`1590d7f4`) — covers instructor publishing module/lesson,
+  adding a code block, previewing, then student login, enrollment, lesson load,
+  quiz, and completion. Passed 10 consecutive runs.
+- Debug artifacts from earlier failing runs were cleaned up (debug txt files,
+  debug spec files, etc.).
+
+See [README.md](./README.md) and [SETUP.md](./SETUP.md) for product and local
+setup details.
+
+## What went wrong, and what is known now
+
+### Vite hot reload
+
+During editing, the dev server briefly returned HTTP 500 for
+`InstructorModules.jsx`; a later request returned HTTP 200, and reloading the
+live page showed the updated editor. This appears to have been a transient
+hot-reload failure; no continuing transform error was observed in the final
+check.
+
+### Drag-and-drop verification
+
+The attached browser-control tool's live drag attempt emitted `dragstart` and
+`dragend`, but did not dispatch a drop event to the target. Therefore, that
+attempt does **not** prove that dragging worked in the live page. The project's
+native Playwright drag-and-drop test passed, as did the click-to-add and
+keyboard-reordering tests. A real pointer drag in the visible Opera window
+still needs direct confirmation.
+
+### Login and CORS — FIXED
+
+**Root cause:** Two CORS configurations were registered simultaneously in the
+backend:
+
+1. Spring MVC `WebMvcConfigurer.addCorsMappings()` in `WebConfig.java`
+2. Spring Security `CorsConfigurationSource` bean + `.cors(Customizer.withDefaults())` in `ApiSecurityConfig.java`
+
+Both mapped `/api/**`, and the conflicting CorsFilters caused the preflight
+(OPTIONS) response to omit the `Access-Control-Allow-Origin` header. This
+blocked cross-origin fetch requests from browsers including Opera GX:
+
+```
+Access to fetch at 'http://localhost:8080/api/auth/login' from origin
+'http://localhost:5173' has been blocked by CORS policy: Response to preflight
+request doesn't pass access control check: No 'Access-Control-Allow-Origin'
+header is present on the requested resource.
+```
+
+**Fix (committed as `253e6b75`):** Removed the `WebMvcConfigurer` CORS mapping
+from `WebConfig.java`. CORS is now configured exclusively through the
+`CorsConfigurationSource` bean consumed by Spring Security. Allowed origins
+default to `http://localhost:5173` plus `http://localhost:*`,
+`http://127.0.0.1:*`, and `http://[::1]:*` for local development.
+
+**Action needed:** The user must restart the backend server for the fix to take
+effect, then retest login and course access in Opera GX.
+
+### Earlier backend startup trouble
+
+A rejected placeholder JWT secret and a Maven command run from the parent
+directory rather than the backend project directory caused startup issues.
+These are resolved — backend compiles and all tests pass when run from the
+backend directory.
+
+### Code execution service
+
+The live code-runner path previously returned HTTP 401 from the application and
+HTTP 403 / Cloudflare 1010 from the configured external runner
+(`https://emkc.org/api/v2/piston`). This remains an external-service /
+configuration limitation. The passing Playwright code activity test uses mocked
+API behavior and does not prove live code execution works.
+
+## Verification completed
+
+Latest frontend checks:
+
+- `npm run build` — passed.
+- `npm run lint` (oxlint) — passed.
+- Playwright suite — **9 passed** (including `live-e2e.spec.js` against the
+  live backend).
+
+Latest backend checks:
+
+- `mvn compile` — compiled cleanly.
+- `mvn test` — **60 passed**, 0 failures, 0 errors.
+
+The Playwright suite covers auth error display, lesson preview, palette
+drag-and-drop, adding a block without dragging, keyboard reordering, responsive
+layouts, catalog enrollment behavior, and learner quick-check/code activity
+flows. The live-e2e test hits the real backend with no mocked API routes.
+
+## Current change and commit state
+
+Recent relevant commits:
+
+- `253e6b75` — Fix CORS preflight failure for Opera GX and cross-origin requests
+- `1590d7f4` — Add reliable live end-to-end test for instructor-to-student lesson flow
+- `7dd4a786` — Make sample course data opt-in instead of on-by-default
+- `c5fc878b` — Remove redundant placeholder lesson editor route and page
+- `6b295bf1` — the latest audit/UI and course-creation work (21 files changed).
+- `9b1f67a7` — frontend handling for null backend error details.
+- `9f5bebed` — interactive lesson authoring and delivery.
+
+The current worktree has no pending code changes; this handout is the only new,
+untracked file. If follow-up fixes are made, review and commit only those
+verified changes, and keep secrets out of commits.
+
+## Plan of action — UI/UX overhaul and system completion (by 2026-12-09)
+
+### Phase 1: Design system & visual consistency
+- Create shared UI component standards (button, input, card, badge styles) used across all pages
+- Unify Login/Register/ForgotPassword styling with the main app design system (same colors, radius, typography, spacing)
+- Fix misleading "completion not tracked" text on StudentModules — wire real completion state
+- Standardize loading states, error messages, and empty states across all pages
+- Ensure 44px+ touch targets and visible focus rings on all interactive elements
+
+### Phase 2: Page-level UX improvements
+- **StudentCourses:** Improve course cards, enrollment CTAs, "My Learning" filter clarity, mobile card layout
+- **StudentModules:** Fix completion tracking display, improve lesson navigation, clearer published/draft states
+- **StudentInteractiveLesson:** Improve lesson content layout, better empty states, progress bar visibility, code activity polish
+- **InstructorCourses:** Improve course cards, publishing flow feedback, course creation CTA prominence
+- **InstructorModules:** Minor polish on the already-working multi-block builder (activity form spacing, publish button states)
+- **Navbar:** Consistent active states, mobile menu polish, account switching clarity
+
+### Phase 3: Functional completeness
+- **Code execution:** Replace broken Piston external runner (401/403) with graceful fallback — local simulation mode or clear "runner unavailable" message with offline code writing still functional
+- **Enrollment flow:** Verify published-course discovery, enrollment with valid/invalid codes end-to-end
+- **Progress tracking:** Ensure StudentProgress shows real data, not placeholder empty states
+- **StudentInteractiveLesson:** Verify lesson lock/unlock, sequencing, mark-complete flow
+
+### Phase 4: Testing & verification
+- `npm run build` — must pass
+- `npm run lint` (oxlint) — must pass
+- Playwright suite — all tests pass, including live-e2e.spec.js against real backend
+- `mvn compile` and `mvn test` — 60/60 backend tests pass
+- Verify Opera GX CORS fix (restart backend, retest login)
+- Verify real code execution fallback works
+
+### Phase 5: Documentation & commits
+- Update PROJECT_STATUS_HANDOUT.md with final status
+- Commit all verified changes (user will push; keep secrets out of commits)
+
+## Still needs to be done (carried over)
+
+1. **Verify Opera CORS fix in Opera GX.** Restart the backend (to deploy the
+   CORS fix), then retry login and course access in Opera GX. Capture the
+   OPTIONS status and response headers if it still fails.
+2. **Verify real code execution.** Resolve or replace the external runner's
+   401/403 failure, then run a harmless lesson code activity against the real
+   backend and confirm output and progress.
+3. **Complete live end-to-end student checks.** Verify published-course
+   discovery, enrollment with valid/invalid codes, lesson access, quick-check
+   completion, progress persistence, sequencing, and manual lock/unlock using
+   the real database and services.
+4. **Complete live instructor checks.** Build, reorder, preview, publish, and
+   reopen a lesson; verify both direct manipulation and keyboard alternatives.
+   Confirm drag-and-drop in a real visible browser session, not only in the
+   mocked Playwright test.
+5. **Commit any follow-up fixes** only after verification, and keep secrets out
+   of commits.
+
+## Current local view
+
+The live development page used for the UI check was the instructor editor for
+CSIT001 at
+`http://localhost:5173/instructor/courses/modules?courseId=4`. A visible Opera
+GX window was opened to that local editor URL; its window title showed
+“AKTIBO LMS”. Its authentication state and exact rendered route were not
+independently inspected in Opera.
+
+**No JWT secret, passwords, or test-account credentials are included in this
+handout.**
