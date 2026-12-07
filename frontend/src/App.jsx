@@ -22,7 +22,6 @@ import { InstructorCreateCourse } from './pages/instructor/InstructorCreateCours
 import { InstructorPracticeEditor } from './pages/instructor/InstructorPracticeEditor'
 import { InstructorPublishReview } from './pages/instructor/InstructorPublishReview'
 import { InstructorCourseAnalytics } from './pages/instructor/InstructorCourseAnalytics'
-import { InstructorLearnerProgress } from './pages/instructor/InstructorLearnerProgress'
 import { OverlayPreview } from './pages/overlays/OverlayPreview'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { getSession } from './lib/backendAdapter'
@@ -86,7 +85,6 @@ function App() {
           <Route path="/instructor/practice/edit" element={<InstructorPracticeEditor />} />
           <Route path="/instructor/publish/review" element={<InstructorPublishReview />} />
           <Route path="/instructor/analytics" element={<InstructorCourseAnalytics />} />
-          <Route path="/instructor/progress" element={<InstructorLearnerProgress />} />
         </Route>
 
         <Route path="/overlays" element={<OverlayPreview />} />
