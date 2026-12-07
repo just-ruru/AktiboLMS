@@ -19,7 +19,6 @@ import { StudentProgress } from './pages/student/StudentProgress'
 import { InstructorCourses } from './pages/instructor/InstructorCourses'
 import { InstructorModules } from './pages/instructor/InstructorModules'
 import { InstructorCreateCourse } from './pages/instructor/InstructorCreateCourse'
-import { InstructorLessonEditor } from './pages/instructor/InstructorLessonEditor'
 import { InstructorPracticeEditor } from './pages/instructor/InstructorPracticeEditor'
 import { InstructorPublishReview } from './pages/instructor/InstructorPublishReview'
 import { InstructorCourseAnalytics } from './pages/instructor/InstructorCourseAnalytics'
@@ -84,7 +83,6 @@ function App() {
           />
           <Route path="/instructor/courses/modules" element={<InstructorModules />} />
           <Route path="/instructor/courses/new" element={<InstructorCreateCourse />} />
-          <Route path="/instructor/lessons/edit" element={<InstructorLessonEditor />} />
           <Route path="/instructor/practice/edit" element={<InstructorPracticeEditor />} />
           <Route path="/instructor/publish/review" element={<InstructorPublishReview />} />
           <Route path="/instructor/analytics" element={<InstructorCourseAnalytics />} />
