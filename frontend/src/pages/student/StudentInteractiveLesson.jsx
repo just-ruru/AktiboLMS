@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
+import { Button } from '../../components/ui/Button'
 import { CodeActivity } from '../../components/student/CodeActivity'
 import { LessonMedia } from '../../components/student/LessonMedia'
 import { QuickCheck } from '../../components/student/QuickCheck'
@@ -217,14 +218,15 @@ export function StudentInteractiveLesson() {
                       : 'LOADING PROGRESS…'}
                 </div>
               ) : (
-                <button
+                <Button
                   type="button"
+                  variant="primary"
                   disabled={!module || completed || savingProgress || !quizzesPassed}
                   onClick={() => void markComplete()}
-                  className="flex min-h-12 w-full max-w-[280px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-h-12 w-full max-w-[280px] px-4 font-display text-[13px] font-bold leading-[1.5] text-black whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {savingProgress ? 'SAVING…' : completed ? 'COMPLETED' : 'MARK COMPLETE'}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -345,14 +347,15 @@ export function StudentInteractiveLesson() {
                         </p>
                       )}
                       {lessonId && (
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
                           disabled={isActivityCompleted('BLOCK', activity.id)}
                           onClick={() => void completeBlock(activity)}
-                          className="mt-4 min-h-11 rounded-[9px] border border-aktif-navy px-4 font-display text-[13px] font-bold text-aktif-navy hover:bg-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-60"
+                          className="mt-4 min-h-11 px-4 font-display text-[13px] font-bold text-aktif-navy border border-aktif-navy disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {isActivityCompleted('BLOCK', activity.id) ? 'COMPLETED' : 'MARK COMPLETE'}
-                        </button>
+                        </Button>
                       )}
                     </article>
                   ),

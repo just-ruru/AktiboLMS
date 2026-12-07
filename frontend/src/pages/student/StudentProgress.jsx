@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
+import { Button } from '../../components/ui/Button'
 import { backend } from '../../lib/backendAdapter'
 /**
  * Figma frame 140:2 — "Student · Progress".
@@ -58,12 +59,13 @@ export function StudentProgress() {
             </h1>
 
             <div className="self-start lg:self-auto">
-              <button
-                className="bg-aktif-gold border border-black border-solid flex h-[48px] items-center justify-center overflow-clip relative rounded-[9px] shrink-0 w-[264px] font-display text-[12px] font-bold leading-[1.5] text-black whitespace-nowrap hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              <Button
+                variant="primary"
                 type="button"
+                className="w-[264px]"
               >
                 CONTINUE LEARNING
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -76,26 +78,29 @@ export function StudentProgress() {
       <main className="mx-auto w-full max-w-page flex-1 px-6 pt-[32px] lg:px-[72px]">
         <div className="mx-auto flex w-full max-w-[1296px] flex-col gap-[32px] pb-[40px]">
           <div className="flex w-full flex-col gap-[16px] sm:flex-row sm:flex-wrap">
-            <button
-              className="bg-surface-white border border-border-light border-solid flex h-11 w-full items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:w-auto sm:px-6"
+            <Button
+              variant="secondary"
               type="button"
+              className="w-full sm:w-auto sm:px-6"
             >
               OVERVIEW
-            </button>
+            </Button>
 
-            <button
-              className="bg-surface-white border border-border-light border-solid flex h-11 w-full items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:w-auto sm:px-6"
+            <Button
+              variant="secondary"
               type="button"
+              className="w-full sm:w-auto sm:px-6"
             >
               ACTIVITY HISTORY
-            </button>
+            </Button>
 
-            <button
-              className="bg-surface-white border border-border-light border-solid flex h-11 w-full items-center justify-center overflow-clip relative rounded-[9px] font-display text-[12px] font-bold leading-[1.5] text-aktif-navy whitespace-nowrap hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:w-auto sm:px-6"
+            <Button
+              variant="secondary"
               type="button"
+              className="w-full sm:w-auto sm:px-6"
             >
               QUIZ RESULTS
-            </button>
+            </Button>
           </div>
 
           {error && <p role="alert" className="font-display text-[12px] text-state-danger">{error}</p>}

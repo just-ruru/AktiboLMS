@@ -4,6 +4,7 @@ import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { Label } from '../../components/ui/Label'
 import { Input } from '../../components/ui/Input'
+import { Button } from '../../components/ui/Button'
 import { backend } from '../../lib/backendAdapter'
 /** Published course catalogue and enrollment flow for students. */
 
@@ -129,13 +130,14 @@ export function StudentEnrollCourse() {
               </h1>
 
               <div className="self-start lg:self-auto">
-                <button
+                <Button
+                  variant="primary"
                   type="button"
                   onClick={() => document.getElementById('enroll-course-search')?.focus()}
-                  className="flex h-12 w-full max-w-[264px] shrink-0 items-center justify-center whitespace-nowrap rounded-[9px] border border-black bg-aktif-gold font-display text-[13px] font-bold leading-[1.5] text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                  className="max-w-[264px]"
                 >
                   ENROLL COURSE
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -184,21 +186,21 @@ export function StudentEnrollCourse() {
                 required
               />
               <div className="flex flex-wrap gap-3">
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
                   disabled={enrolling}
-                  className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black disabled:opacity-50"
                 >
                   {enrolling ? 'ENROLLING…' : 'SUBMIT CODE'}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="secondary"
                   disabled={enrolling}
                   onClick={() => setPendingEnrollmentCourse(null)}
-                  className="min-h-11 rounded-[9px] border border-border-light px-4 font-display text-[13px] font-bold text-aktif-navy disabled:opacity-50"
                 >
                   CANCEL
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -336,16 +338,16 @@ export function StudentEnrollCourse() {
                     </p>
 
                     <div className="mt-auto flex w-full flex-wrap gap-3 border-t border-border-light pt-4">
-                      <button
+                      <Button
                         type="button"
+                        variant="primary"
                         disabled={enrolling && selectedCourse === course.courseTitle}
                         onClick={() => beginEnrollment(course)}
-                        className="flex min-h-11 min-w-[160px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400 disabled:opacity-60"
                       >
                         {enrolling && selectedCourse === course.courseTitle
                           ? 'ENROLLING…'
                           : 'ENROLL IN COURSE'}
-                      </button>
+                      </Button>
                       <Link
                         to={`/courses/modules?courseId=${course.id}`}
                         className="flex min-h-11 items-center justify-center rounded-[9px] border border-border-light px-4 font-display text-[13px] font-bold text-aktif-navy hover:border-aktif-navy"

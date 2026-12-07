@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
+import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Input'
 import { backend, getSession } from '../../lib/backendAdapter'
 
 const CARD_STATUS = {
@@ -186,23 +188,24 @@ export function StudentCourses() {
               ALL COURSES  {courses.length}
             </span>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
               aria-pressed={showMyLearning}
               onClick={() => setShowMyLearning((current) => !current)}
-              className={`flex h-11 items-center justify-center rounded-[9px] border px-5 font-display text-[13px] font-bold leading-[1.5] text-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${showMyLearning ? 'border-black bg-aktif-gold' : 'border-border-light bg-aktif-white'}`}
+              className={`px-5 ${showMyLearning ? 'border-black bg-aktif-gold text-black' : ''}`}
             >
               MY LEARNING  {enrolledCourseIds.length}
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
-              className="ml-auto flex h-11 items-center justify-center rounded-[9px] border border-border-light bg-aktif-white px-5 font-display text-[13px] font-bold leading-[1.5] text-aktif-navy transition-colors duration-200 hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               {filtersOpen ? 'HIDE FILTERS' : 'FILTERS'}
-            </button>
+            </Button>
           </div>
 
           {filtersOpen && (
@@ -239,18 +242,18 @@ export function StudentCourses() {
           )}
 
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="flex min-h-12 w-full items-center rounded-[9px] border border-border-light bg-aktif-white px-5">
+            <div className="flex min-h-12 w-full flex-col items-start">
               <label htmlFor="course-search" className="sr-only">
                 Search course title, code, or instructor
               </label>
 
-              <input
+              <Input
                 id="course-search"
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search course title, code, or instructor"
-                className="w-full bg-transparent font-display text-[15px] leading-[1.5] text-text-primary placeholder:text-text-secondary focus-visible:outline-none"
+                className="w-full min-h-12 text-[15px] leading-[1.5] text-text-primary placeholder:text-text-secondary"
               />
             </div>
 

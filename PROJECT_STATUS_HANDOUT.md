@@ -114,8 +114,8 @@ Latest frontend checks:
 
 - `npm run build` — passed.
 - `npm run lint` (oxlint) — passed.
-- Playwright suite — **9 passed** (including `live-e2e.spec.js` against the
-  live backend).
+- Playwright suite — **11 passed** (auth-error-handling, course-catalog, interactive-lessons against mocked API).
+- `live-e2e.spec.js` — requires live backend (blocked pending JWT_SECRET env var and backend restart).
 
 Latest backend checks:
 
@@ -156,7 +156,7 @@ The current worktree has one pending code change (`frontend/src/pages/student/St
 - [x] **InstructorModules:** module-creation sequence-order fix (walk-forward retry), CodeEditor extraction for code blocks, all buttons and inputs converted to shared Button/Input components, activity-card polish (committed: `4fce142`, `79dc172`)
 - [x] **Lesson creation:** draggable canvas blocks, palette icons, deletable activities incl. quiz deletion (committed: `edffa10c`)
 - [x] **InstructorCreateCourse:** all form inputs and action buttons converted to shared Button/Input components
-- [ ] **StudentCourses:** Improve course cards, enrollment CTAs, "My Learning" filter clarity, mobile card layout
+- [x] **StudentCourses:** all inline buttons/inputs converted to shared Button/Input components (ENROLL COURSE header CTA, MY LEARNING toggle, FILTERS toggle, search Input); course card action Links kept as styled Links (navigation); committed
 - [ ] **StudentModules:** Fix completion tracking display, improve lesson navigation, clearer published/draft states
 - [ ] **StudentInteractiveLesson:** Improve lesson content layout, better empty states, progress bar visibility, code activity polish
 - [ ] **InstructorCourses:** Improve course cards, publishing flow feedback, course creation CTA prominence
