@@ -214,11 +214,35 @@ export function InstructorModules() {
       setPublished(false)
       setLessonsSequential(false)
     } catch (cause) {
-      setError(
-        cause instanceof BackendRequestError
-          ? cause.message
-          : 'We couldn’t create that module. Please try again.',
-      )
+      const message =
+        cause instanceof BackendRequestError ? cause.message : 'We couldn’t create that module. Please try again.'
+      // If the sequence order conflicts with existing data, retry with the next available order.
+      if (message.includes('sequence order already exists')) {
+        const nextOrder = Math.max(0, ...modules.map((module) => module.sequenceOrder)) + 2
+        try {
+          const retried = await backend.createCourseModule(courseId, {
+            moduleTitle: moduleTitle.trim(),
+            sequenceOrder: nextOrder,
+            published,
+            lessonsSequential,
+          })
+          setModules((current) =>
+            [...current, retried].sort((a, b) => a.sequenceOrder - b.sequenceOrder),
+          )
+          setModuleTitle('')
+          setPublished(false)
+          setLessonsSequential(false)
+          return
+        } catch (retryCause) {
+          setError(
+            retryCause instanceof BackendRequestError
+              ? retryCause.message
+              : 'We couldn’t create that module. Please try again.',
+          )
+          return
+        }
+      }
+      setError(message)
     } finally {
       setSaving(false)
     }
@@ -647,7 +671,10 @@ export function InstructorModules() {
                 required
                 maxLength={150}
                 value={moduleTitle}
-                onChange={(event) => setModuleTitle(event.target.value)}
+                onChange={(event) => {
+                  setError('')
+                  setModuleTitle(event.target.value)
+                }}
                 className="mt-2 h-12 w-full rounded-[9px] border border-border-light px-4 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               />
             </label>
@@ -981,25 +1008,30 @@ export function InstructorModules() {
                         }}
                         className="grid gap-3 sm:grid-cols-2"
                       >
-                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                          New lesson title
-                          <input
-                            value={lessonTitle}
-                            onChange={(event) => setLessonTitle(event.target.value)}
-                            className={CONTROL_CLASS}
-                            maxLength={200}
-                            required
-                          />
-                        </label>
-                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                          Description
-                          <input
-                            value={lessonDescription}
-                            onChange={(event) => setLessonDescription(event.target.value)}
-                            className={CONTROL_CLASS}
-                            maxLength={2000}
-                          />
-                        </label>
+                        <section className="flex flex-col gap-3 sm:col-span-2">
+                          <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
+                            New lesson
+                          </p>
+                          <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                            Lesson title
+                            <input
+                              value={lessonTitle}
+                              onChange={(event) => setLessonTitle(event.target.value)}
+                              className={CONTROL_CLASS}
+                              maxLength={200}
+                              required
+                            />
+                          </label>
+                          <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                            Description
+                            <input
+                              value={lessonDescription}
+                              onChange={(event) => setLessonDescription(event.target.value)}
+                              className={CONTROL_CLASS}
+                              maxLength={2000}
+                            />
+                          </label>
+                        </section>
                         <button
                           type="submit"
                           disabled={lessonSaving}
@@ -1241,245 +1273,271 @@ export function InstructorModules() {
                         <h4 className="font-display text-[17px] font-bold text-text-primary">
                           Add activity to {module.moduleTitle}
                         </h4>
-                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                          Activity type
-                          <select
-                            className={CONTROL_CLASS}
-                            value={activityForm.kind}
-                            onChange={(event) =>
-                              setActivityForm((current) => ({
-                                ...current,
-                                kind: event.target.value,
-                              }))
-                            }
-                          >
-                            <option value="BLOCK">Lesson content or code activity</option>
-                            <option value="QUIZ">Multiple-choice quiz</option>
-                          </select>
-                        </label>
-                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                          Activity title
-                          <input
-                            className={CONTROL_CLASS}
-                            maxLength={200}
-                            required
-                            value={activityForm.title}
-                            onChange={(event) =>
-                              setActivityForm((current) => ({
-                                ...current,
-                                title: event.target.value,
-                              }))
-                            }
-                          />
-                        </label>
+
+                        <section className="flex flex-col gap-3">
+                          <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
+                            Basics
+                          </p>
+                          <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                            Activity type
+                            <select
+                              className={CONTROL_CLASS}
+                              value={activityForm.kind}
+                              onChange={(event) =>
+                                setActivityForm((current) => ({
+                                  ...current,
+                                  kind: event.target.value,
+                                }))
+                              }
+                            >
+                              <option value="BLOCK">Lesson content or code activity</option>
+                              <option value="QUIZ">Multiple-choice quiz</option>
+                            </select>
+                          </label>
+                          <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                            Activity title
+                            <input
+                              className={CONTROL_CLASS}
+                              maxLength={200}
+                              required
+                              value={activityForm.title}
+                              onChange={(event) =>
+                                setActivityForm((current) => ({
+                                  ...current,
+                                  title: event.target.value,
+                                }))
+                              }
+                            />
+                          </label>
+                        </section>
 
                         <hr className="border-border-light my-3" />
 
-                        <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                          Activity order
-                          <input
-                            className={CONTROL_CLASS}
-                            type="number"
-                            min="1"
-                            required
-                            value={activityForm.sequenceOrder}
-                            onChange={(event) =>
-                              setActivityForm((current) => ({
-                                ...current,
-                                sequenceOrder: event.target.value,
-                              }))
-                            }
-                          />
-                        </label>
+                        <section className="flex flex-col gap-3">
+                          <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
+                            Activity order
+                          </p>
+                          <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                            Position in lesson
+                            <input
+                              className={CONTROL_CLASS}
+                              type="number"
+                              min="1"
+                              required
+                              value={activityForm.sequenceOrder}
+                              onChange={(event) =>
+                                setActivityForm((current) => ({
+                                  ...current,
+                                  sequenceOrder: event.target.value,
+                                }))
+                              }
+                            />
+                          </label>
+                        </section>
 
                         {activityForm.kind === 'BLOCK' ? (
                           <>
                             <hr className="border-border-light my-3" />
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <section className="flex flex-col gap-3">
+                              <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
+                                Content
+                              </p>
+                              <div className="grid gap-4 sm:grid-cols-2">
+                                <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                  Content type
+                                  <select
+                                    className={CONTROL_CLASS}
+                                    value={activityForm.blockType}
+                                    onChange={(event) =>
+                                      setActivityForm((current) => ({
+                                        ...current,
+                                        blockType: event.target.value,
+                                      }))
+                                    }
+                                  >
+                                    {CONTENT_BLOCK_TYPES.map((type) => (
+                                      <option key={type.value} value={type.value}>
+                                        {type.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              </div>
+                              {activityForm.blockType === 'CODE' && (
+                                <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                  Programming language
+                                  <select
+                                    className={CONTROL_CLASS}
+                                    value={activityForm.language}
+                                    onChange={(event) =>
+                                      setActivityForm((current) => ({
+                                        ...current,
+                                        language: event.target.value,
+                                      }))
+                                    }
+                                  >
+                                    <option value="javascript">JavaScript</option>
+                                    <option value="python">Python</option>
+                                    <option value="java">Java</option>
+                                    <option value="cpp">C++</option>
+                                  </select>
+                                </label>
+                              )}
                               <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                                Content type
-                                <select
-                                  className={CONTROL_CLASS}
-                                  value={activityForm.blockType}
+                                {activityForm.blockType === 'IMAGE' ||
+                                activityForm.blockType === 'VIDEO'
+                                  ? 'Content URL'
+                                  : 'Content'}
+                                <textarea
+                                  className={`${CONTROL_CLASS} min-h-[120px]`}
+                                  required
+                                  value={activityForm.content}
                                   onChange={(event) =>
                                     setActivityForm((current) => ({
                                       ...current,
-                                      blockType: event.target.value,
+                                      content: event.target.value,
                                     }))
                                   }
-                                >
-                                  {CONTENT_BLOCK_TYPES.map((type) => (
-                                    <option key={type.value} value={type.value}>
-                                      {type.label}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                            </div>
-                            {activityForm.blockType === 'CODE' && (
-                              <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                                Programming language
-                                <select
-                                  className={CONTROL_CLASS}
-                                  value={activityForm.language}
-                                  onChange={(event) =>
-                                    setActivityForm((current) => ({
-                                      ...current,
-                                      language: event.target.value,
-                                    }))
+                                  placeholder={
+                                    activityForm.blockType === 'IMAGE' ||
+                                    activityForm.blockType === 'VIDEO'
+                                      ? 'Paste a publicly accessible URL'
+                                      : 'Write the lesson or code activity content'
                                   }
-                                >
-                                  <option value="javascript">JavaScript</option>
-                                  <option value="python">Python</option>
-                                  <option value="java">Java</option>
-                                  <option value="cpp">C++</option>
-                                </select>
+                                />
                               </label>
-                            )}
-                            <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                              {activityForm.blockType === 'IMAGE' ||
-                              activityForm.blockType === 'VIDEO'
-                                ? 'Content URL'
-                                : 'Content'}
-                              <textarea
-                                className={`${CONTROL_CLASS} min-h-[120px]`}
-                                required
-                                value={activityForm.content}
-                                onChange={(event) =>
-                                  setActivityForm((current) => ({
-                                    ...current,
-                                    content: event.target.value,
-                                  }))
-                                }
-                                placeholder={
-                                  activityForm.blockType === 'IMAGE' ||
-                                  activityForm.blockType === 'VIDEO'
-                                    ? 'Paste a publicly accessible URL'
-                                    : 'Write the lesson or code activity content'
-                                }
-                              />
-                            </label>
+                            </section>
                           </>
                         ) : (
                           <>
                             <hr className="border-border-light my-3" />
-                            <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                              Question
-                              <textarea
-                                className={`${CONTROL_CLASS} min-h-[88px]`}
-                                required
-                                value={activityForm.question}
-                                onChange={(event) =>
-                                  setActivityForm((current) => ({
-                                    ...current,
-                                    question: event.target.value,
-                                  }))
-                                }
-                              />
-                            </label>
-                            <fieldset className="flex flex-col gap-3">
-                              <legend className="mb-2 font-display text-[14px] font-bold text-text-primary">
-                                Answer options
-                              </legend>
-                              {activityForm.options.map((option, index) => (
-                                <label
-                                  key={`option-${index}`}
-                                  className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary"
-                                >
-                                  Option {index + 1}
-                                  <input
-                                    className={CONTROL_CLASS}
-                                    required
-                                    value={option}
-                                    onChange={(event) =>
-                                      setActivityForm((current) => ({
-                                        ...current,
-                                        options: current.options.map((value, optionIndex) =>
-                                          optionIndex === index ? event.target.value : value,
-                                        ),
-                                      }))
-                                    }
-                                  />
-                                </label>
-                              ))}
-                            </fieldset>
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <section className="flex flex-col gap-3">
+                              <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
+                                Quiz settings
+                              </p>
                               <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                                Correct answer
-                                <select
-                                  className={CONTROL_CLASS}
-                                  value={activityForm.correctIndex}
-                                  onChange={(event) =>
-                                    setActivityForm((current) => ({
-                                      ...current,
-                                      correctIndex: event.target.value,
-                                    }))
-                                  }
-                                >
-                                  {activityForm.options.map((_, index) => (
-                                    <option key={`answer-${index}`} value={index}>
-                                      Option {index + 1}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                              <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                                Passing score (%)
-                                <input
-                                  className={CONTROL_CLASS}
-                                  type="number"
-                                  min="1"
-                                  max="100"
+                                Question
+                                <textarea
+                                  className={`${CONTROL_CLASS} min-h-[88px]`}
                                   required
-                                  value={activityForm.passingScore}
+                                  value={activityForm.question}
                                   onChange={(event) =>
                                     setActivityForm((current) => ({
                                       ...current,
-                                      passingScore: event.target.value,
+                                      question: event.target.value,
                                     }))
                                   }
                                 />
                               </label>
-                            </div>
+                              <fieldset className="flex flex-col gap-3">
+                                <legend className="mb-2 font-display text-[14px] font-bold text-text-primary">
+                                  Answer options
+                                </legend>
+                                {activityForm.options.map((option, index) => (
+                                  <label
+                                    key={`option-${index}`}
+                                    className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary"
+                                  >
+                                    Option {index + 1}
+                                    <input
+                                      className={CONTROL_CLASS}
+                                      required
+                                      value={option}
+                                      onChange={(event) =>
+                                        setActivityForm((current) => ({
+                                          ...current,
+                                          options: current.options.map((value, optionIndex) =>
+                                            optionIndex === index ? event.target.value : value,
+                                          ),
+                                        }))
+                                      }
+                                    />
+                                  </label>
+                                ))}
+                              </fieldset>
+                              <div className="grid gap-4 sm:grid-cols-2">
+                                <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                  Correct answer
+                                  <select
+                                    className={CONTROL_CLASS}
+                                    value={activityForm.correctIndex}
+                                    onChange={(event) =>
+                                      setActivityForm((current) => ({
+                                        ...current,
+                                        correctIndex: event.target.value,
+                                      }))
+                                    }
+                                  >
+                                    {activityForm.options.map((_, index) => (
+                                      <option key={`answer-${index}`} value={index}>
+                                        Option {index + 1}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                                <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                  Passing score (%)
+                                  <input
+                                    className={CONTROL_CLASS}
+                                    type="number"
+                                    min="1"
+                                    max="100"
+                                    required
+                                    value={activityForm.passingScore}
+                                    onChange={(event) =>
+                                      setActivityForm((current) => ({
+                                        ...current,
+                                        passingScore: event.target.value,
+                                      }))
+                                    }
+                                  />
+                                </label>
+                              </div>
+                            </section>
                           </>
                         )}
 
                         <hr className="border-border-light my-3" />
 
-                        <label className="flex items-center gap-2 font-display text-[14px] text-text-primary">
-                          <input
-                            type="checkbox"
-                            checked={activityForm.published}
-                            onChange={(event) =>
-                              setActivityForm((current) => ({
-                                ...current,
-                                published: event.target.checked,
-                              }))
-                            }
-                          />
-                          Publish immediately
-                        </label>
-                        <div className="flex flex-wrap gap-3">
-                          <button
-                            type="submit"
-                            disabled={savingActivity || activityLoading}
-                            className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black disabled:opacity-50"
-                          >
-                            {savingActivity
-                              ? 'SAVING…'
-                              : activityLoading
-                                ? 'LOADING ACTIVITIES…'
-                                : 'SAVE ACTIVITY'}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={savingActivity}
-                            onClick={() => setActivityFormOpen(false)}
-                            className="min-h-11 rounded-[9px] border border-border-light px-4 font-display text-[13px] font-bold text-aktif-navy disabled:opacity-50"
-                          >
-                            CANCEL
-                          </button>
-                        </div>
+                        <section className="flex flex-col gap-3">
+                          <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
+                            Publish
+                          </p>
+                          <label className="flex items-center gap-2 font-display text-[14px] text-text-primary">
+                            <input
+                              type="checkbox"
+                              checked={activityForm.published}
+                              onChange={(event) =>
+                                setActivityForm((current) => ({
+                                  ...current,
+                                  published: event.target.checked,
+                                }))
+                              }
+                            />
+                            Publish immediately
+                          </label>
+                          <div className="flex flex-wrap gap-3">
+                            <button
+                              type="submit"
+                              disabled={savingActivity || activityLoading}
+                              className="min-h-11 rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black disabled:opacity-50"
+                            >
+                              {savingActivity
+                                ? 'SAVING…'
+                                : activityLoading
+                                  ? 'LOADING ACTIVITIES…'
+                                  : 'SAVE ACTIVITY'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={savingActivity}
+                              onClick={() => setActivityFormOpen(false)}
+                              className="min-h-11 rounded-[9px] border border-border-light px-4 font-display text-[13px] font-bold text-aktif-navy disabled:opacity-50"
+                            >
+                              CANCEL
+                            </button>
+                          </div>
+                        </section>
                       </form>
                     )}
                       </section>
