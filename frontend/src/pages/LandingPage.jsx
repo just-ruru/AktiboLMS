@@ -282,28 +282,6 @@ export function LandingPage() {
               </Link>
             </article>
 
-            <article className="min-h-[336px] rounded-2xl bg-surface-light p-8">
-              <p className="text-[11px] font-bold text-text-secondary">FIND YOUR FIT</p>
-
-              <h2 className="mt-4 text-[32px] font-semibold leading-[1.45]">
-                Your goals.
-                <br />
-                Your next step.
-              </h2>
-
-              <p className="mt-3 text-[16px] leading-[1.45] text-text-secondary">
-                Review pricing before you get started
-                <br />
-                and choose what works for you.
-              </p>
-
-              <Link
-                to="/pricing"
-                className="mt-4 inline-flex h-[52px] items-center rounded-lg border border-[#dee4ee] bg-white px-5 font-semibold text-aktif-navy transition hover:-translate-y-0.5 hover:bg-slate-50"
-              >
-                View pricing
-              </Link>
-            </article>
           </div>
         </section>
 
@@ -378,10 +356,6 @@ export function LandingPage() {
                 {
                   to: '/courses',
                   label: 'Courses',
-                },
-                {
-                  to: '/pricing',
-                  label: 'Pricing',
                 },
                 {
                   to: '/login',

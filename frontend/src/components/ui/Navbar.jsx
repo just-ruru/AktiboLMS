@@ -13,11 +13,6 @@ const NAV_LINKS = [
     label: 'COURSES',
     width: 'w-[144px]',
   },
-  {
-    to: '/pricing',
-    label: 'PRICING',
-    width: 'w-[128px]',
-  },
 ]
 
 export function Navbar({

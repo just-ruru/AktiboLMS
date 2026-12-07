@@ -7,10 +7,6 @@ export function SiteFooter({ accountLabel = 'Log in', accountPath = '/login' }) 
       to: '/courses',
     },
     {
-      label: 'Pricing',
-      to: '/pricing',
-    },
-    {
       label: accountLabel,
       to: accountPath,
     },

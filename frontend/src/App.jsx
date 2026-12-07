@@ -7,7 +7,6 @@ import { EditProfile } from './pages/EditProfile'
 import { AccountSecurity } from './pages/AccountSecurity'
 import { ChooseRole } from './pages/ChooseRole'
 import { LandingPage } from './pages/LandingPage'
-import { Pricing } from './pages/Pricing'
 import { HelpSupport } from './pages/HelpSupport'
 import { NotFound } from './pages/NotFound'
 import { StudentCourses } from './pages/student/StudentCourses'
@@ -54,8 +53,6 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
         <Route path="/choose-role" element={<ChooseRole />} />
-
-        <Route path="/pricing" element={<Pricing />} />
 
         <Route path="/help" element={<HelpSupport />} />
 
