@@ -6,7 +6,6 @@ import { AccountProfile } from './pages/AccountProfile'
 import { EditProfile } from './pages/EditProfile'
 import { AccountSecurity } from './pages/AccountSecurity'
 import { ChooseRole } from './pages/ChooseRole'
-import { InstructorAccountProfile } from './pages/InstructorAccountProfile'
 import { LandingPage } from './pages/LandingPage'
 import { Pricing } from './pages/Pricing'
 import { HelpSupport } from './pages/HelpSupport'
@@ -74,7 +73,7 @@ function App() {
         </Route>
 
         <Route element={<RequireAuth allowedRoles={['INSTRUCTOR']} />}>
-          <Route path="/account/instructor-profile" element={<InstructorAccountProfile />} />
+          <Route path="/account/instructor-profile" element={<AccountProfile />} />
           <Route path="/instructor/courses" element={<InstructorCourses />} />
           <Route
             path="/instructor/courses/subjects"
