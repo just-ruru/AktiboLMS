@@ -235,6 +235,35 @@ export function StudentInteractiveLesson() {
             {module &&
               `${lesson ? `Lesson ${lesson.sequenceOrder} · ` : ''}Module ${module.sequenceOrder} · ${orderedActivities.length} activities`}
           </p>
+
+          {lessonId && lessonProgress && lessonProgress.totalActivities && lessonProgress.totalActivities > 0 && (
+            <div className="mt-3 w-full">
+              <p className="font-display text-[11px] font-bold text-text-secondary mb-1">
+                Lesson progress
+              </p>
+              <div className="w-full h-2 bg-surface-light rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-aktif-gold transition-all duration-500"
+                  style={{
+                    width: lessonProgress.completed
+                      ? '100%'
+                      : `${Math.round(
+                          (lessonProgress.completedActivities / lessonProgress.totalActivities) *
+                            100,
+                        )}%`,
+                  }}
+                />
+              </div>
+              <p className="font-display text-[11px] text-text-secondary mt-1 text-right">
+                {lessonProgress.completed
+                  ? '100% complete'
+                  : `${Math.round(
+                      (lessonProgress.completedActivities / lessonProgress.totalActivities) *
+                        100,
+                    )}% complete`}
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
