@@ -91,4 +91,11 @@ public class EnrollmentService {
         enrollment.setStatus(status);
         return new EnrollmentResponse(enrollmentRepository.save(enrollment));
     }
+
+    @Transactional(readOnly = true)
+    public boolean isStudentEnrolledInCourse(Long studentId, Long courseId) {
+        return enrollmentRepository.findByStudentIdAndCourseId(studentId, courseId)
+                .map(e -> e.getStatus() == EnrollmentStatus.ENROLLED)
+                .orElse(false);
+    }
 }

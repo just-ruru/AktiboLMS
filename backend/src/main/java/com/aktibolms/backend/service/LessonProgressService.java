@@ -8,9 +8,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -77,9 +81,18 @@ public class LessonProgressService {
         List<Map<String, Object>> activities = new ArrayList<>();
         int completedCount = 0;
 
-        for (LessonContentBlock block : blockRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId)) {
-            boolean completed = activityProgressRepository
-                    .findByStudentIdAndBlockId(student.getId(), block.getId()).isPresent();
+        List<LessonContentBlock> blocks = blockRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId);
+        List<Quiz> quizzes = quizRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId);
+
+        Set<Long> completedBlockIds = completedBlockIds(student.getId(), blocks);
+        Set<Long> passedQuizIds = passedQuizIds(student.getId(), quizzes);
+
+        Map<Long, Integer> sequenceByActivity = new HashMap<>();
+        blocks.forEach(block -> sequenceByActivity.put(block.getId(), block.getSequenceOrder()));
+        quizzes.forEach(quiz -> sequenceByActivity.put(quiz.getId(), quiz.getSequenceOrder()));
+
+        for (LessonContentBlock block : blocks) {
+            boolean completed = completedBlockIds.contains(block.getId());
             if (completed) completedCount++;
             Map<String, Object> activity = new LinkedHashMap<>();
             activity.put("activityType", "BLOCK");
@@ -87,9 +100,8 @@ public class LessonProgressService {
             activity.put("completed", completed);
             activities.add(activity);
         }
-        for (Quiz quiz : quizRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId)) {
-            boolean completed = quizAttemptRepository.existsByStudentIdAndQuizIdAndPassedTrue(
-                    student.getId(), quiz.getId());
+        for (Quiz quiz : quizzes) {
+            boolean completed = passedQuizIds.contains(quiz.getId());
             if (completed) completedCount++;
             Map<String, Object> activity = new LinkedHashMap<>();
             activity.put("activityType", "QUIZ");
@@ -99,7 +111,8 @@ public class LessonProgressService {
         }
 
         activities.sort((first, second) -> Integer.compare(
-                sequenceOrder(lessonId, first), sequenceOrder(lessonId, second)));
+                sequenceByActivity.getOrDefault((Long) first.get("activityId"), Integer.MAX_VALUE),
+                sequenceByActivity.getOrDefault((Long) second.get("activityId"), Integer.MAX_VALUE)));
         int total = activities.size();
         boolean completed = total > 0 && completedCount == total;
         boolean persistedCompletion = lessonProgressRepository
@@ -121,10 +134,11 @@ public class LessonProgressService {
         int total = blocks.size() + quizzes.size();
         if (total == 0) return;
 
-        boolean blocksComplete = blocks.stream().allMatch(block -> activityProgressRepository
-                .findByStudentIdAndBlockId(student.getId(), block.getId()).isPresent());
-        boolean quizzesComplete = quizzes.stream().allMatch(quiz -> quizAttemptRepository
-                .existsByStudentIdAndQuizIdAndPassedTrue(student.getId(), quiz.getId()));
+        Set<Long> completedBlockIds = completedBlockIds(student.getId(), blocks);
+        Set<Long> passedQuizIds = passedQuizIds(student.getId(), quizzes);
+
+        boolean blocksComplete = blocks.isEmpty() || completedBlockIds.size() == blocks.size();
+        boolean quizzesComplete = quizzes.isEmpty() || passedQuizIds.size() == quizzes.size();
         if (!blocksComplete || !quizzesComplete) return;
 
         if (lessonProgressRepository.findByStudentIdAndLessonId(student.getId(), lessonId).isEmpty()) {
@@ -137,26 +151,52 @@ public class LessonProgressService {
         CourseModule module = lesson.getModule();
         List<Lesson> publishedLessons = lessonRepository
                 .findByModuleIdAndPublishedTrueOrderBySequenceOrderAsc(module.getId());
-        if (!publishedLessons.isEmpty() && publishedLessons.stream().allMatch(item ->
-                lessonProgressRepository.existsByStudentIdAndLessonId(student.getId(), item.getId()))) {
-            StudentProgress moduleProgress = moduleProgressRepository
-                    .findByStudentIdAndModuleId(student.getId(), module.getId())
-                    .orElseGet(() -> {
-                        StudentProgress created = new StudentProgress();
-                        created.setStudent(student);
-                        created.setModule(module);
-                        created.setStartedAt(LocalDateTime.now());
-                        return created;
-                    });
-            moduleProgress.setStatus(ProgressStatus.COMPLETED);
-            if (moduleProgress.getStartedAt() == null) {
-                moduleProgress.setStartedAt(LocalDateTime.now());
+        if (!publishedLessons.isEmpty()) {
+            Set<Long> lessonIds = publishedLessons.stream().map(Lesson::getId).collect(Collectors.toSet());
+            Set<Long> completedLessonIds = new HashSet<>();
+            for (StudentLessonProgress p : lessonProgressRepository.findByStudentIdAndLessonIdIn(student.getId(), new ArrayList<>(lessonIds))) {
+                completedLessonIds.add(p.getLesson().getId());
             }
-            if (moduleProgress.getCompletedAt() == null) {
-                moduleProgress.setCompletedAt(LocalDateTime.now());
+            if (publishedLessons.stream().allMatch(l -> completedLessonIds.contains(l.getId()))) {
+                StudentProgress moduleProgress = moduleProgressRepository
+                        .findByStudentIdAndModuleId(student.getId(), module.getId())
+                        .orElseGet(() -> {
+                            StudentProgress created = new StudentProgress();
+                            created.setStudent(student);
+                            created.setModule(module);
+                            created.setStartedAt(LocalDateTime.now());
+                            return created;
+                        });
+                moduleProgress.setStatus(ProgressStatus.COMPLETED);
+                if (moduleProgress.getStartedAt() == null) {
+                    moduleProgress.setStartedAt(LocalDateTime.now());
+                }
+                if (moduleProgress.getCompletedAt() == null) {
+                    moduleProgress.setCompletedAt(LocalDateTime.now());
+                }
+                moduleProgressRepository.save(moduleProgress);
             }
-            moduleProgressRepository.save(moduleProgress);
         }
+    }
+
+    private Set<Long> completedBlockIds(Long studentId, List<LessonContentBlock> blocks) {
+        Set<Long> blockIds = blocks.stream().map(LessonContentBlock::getId).collect(Collectors.toSet());
+        if (blockIds.isEmpty()) return Set.of();
+        Set<Long> completed = new HashSet<>();
+        for (StudentActivityProgress p : activityProgressRepository.findByStudentIdAndBlockIdIn(studentId, new ArrayList<>(blockIds))) {
+            completed.add(p.getBlock().getId());
+        }
+        return completed;
+    }
+
+    private Set<Long> passedQuizIds(Long studentId, List<Quiz> quizzes) {
+        Set<Long> quizIds = quizzes.stream().map(Quiz::getId).collect(Collectors.toSet());
+        if (quizIds.isEmpty()) return Set.of();
+        Set<Long> passed = new HashSet<>();
+        for (QuizAttempt qa : quizAttemptRepository.findByStudentIdAndQuizIdInAndPassedTrue(studentId, new ArrayList<>(quizIds))) {
+            passed.add(qa.getQuiz().getId());
+        }
+        return passed;
     }
 
     public void completeSuccessfulCodeActivity(Student student, LessonContentBlock block) {
@@ -178,15 +218,6 @@ public class LessonProgressService {
     private boolean codeActivityHasSuccessfulRun(Long studentId, Long blockId) {
         return codeSubmissionRepository.existsByStudentIdAndActivityBlock_IdAndStatusAndPassedTrue(
                 studentId, blockId, CodeSubmissionStatus.COMPLETED);
-    }
-
-    private int sequenceOrder(Long lessonId, Map<String, Object> progress) {
-        Long activityId = (Long) progress.get("activityId");
-        if ("QUIZ".equals(progress.get("activityType"))) {
-            return quizRepository.findById(activityId).map(Quiz::getSequenceOrder).orElse(Integer.MAX_VALUE);
-        }
-        return blockRepository.findById(activityId).map(LessonContentBlock::getSequenceOrder)
-                .orElse(Integer.MAX_VALUE);
     }
 
     private Student findActiveStudent(Long studentId) {

@@ -4,12 +4,13 @@ import { expect, test } from '@playwright/test'
  * Live end-to-end test against the real backend (http://localhost:8080).
  * No mocked API routes — every call hits the live server.
  *
- * Uses existing course 4 (CSIT001), module 1, lesson 1 which already has
- * a text block and quiz seeded. Tests the full instructor -> student flow.
+ * Uses existing course 5 (CSIT002), module 2, lesson 2 ("Summarizing data")
+ * which already has a text block and quiz seeded. Tests the full instructor
+ * -> student flow.
  *
  * Flow:
- * 1. Instructor logs in, opens module editor for course 4 / module 1
- * 2. Instructor ensures module 1 and lesson 1 are published (idempotent)
+ * 1. Instructor logs in, opens module editor for course 5 / module 2
+ * 2. Instructor ensures module 2 and lesson 2 are published (idempotent)
  * 3. Instructor adds a code block via palette click and publishes it
  * 4. Instructor previews the lesson
  * 5. Student (fresh page) logs in, enrolls in course, views lesson, takes quiz, completes lesson
@@ -20,9 +21,9 @@ const INSTRUCTOR_PASSWORD = 'Instructor123!'
 const STUDENT_EMAIL = 'alice@aktibo.edu'
 const STUDENT_PASSWORD = 'Student123!'
 
-const COURSE_ID = '4'
-const MODULE_ID = '1'
-const LESSON_ID = '1'
+const COURSE_ID = '5'
+const MODULE_ID = '2'
+const LESSON_ID = '2'
 const STUDENT_ID = '75'
 
 // Unique activity name to avoid conflicts with leftover data from prior runs
@@ -52,7 +53,7 @@ async function loginAsStudent(page) {
   return session.accessToken
 }
 
-// Ensure module 1 is published (idempotent across test runs)
+// Ensure module 2 is published (idempotent across test runs)
 async function ensureModulePublished(page, token) {
   const modulesResp = await page.request.get(
     `http://localhost:8080/api/courses/${COURSE_ID}/modules/manage`,
@@ -120,20 +121,20 @@ test('instructor builds multi-block lesson and student completes it', async ({
   // ============ INSTRUCTOR FLOW ============
   const instructorToken = await loginAsInstructor(page)
 
-  // Open the module editor for course 4
+  // Open the module editor for course 5
   await page.goto(`/instructor/courses/modules?courseId=${COURSE_ID}`)
-  await expect(page.getByRole('heading', { name: 'Information Management' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Data Analytics' })).toBeVisible()
 
-  // Manage lessons for module 1 (expands the module so its lessons are visible)
+  // Manage lessons for module 2 (expands the module so its lessons are visible)
   await page.getByRole('button', { name: 'MANAGE LESSONS' }).first().click()
 
-  // Ensure module 1 and lesson 1 are published so students can access them
+  // Ensure module 2 and lesson 2 are published so students can access them
   await ensureModulePublished(page, instructorToken)
   await ensureLessonPublished(page, instructorToken)
 
   // Verify existing blocks load (text block + quiz)
-  await expect(page.getByText('Relational databases').first()).toBeVisible()
-  await expect(page.getByText('Identify keys').first()).toBeVisible()
+  await expect(page.getByText('Summarizing data').first()).toBeVisible()
+  await expect(page.getByText('Compute a mean').first()).toBeVisible()
 
   // Add a code block via palette click
   await page.getByRole('button', { name: 'Code block' }).click()
@@ -141,7 +142,16 @@ test('instructor builds multi-block lesson and student completes it', async ({
   await expect(form).toBeVisible({ timeout: 10000 })
   await expect(page.getByLabel('Content type')).toHaveValue('CODE')
   await page.getByLabel('Activity title').fill(ACTIVITY_TITLE)
-  await page.getByRole('textbox', { name: 'Content' }).fill('console.log("Hello from live E2E!")')
+  // Wait for Monaco editor to mount asynchronously, then set its value via
+  // the exposed editor instance (contenteditable div can't be driven by
+  // Playwright's fill()/click() due to Monaco's event interception).
+  await page.waitForFunction(() => !!window.__monacoEditor, { timeout: 15000 })
+  await page.evaluate((content) => {
+    const ed = window.__monacoEditor
+    if (!ed) throw new Error('No Monaco editor instance exposed on window')
+    ed.setValue(content)
+    ed.focus()
+  }, 'console.log("Hello from live E2E!")')
   await page.getByRole('button', { name: 'SAVE ACTIVITY' }).click()
   await expect(page.getByText(ACTIVITY_TITLE).first()).toBeVisible()
 
@@ -152,10 +162,10 @@ test('instructor builds multi-block lesson and student completes it', async ({
 
   // Preview the lesson
   await page.getByRole('button', { name: 'PREVIEW' }).click()
-  const preview = page.getByRole('region', { name: 'Learner preview: Relational databases' })
+  const preview = page.getByRole('region', { name: 'Learner preview: Summarizing data' })
   await expect(preview).toBeVisible()
-  await expect(preview.getByText('A relational database stores related data')).toBeVisible()
-  await expect(preview.getByText('Which key uniquely identifies a row?')).toBeVisible()
+  await expect(preview.getByText('A useful summary starts with a clear question')).toBeVisible()
+  await expect(preview.getByText('Which measure is the sum divided by the number of values?')).toBeVisible()
   await expect(preview).not.toContainText('correctIndex')
 
   // ============ STUDENT FLOW ============
@@ -191,7 +201,7 @@ test('instructor builds multi-block lesson and student completes it', async ({
     return Promise.all([blocksResp, quizzesResp, progressResp])
   }
 
-  const lessonHeading = studentPage.getByRole('heading', { name: 'Relational databases', level: 1 })
+  const lessonHeading = studentPage.getByRole('heading', { name: 'Summarizing data', level: 1 })
 
   let lessonLoaded = false
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -226,7 +236,7 @@ test('instructor builds multi-block lesson and student completes it', async ({
     ).toBeVisible()
   } else {
     // Answer the quiz
-    await studentPage.getByLabel('Primary key').first().check()
+    await studentPage.getByLabel('Mean').first().check()
     await studentPage.getByRole('button', { name: 'CHECK ANSWERS' }).first().click()
     await expect(studentPage.getByText('Correct', { exact: true }).first()).toBeVisible()
 

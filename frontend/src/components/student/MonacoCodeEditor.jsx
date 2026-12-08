@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Editor } from '@monaco-editor/react'
-
-const LANGUAGES = [
-  { value: 'javascript', label: 'JavaScript' },
-  { value: 'python', label: 'Python' },
-  { value: 'java', label: 'Java' },
-  { value: 'cpp', label: 'C++' },
-]
+import { LANGUAGES } from '../../lib/codeLanguages'
 
 const MONACO_LANGUAGE_MAP = {
   javascript: 'javascript',
@@ -51,6 +45,11 @@ export function MonacoCodeEditor({
     editorRef.current = editorInstance
     isMounted.current = true
     editorInstance.focus()
+    // Expose editor instance for E2E testing (contenteditable div can't be
+    // driven by Playwright's fill()/click() due to Monaco's event interception).
+    if (typeof window !== 'undefined' && window.__monacoEditor === undefined) {
+      window.__monacoEditor = editorInstance
+    }
   }
 
   // Sync externally-driven value changes (e.g. initial block content)

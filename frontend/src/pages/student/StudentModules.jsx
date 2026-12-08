@@ -9,6 +9,7 @@ export function StudentModules() {
   const [searchParams] = useSearchParams()
   const requestedCourseId = Number(searchParams.get('courseId'))
   const [courses, setCourses] = useState([])
+  const [assignments, setAssignments] = useState([])
 
   const [selected, setSelected] = useState(null)
 
@@ -24,12 +25,11 @@ export function StudentModules() {
 
   useEffect(() => {
     let active = true
-    backend
-      .getCourses()
-      .then((data) => {
+    Promise.all([backend.getCourses(), backend.getCourseAssignments()])
+      .then(([data, loadedAssignments]) => {
         if (!active) return
-
         setCourses(data)
+        setAssignments(loadedAssignments)
         setSelected(
           data.find((course) => course.id === requestedCourseId) ?? data[0] ?? null,
         )
@@ -37,14 +37,10 @@ export function StudentModules() {
       })
       .catch(() => {
         if (!active) return
-
         setStatus('error')
         setMessage("We couldn't load the course catalogue. Please try again.")
       })
-
-    return () => {
-      active = false
-    }
+    return () => { active = false }
   }, [requestedCourseId])
 
   useEffect(() => {
@@ -119,6 +115,20 @@ export function StudentModules() {
         </p>
 
         <div className="flex min-h-[62px] flex-col items-start gap-4 pt-[6px] sm:flex-row">
+          <div className="flex items-center gap-2">
+            <Link
+              to="/courses"
+              className="flex items-center gap-1.5 font-display text-[13px] font-bold text-aktif-gold hover:text-aktif-gold/80 transition-colors"
+            >
+              ← Courses
+            </Link>
+            {selected && (
+              <>
+                <span className="text-aktif-gold/50">/</span>
+                <span className="font-display text-[13px] font-bold text-text-inverse">{selected.courseCode}</span>
+              </>
+            )}
+          </div>
           <h1 className="font-['Castoro_Titling'] text-[32px] leading-tight text-text-inverse sm:text-[38px]">
             {selected?.courseTitle ?? 'Course modules'}
           </h1>
@@ -138,6 +148,43 @@ export function StudentModules() {
             ? `${selected.units} units  ·  ${publishedModules.length} published modules`
             : 'No course is available to show modules for.'}
         </p>
+
+        {selected && (() => {
+          const courseAssignments = assignments.filter((a) => a.courseId === selected.id)
+          const instructors = [...new Set(courseAssignments.map((a) => a.instructorName || a.instructorCode).filter(Boolean))]
+          const semesters = [...new Set(courseAssignments.map((a) => a.semester).filter(Boolean))]
+          const years = [...new Set(courseAssignments.map((a) => a.academicYear).filter(Boolean))]
+          return (
+            <div className="mx-auto max-w-page px-5 sm:px-8 lg:px-16">
+              <section className="flex flex-col gap-3 rounded-2xl border border-border-light bg-aktif-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 mt-4">
+                <div className="flex flex-col gap-1.5">
+                  <p className="font-display text-[11px] font-bold text-text-secondary">COURSE DETAILS</p>
+                  <div className="flex flex-wrap items-center gap-4 text-sm">
+                    {instructors.length > 0 && (
+                      <span className="flex items-center gap-1.5 font-display text-[13px] text-text-primary">
+                        <svg className="w-4 h-4 text-aktif-navy" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                        Instructor: {instructors.join(', ')}
+                      </span>
+                    )}
+                    {(semesters.length > 0 || years.length > 0) && (
+                      <span className="flex items-center gap-1.5 font-display text-[13px] text-text-secondary">
+                        <svg className="w-4 h-4 text-aktif-navy" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        {semesters.join(', ')} {years.join(', ')}
+                      </span>
+                    )}
+                    {instructors.length === 0 && semesters.length === 0 && years.length === 0 && (
+                      <span className="font-display text-[13px] text-text-secondary">No assignment details available</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-text-secondary">
+                  <svg className="w-4 h-4 text-aktif-navy" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                  Classmates list requires additional backend endpoint
+                </div>
+              </section>
+            </div>
+          )
+        })()}
       </section>
 
       <main className="mx-auto w-full max-w-page flex-1 px-4 pt-8 sm:px-6 lg:px-10">

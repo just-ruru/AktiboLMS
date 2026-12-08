@@ -193,9 +193,11 @@ The current worktree has one pending code change (`frontend/src/pages/student/St
 
 ## Still needs to be done (carried over)
 
-1. **Verify Opera CORS fix in Opera GX.** Restart the backend (to deploy the
-   CORS fix), then retry login and course access in Opera GX. Capture the
-   OPTIONS status and response headers if it still fails.
+1. **Opera CORS fix verified.** Backend restarted with CORS fix (`253e6b75`).
+   OPTIONS preflight returns HTTP 200 with `Access-Control-Allow-Origin:
+   http://localhost:5173`, `Access-Control-Allow-Credentials: true`, and
+   explicit `Access-Control-Allow-Headers: Authorization, Content-Type`. Login
+   endpoint responds correctly (400 for bad credentials, not 500).
 2. **Verify real code execution.** Resolve or replace the external runner's
    401/403 failure, then run a harmless lesson code activity against the real
    backend and confirm output and progress.

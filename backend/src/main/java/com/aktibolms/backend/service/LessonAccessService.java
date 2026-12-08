@@ -6,6 +6,12 @@ import com.aktibolms.backend.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 @Service
 @Transactional(readOnly = true)
 public class LessonAccessService {
@@ -44,24 +50,50 @@ public class LessonAccessService {
         if (lesson.getAccessOverride() == LessonAccessOverride.UNLOCKED) return true;
 
         if (course.isModulesSequential()) {
-            boolean previousModuleIncomplete = moduleRepository
-                    .findByCourseIdAndIsArchivedFalseOrderBySequenceOrderAsc(course.getId())
-                    .stream()
+            List<CourseModule> allModules = moduleRepository
+                    .findByCourseIdAndIsArchivedFalseOrderBySequenceOrderAsc(course.getId());
+            List<CourseModule> previousModules = allModules.stream()
                     .filter(CourseModule::isPublished)
                     .filter(previous -> previous.getSequenceOrder() < module.getSequenceOrder())
-                    .anyMatch(previous -> moduleProgressRepository
-                            .findByStudentIdAndModuleId(studentId, previous.getId())
-                            .map(progress -> progress.getStatus() != ProgressStatus.COMPLETED)
-                            .orElse(true));
+                    .toList();
+
+            boolean previousModuleIncomplete = false;
+            if (!previousModules.isEmpty()) {
+                Set<Long> previousModuleIds = previousModules.stream()
+                        .map(CourseModule::getId).collect(Collectors.toSet());
+                List<StudentProgress> progresses = moduleProgressRepository
+                        .findByStudentIdAndModuleIdIn(studentId, new ArrayList<>(previousModuleIds));
+                Set<Long> completedModuleIds = new HashSet<>();
+                for (StudentProgress p : progresses) {
+                    if (p.getStatus() == ProgressStatus.COMPLETED) {
+                        completedModuleIds.add(p.getModule().getId());
+                    }
+                }
+                previousModuleIncomplete = previousModules.stream()
+                        .anyMatch(previous -> !completedModuleIds.contains(previous.getId()));
+            }
             if (previousModuleIncomplete) return false;
         }
 
         if (module.isLessonsSequential()) {
-            return lessonRepository.findByModuleIdAndPublishedTrueOrderBySequenceOrderAsc(module.getId())
-                    .stream()
+            List<Lesson> allLessons = lessonRepository
+                    .findByModuleIdAndPublishedTrueOrderBySequenceOrderAsc(module.getId());
+            List<Lesson> previousLessons = allLessons.stream()
                     .filter(previous -> previous.getSequenceOrder() < lesson.getSequenceOrder())
-                    .noneMatch(previous -> !lessonProgressRepository
-                            .existsByStudentIdAndLessonId(studentId, previous.getId()));
+                    .toList();
+
+            if (!previousLessons.isEmpty()) {
+                Set<Long> previousLessonIds = previousLessons.stream()
+                        .map(Lesson::getId).collect(Collectors.toSet());
+                List<StudentLessonProgress> progresses = lessonProgressRepository
+                        .findByStudentIdAndLessonIdIn(studentId, new ArrayList<>(previousLessonIds));
+                Set<Long> completedLessonIds = new HashSet<>();
+                for (StudentLessonProgress p : progresses) {
+                    completedLessonIds.add(p.getLesson().getId());
+                }
+                return previousLessons.stream().allMatch(l -> completedLessonIds.contains(l.getId()));
+            }
+            return true;
         }
         return true;
     }

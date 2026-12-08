@@ -2,6 +2,7 @@ package com.aktibolms.backend.controller;
 
 import com.aktibolms.backend.dto.request.QuizRequest;
 import com.aktibolms.backend.dto.request.QuizSubmissionRequest;
+import com.aktibolms.backend.dto.response.QuizAttemptResponse;
 import com.aktibolms.backend.dto.response.QuizResponse;
 import com.aktibolms.backend.service.QuizService;
 import jakarta.validation.Valid;
@@ -84,5 +85,11 @@ public class QuizController {
     public ResponseEntity<Map<String, Object>> submit(
             @PathVariable Long quizId, @Valid @RequestBody QuizSubmissionRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(quizService.submit(quizId, request));
+    }
+
+    @GetMapping("/api/students/{studentId}/quiz-attempts")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId)")
+    public ResponseEntity<List<QuizAttemptResponse>> getStudentQuizAttempts(@PathVariable Long studentId) {
+        return ResponseEntity.ok(quizService.getStudentQuizAttempts(studentId));
     }
 }

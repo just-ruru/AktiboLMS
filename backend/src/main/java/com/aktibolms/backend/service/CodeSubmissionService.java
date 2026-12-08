@@ -7,9 +7,6 @@ import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,22 +28,29 @@ public class CodeSubmissionService {
     private final LessonAccessService lessonAccessService;
     private final LessonProgressService lessonProgressService;
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final String pistonUrl;
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private static final String WANDBOX_URL = "https://wandbox.org/api/compile.json";
+
+    // Wandbox compiler names (from /api/list.json)
+    private static final Map<String, String> WANDBOX_COMPILERS = Map.of(
+            "javascript", "nodejs-20.17.0",
+            "python", "cpython-3.12.16",
+            "java", "openjdk-jdk-21+35",
+            "cpp", "gcc-13.2.0"
+    );
 
     public CodeSubmissionService(CodeSubmissionRepository submissionRepository,
                                  StudentRepository studentRepository,
                                  CourseModuleRepository moduleRepository,
                                  LessonContentBlockRepository blockRepository,
                                  LessonAccessService lessonAccessService,
-                                 LessonProgressService lessonProgressService,
-                                 @Value("${app.code-runner.url:https://emkc.org/api/v2/piston}") String pistonUrl) {
+                                 LessonProgressService lessonProgressService) {
         this.submissionRepository = submissionRepository;
         this.studentRepository = studentRepository;
         this.moduleRepository = moduleRepository;
         this.blockRepository = blockRepository;
         this.lessonAccessService = lessonAccessService;
         this.lessonProgressService = lessonProgressService;
-        this.pistonUrl = pistonUrl.replaceAll("/+$", "");
     }
 
     public CodeSubmissionResponse submit(Long courseId, Long moduleId,
@@ -74,40 +78,42 @@ public class CodeSubmissionService {
         submission.setSourceCode(request.getSourceCode());
 
         try {
-            ObjectNode payload = objectMapper.createObjectNode();
-            payload.put("language", submission.getLanguage());
-            payload.put("version", "*");
-            ArrayNode files = payload.putArray("files");
-            ObjectNode file = files.addObject();
-            file.put("name", filenameFor(submission.getLanguage()));
-            file.put("content", request.getSourceCode());
-            payload.put("stdin", request.getStdin() == null ? "" : request.getStdin());
+            String compiler = WANDBOX_COMPILERS.getOrDefault(submission.getLanguage(), "nodejs-20.17.0");
+            String code = prepareCodeForCompiler(submission.getLanguage(), request.getSourceCode());
+            String stdin = request.getStdin() == null ? "" : request.getStdin();
+
+            String payload = objectMapper.writeValueAsString(Map.of(
+                    "compiler", compiler,
+                    "code", code,
+                    "stdin", stdin
+            ));
 
             HttpRequest httpRequest = HttpRequest.newBuilder()
-                    .uri(URI.create(pistonUrl + "/execute"))
-                    .timeout(Duration.ofSeconds(15))
+                    .uri(URI.create(WANDBOX_URL))
+                    .timeout(Duration.ofSeconds(20))
                     .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(payload.toString()))
+                    .POST(HttpRequest.BodyPublishers.ofString(payload))
                     .build();
-            HttpResponse<String> response = HttpClient.newHttpClient()
-                    .send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 submission.setStatus(CodeSubmissionStatus.FAILED);
                 submission.setStderr("Code runner returned HTTP " + response.statusCode());
             } else {
                 JsonNode result = objectMapper.readTree(response.body());
-                JsonNode run = result.get("run");
-                if (run != null) {
-                    submission.setStdout(asText(run.get("stdout")));
-                    submission.setStderr(asText(run.get("stderr")));
-                    submission.setExitCode(run.has("code") && run.get("code").isInt()
-                            ? run.get("code").asInt() : null);
-                    submission.setStatus(isSuccessfulExecution(submission.getExitCode())
-                            ? CodeSubmissionStatus.COMPLETED
-                            : CodeSubmissionStatus.FAILED);
-                } else if (result.has("message")) {
-                    submission.setStatus(CodeSubmissionStatus.FAILED);
-                    submission.setStderr(result.get("message").asText());
+                int status = result.has("status") ? result.get("status").asInt() : 1;
+                submission.setStdout(asText(result.get("program_output")));
+                submission.setStderr(asText(result.get("program_error")));
+                // Wandbox: status 0 = success, non-zero = compilation/runtime error
+                submission.setExitCode(status);
+                submission.setStatus(status == 0
+                        ? CodeSubmissionStatus.COMPLETED
+                        : CodeSubmissionStatus.FAILED);
+                if (status != 0) {
+                    String compilerError = asText(result.get("compiler_error"));
+                    String compilerMessage = asText(result.get("compiler_message"));
+                    if (!compilerError.isBlank()) submission.setStderr(compilerError);
+                    else if (!compilerMessage.isBlank()) submission.setStderr(compilerMessage);
                 }
             }
         } catch (Exception ex) {
@@ -142,6 +148,15 @@ public class CodeSubmissionService {
                 .replace("nodejs", "javascript");
     }
 
+    private String prepareCodeForCompiler(String language, String code) {
+        if ("java".equals(language)) {
+            // Wandbox Java requires non-public class named "Main"
+            return code.replaceAll("(?m)^\\s*public\\s+class\\s+(\\w+)", "class $1")
+                    .replaceAll("(?m)^\\s*class\\s+(\\w+)\\s*\\{", "class Main {");
+        }
+        return code;
+    }
+
     static boolean isSuccessfulExecution(Integer exitCode) {
         return exitCode != null && exitCode == 0;
     }
@@ -156,17 +171,6 @@ public class CodeSubmissionService {
         }
         String actual = submission.getStdout() == null ? "" : submission.getStdout();
         return actual.trim().equals(expected.trim());
-    }
-
-    private String filenameFor(String language) {
-        return Map.of(
-                "javascript", "main.js",
-                "python", "main.py",
-                "java", "Main.java",
-                "cpp", "main.cpp",
-                "csharp", "Main.cs",
-                "c", "main.c"
-        ).getOrDefault(language, "main.txt");
     }
 
     private String asText(JsonNode node) {

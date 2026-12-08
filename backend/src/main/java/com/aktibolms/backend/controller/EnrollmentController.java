@@ -35,7 +35,7 @@ public class EnrollmentController {
     }
 
     @GetMapping("/courses/{courseId}/enrollments")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') or (hasRole('STUDENT') and @apiAccess.isEnrolledInCourse(#courseId))")
     public ResponseEntity<List<EnrollmentResponse>> getCourseEnrollments(@PathVariable Long courseId) {
         return ResponseEntity.ok(enrollmentService.getCourseEnrollments(courseId));
     }

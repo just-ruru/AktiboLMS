@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState, useLocation } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 import { ConfirmLogoutDialog } from '../components/overlays/ConfirmLogoutDialog'
-import { backend } from '../lib/backendAdapter'
+import { backend, getSession } from '../lib/backendAdapter'
 
 const UNAVAILABLE = 'Not available'
 
@@ -47,6 +47,12 @@ export function AccountProfile() {
   useEffect(() => {
     void loadProfile()
   }, [loadProfile])
+
+  useEffect(() => {
+    if (!getSession()) {
+      navigate('/login')
+    }
+  }, [navigate])
 
   const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : ''
   const details = isInstructor ? INSTRUCTOR_DETAILS : STUDENT_DETAILS

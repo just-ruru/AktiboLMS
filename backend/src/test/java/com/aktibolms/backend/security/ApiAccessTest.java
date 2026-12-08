@@ -1,5 +1,6 @@
 package com.aktibolms.backend.security;
 
+import com.aktibolms.backend.service.EnrollmentService;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ApiAccessTest {
 
-    private final ApiAccess apiAccess = new ApiAccess();
+    private final EnrollmentService enrollmentService = mock(EnrollmentService.class);
+    private final ApiAccess apiAccess = new ApiAccess(enrollmentService);
 
     @AfterEach
     void clearSecurityContext() {
@@ -41,6 +43,26 @@ class ApiAccessTest {
         SecurityContextHolder.clearContext();
 
         assertFalse(apiAccess.ownsUser(42L));
+    }
+
+    @Test
+    void studentEnrolledInCourseReturnsTrue() {
+        Claims claims = mock(Claims.class);
+        when(claims.get("userId")).thenReturn(42L);
+        setAuthentication("student@example.com", "ROLE_STUDENT", claims);
+        when(enrollmentService.isStudentEnrolledInCourse(42L, 100L)).thenReturn(true);
+
+        assertTrue(apiAccess.isEnrolledInCourse(100L));
+    }
+
+    @Test
+    void studentNotEnrolledInCourseReturnsFalse() {
+        Claims claims = mock(Claims.class);
+        when(claims.get("userId")).thenReturn(42L);
+        setAuthentication("student@example.com", "ROLE_STUDENT", claims);
+        when(enrollmentService.isStudentEnrolledInCourse(42L, 100L)).thenReturn(false);
+
+        assertFalse(apiAccess.isEnrolledInCourse(100L));
     }
 
     private void setAuthentication(String subject, String role, Claims claims) {

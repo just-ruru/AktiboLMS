@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { Button } from '../../components/ui/Button'
@@ -201,6 +201,23 @@ export function StudentInteractiveLesson() {
           </p>
 
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-[12px] lg:gap-0 w-full">
+            <div className="flex items-center gap-2">
+              <Link
+                to="/courses"
+                className="flex items-center gap-1.5 font-display text-[13px] font-bold text-aktif-gold hover:text-aktif-gold/80 transition-colors"
+              >
+                ← Courses
+              </Link>
+              <span className="text-aktif-gold/50">/</span>
+              <Link
+                to={`/courses/modules?courseId=${courseId}`}
+                className="font-display text-[13px] font-bold text-text-inverse hover:text-aktif-gold transition-colors"
+              >
+                {module?.courseCode || 'Course'}
+              </Link>
+              <span className="text-aktif-gold/50">/</span>
+              <span className="font-display text-[13px] font-bold text-text-inverse">{module?.moduleTitle || 'Lesson'}</span>
+            </div>
             <h1 className="font-['Castoro_Titling'] whitespace-normal text-[34px] leading-tight text-text-inverse sm:text-[40px]">
               {lesson?.title || module?.moduleTitle || 'Interactive lesson'}
             </h1>

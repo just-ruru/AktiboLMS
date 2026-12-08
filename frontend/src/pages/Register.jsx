@@ -88,10 +88,6 @@ export function Register() {
 
   const [formError, setFormError] = useState('')
 
-  const [status, setStatus] = useState('')
-
-  const [registeredEmail, setRegisteredEmail] = useState('')
-
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   function updateField(key, value) {
@@ -117,8 +113,6 @@ export function Register() {
     event.preventDefault()
     setFieldErrors({})
     setFormError('')
-    setStatus('')
-    setRegisteredEmail('')
 
     if (form.password !== form.confirmPassword) {
       const message = 'Passwords must match.'
@@ -146,11 +140,10 @@ export function Register() {
     }
 
     try {
-      const created = await backend.registerStudent(request)
-      // Use the canonical address returned by the service for the sign-in link.
-      setRegisteredEmail(created.email?.trim() || request.email)
-      setStatus('Your student account has been created. Sign in to continue.')
-      setForm(INITIAL_FORM)
+      // Sign in automatically so the new account has an active session.
+      await backend.registerStudent(request)
+      await backend.login({ email: form.email.trim(), password: form.password })
+      navigate('/courses', { replace: true })
     } catch (error) {
       if (error instanceof BackendRequestError) {
         setFieldErrors(error.fieldErrors)
@@ -250,25 +243,6 @@ export function Register() {
             >
               {formError}
             </p>
-          )}
-
-          {status && (
-            <p
-              role="status"
-              aria-live="polite"
-              className="rounded-[9px] bg-green-50 p-3 font-display text-[12px] text-green-800"
-            >
-              {status}
-            </p>
-          )}
-
-          {registeredEmail && (
-            <Link
-              to="/login"
-              className="mx-auto flex h-12 w-full max-w-[689px] items-center justify-center rounded-[9px] border border-aktif-navy bg-aktif-gold px-4 font-display text-[13px] font-bold text-aktif-navy transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-            >
-              SIGN IN AS {registeredEmail}
-            </Link>
           )}
 
           <div className="grid grid-cols-2 gap-4 text-center font-display text-[11px] font-bold text-black">

@@ -2,6 +2,7 @@ package com.aktibolms.backend.service;
 
 import com.aktibolms.backend.dto.request.QuizRequest;
 import com.aktibolms.backend.dto.request.QuizSubmissionRequest;
+import com.aktibolms.backend.dto.response.QuizAttemptResponse;
 import com.aktibolms.backend.dto.response.QuizResponse;
 import com.aktibolms.backend.entity.*;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
@@ -293,5 +294,14 @@ public class QuizService {
         if (blockRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder) || quizSequenceExists) {
             throw new IllegalArgumentException("Activity sequence order already exists in module " + moduleId);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<QuizAttemptResponse> getStudentQuizAttempts(Long studentId) {
+        if (!studentRepository.existsById(studentId)) {
+            throw new ResourceNotFoundException("Student not found");
+        }
+        return attemptRepository.findByStudentIdOrderBySubmittedAtDesc(studentId)
+                .stream().map(QuizAttemptResponse::new).toList();
     }
 }

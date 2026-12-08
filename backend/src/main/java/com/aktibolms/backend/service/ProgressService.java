@@ -100,15 +100,26 @@ public class ProgressService {
                 .filter(value -> value.getStatus() == EnrollmentStatus.ENROLLED).count();
 
         List<CourseModule> modules = moduleRepository.findByCourseIdAndIsArchivedFalseOrderBySequenceOrderAsc(courseId);
-        long completedModuleRecords = modules.stream()
-                .flatMap(module -> progressRepository.findByModuleIdOrderByUpdatedAtDesc(module.getId()).stream())
-                .filter(value -> value.getStatus() == ProgressStatus.COMPLETED).count();
+        List<Long> moduleIds = modules.stream().map(CourseModule::getId).toList();
 
-        long attempts = modules.stream()
-                .flatMap(module -> quizRepository.findByModuleIdOrderByCreatedAtAsc(module.getId()).stream())
-                .filter(Quiz::isPublished)
-                .flatMap(quiz -> attemptRepository.findByQuizIdOrderBySubmittedAtDesc(quiz.getId()).stream())
-                .count();
+        long completedModuleRecords = 0L;
+        if (!moduleIds.isEmpty()) {
+            List<StudentProgress> allProgress = progressRepository.findByModuleIdIn(moduleIds);
+            completedModuleRecords = allProgress.stream()
+                    .filter(value -> value.getStatus() == ProgressStatus.COMPLETED).count();
+        }
+
+        long attempts = 0L;
+        if (!moduleIds.isEmpty()) {
+            List<Quiz> allQuizzes = quizRepository.findByModuleIdIn(moduleIds);
+            List<Long> quizIds = allQuizzes.stream()
+                    .filter(Quiz::isPublished)
+                    .map(Quiz::getId)
+                    .toList();
+            if (!quizIds.isEmpty()) {
+                attempts = attemptRepository.findByQuizIdIn(quizIds).size();
+            }
+        }
 
         return Map.of(
                 "courseId", course.getId(),
