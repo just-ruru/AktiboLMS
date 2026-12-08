@@ -15,11 +15,12 @@ export function StudentEnrollCourse() {
   const [message, setMessage] = useState('')
 
   const [selectedCourse, setSelectedCourse] = useState(null)
-  const [pendingEnrollmentCourse, setPendingEnrollmentCourse] = useState(null)
+  const [pendingEnrollment, setPendingEnrollment] = useState(null)
   const [enrollmentCode, setEnrollmentCode] = useState('')
   const [enrolling, setEnrolling] = useState(false)
+  const [enrollingAssignmentId, setEnrollingAssignmentId] = useState(null)
   const [query, setQuery] = useState('')
-  const [enrolledCourseIds, setEnrolledCourseIds] = useState([])
+  const [myEnrollments, setMyEnrollments] = useState([])
 
   useEffect(() => {
     let active = true
@@ -28,11 +29,7 @@ export function StudentEnrollCourse() {
         if (!active) return
         setCourses(data)
         setAssignments(loadedAssignments)
-        setEnrolledCourseIds(
-          enrollments
-            .filter((e) => e.status !== 'CANCELLED')
-            .map((e) => e.courseId)
-        )
+        setMyEnrollments(enrollments)
         setStatus('ready')
       })
       .catch(() => {
@@ -53,6 +50,24 @@ export function StudentEnrollCourse() {
     return grouped
   }, [assignments])
 
+  const enrolledAssignmentIds = useMemo(
+    () => new Set(
+      myEnrollments
+        .filter((enrollment) => enrollment.status !== 'CANCELLED' && enrollment.assignmentId)
+        .map((enrollment) => enrollment.assignmentId),
+    ),
+    [myEnrollments],
+  )
+
+  const enrolledCourseIds = useMemo(
+    () => [...new Set(
+      myEnrollments
+        .filter((enrollment) => enrollment.status !== 'CANCELLED')
+        .map((enrollment) => enrollment.courseId),
+    )],
+    [myEnrollments],
+  )
+
   const visibleCourses = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return courses.filter((course) => {
@@ -61,41 +76,46 @@ export function StudentEnrollCourse() {
       return [
         course.courseCode, course.courseTitle, course.description,
         ...courseAssignments.flatMap((a) => [
-          a.instructorName, a.instructorCode, a.semester, a.academicYear, a.role,
+          a.instructorName, a.instructorCode, a.semester, a.academicYear,
         ]),
       ].filter(Boolean).some((v) => v.toLowerCase().includes(needle))
     })
   }, [assignmentsByCourseId, courses, query])
 
-  function beginEnrollment(course) {
-    if (enrolledCourseIds.includes(course.id)) {
-      setMessage(`You are already enrolled in “${course.courseTitle}”.`)
+  function beginEnrollment(course, assignment) {
+    if (enrolledAssignmentIds.has(assignment.id)) {
+      setMessage(`You are already enrolled in Section ${assignment.section} of “${course.courseTitle}”.`)
       return
     }
     if (course.requireEnrollmentCode) {
-      setPendingEnrollmentCourse(course)
+      setPendingEnrollment({ course, assignment })
       setEnrollmentCode('')
       setSelectedCourse(course.courseTitle)
       setMessage('')
       return
     }
-    void enrollInCourse(course)
+    void enrollInCourse(course, assignment)
   }
 
-  async function enrollInCourse(course, code = '') {
-    if (!course) return
+  async function enrollInCourse(course, assignment, code = '') {
+    if (!course || !assignment) return
     setSelectedCourse(course.courseTitle)
+    setEnrollingAssignmentId(assignment.id)
     setMessage('')
     setEnrolling(true)
     try {
-      await backend.createEnrollment(course.id, code)
-      setEnrolledCourseIds((prev) => [...prev, course.id])
-      setMessage(`You are enrolled in “${course.courseTitle}”.`)
-      setPendingEnrollmentCourse(null)
+      const enrollment = await backend.createEnrollment(course.id, assignment.id, code)
+      setMyEnrollments((current) => [
+        enrollment,
+        ...current.filter((item) => item.assignmentId !== assignment.id),
+      ])
+      setMessage(`You are enrolled in Section ${assignment.section} of “${course.courseTitle}”.`)
+      setPendingEnrollment(null)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'We couldn\'t enrol you in that course.')
     } finally {
       setEnrolling(false)
+      setEnrollingAssignmentId(null)
     }
   }
 
@@ -143,16 +163,25 @@ export function StudentEnrollCourse() {
             </p>
           )}
 
-          {pendingEnrollmentCourse && (
+          {pendingEnrollment && (
             <form
-              onSubmit={(event) => { event.preventDefault(); void enrollInCourse(pendingEnrollmentCourse, enrollmentCode); }}
+              onSubmit={(event) => {
+                event.preventDefault()
+                void enrollInCourse(
+                  pendingEnrollment.course,
+                  pendingEnrollment.assignment,
+                  enrollmentCode,
+                )
+              }}
               className="flex max-w-xl flex-col gap-4 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-6"
             >
               <h2 className="font-display text-[20px] font-bold text-text-primary">
                 Enter the course enrollment code
               </h2>
               <p className="font-display text-[14px] text-text-secondary">
-                {pendingEnrollmentCourse.courseCode} · {pendingEnrollmentCourse.courseTitle}
+                {pendingEnrollment.course.courseCode} · {pendingEnrollment.course.courseTitle}
+                {' · Section '}{pendingEnrollment.assignment.section}
+                {' · '}{pendingEnrollment.assignment.instructorName}
               </p>
               <label htmlFor="course-enrollment-code" className="font-display text-[14px] font-bold text-text-primary">
                 Enrollment code
@@ -170,7 +199,7 @@ export function StudentEnrollCourse() {
                 <Button type="submit" variant="primary" disabled={enrolling} className="min-w-[140px]">
                   {enrolling ? 'ENROLLING…' : 'SUBMIT CODE'}
                 </Button>
-                <Button type="button" variant="secondary" disabled={enrolling} onClick={() => setPendingEnrollmentCourse(null)} className="min-w-[140px]">
+                <Button type="button" variant="secondary" disabled={enrolling} onClick={() => setPendingEnrollment(null)} className="min-w-[140px]">
                   CANCEL
                 </Button>
               </div>
@@ -236,12 +265,13 @@ export function StudentEnrollCourse() {
               {status === 'ready' &&
                 visibleCourses.map((course) => {
                   const courseAssignments = assignmentsByCourseId.get(course.id) ?? []
-                  const instructors = [...new Set(courseAssignments.map((a) => a.instructorName || a.instructorCode).filter(Boolean))]
-                  const assignmentDetails = courseAssignments
-                    .map((a) => [a.semester, a.academicYear, a.role].filter(Boolean).join(' · '))
-                    .filter(Boolean)
                   const isEnrolled = enrolledCourseIds.includes(course.id)
-                  const isThisEnrolling = enrolling && selectedCourse === course.courseTitle
+                  const hasUnassignedEnrollment = myEnrollments.some(
+                    (enrollment) =>
+                      enrollment.courseId === course.id &&
+                      enrollment.status !== 'CANCELLED' &&
+                      !enrollment.assignmentId,
+                  )
 
                   return (
                     <div
@@ -261,31 +291,75 @@ export function StudentEnrollCourse() {
                         <h3 className="font-display text-[20px] font-bold leading-snug text-text-primary">{course.courseTitle}</h3>
                       </div>
 
-                      <p className="font-display text-[14px] font-bold text-text-primary">
-                        {instructors.length > 0 ? instructors.join(', ') : 'No instructor assigned'}
-                      </p>
-                      <p className="font-display text-[13px] leading-relaxed text-text-secondary">
-                        {assignmentDetails.length > 0 ? assignmentDetails.join(' | ') : 'Published course'}
-                      </p>
+                      {hasUnassignedEnrollment && (
+                        <p className="font-display text-[13px] leading-relaxed text-text-secondary">
+                          Your existing enrollment needs a section. Choose one below to associate it.
+                        </p>
+                      )}
+
+                      <section
+                        aria-label={`Sections for ${course.courseTitle}`}
+                        className="flex w-full flex-col gap-3"
+                      >
+                        <h4 className="font-display text-[12px] font-bold tracking-wide text-text-secondary">
+                          AVAILABLE SECTIONS
+                        </h4>
+                        {courseAssignments.length === 0 ? (
+                          <p className="font-display text-[13px] leading-relaxed text-text-secondary">
+                            No instructor sections are available for enrollment yet.
+                          </p>
+                        ) : (
+                          courseAssignments.map((assignment) => {
+                            const alreadyEnrolled = enrolledAssignmentIds.has(assignment.id)
+                            const isThisEnrolling = enrollingAssignmentId === assignment.id
+                            const details = [
+                              assignment.instructorName,
+                              assignment.semester,
+                              assignment.academicYear,
+                            ].filter(Boolean).join(' · ')
+
+                            return (
+                              <div
+                                key={assignment.id}
+                                className="flex flex-col gap-3 rounded-xl border border-border-light bg-surface-light p-4 sm:flex-row sm:items-center sm:justify-between"
+                              >
+                                <div>
+                                  <p className="font-display text-[14px] font-bold text-text-primary">
+                                    Section {assignment.section}
+                                  </p>
+                                  {details && (
+                                    <p className="mt-1 font-display text-[12px] leading-relaxed text-text-secondary">
+                                      {details}
+                                    </p>
+                                  )}
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="primary"
+                                  disabled={alreadyEnrolled || isThisEnrolling}
+                                  onClick={() => beginEnrollment(course, assignment)}
+                                  className="min-w-[160px]"
+                                >
+                                  {isThisEnrolling
+                                    ? 'ENROLLING…'
+                                    : alreadyEnrolled
+                                      ? 'ENROLLED'
+                                      : 'ENROLL IN SECTION'}
+                                </Button>
+                              </div>
+                            )
+                          })
+                        )}
+                      </section>
 
                       <div className="mt-auto flex w-full flex-wrap gap-3 border-t border-border-light pt-4">
-                        {isEnrolled ? (
+                        {isEnrolled && (
                           <Link
                             to={`/courses/modules?courseId=${course.id}`}
                             className="flex min-h-11 w-full max-w-[220px] shrink-0 items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold leading-[1.5] text-black hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                           >
                             CONTINUE LEARNING
                           </Link>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="primary"
-                            disabled={isThisEnrolling}
-                            onClick={() => beginEnrollment(course)}
-                            className="min-w-[140px]"
-                          >
-                            {isThisEnrolling ? 'ENROLLING…' : 'ENROLL IN COURSE'}
-                          </Button>
                         )}
                         <Link
                           to={`/courses/modules?courseId=${course.id}`}

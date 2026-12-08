@@ -23,7 +23,7 @@ public class CourseModuleController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<CourseModuleResponse> createModule(
             @PathVariable Long courseId, @Valid @RequestBody CourseModuleRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(moduleService.createModule(courseId, request));
@@ -35,7 +35,7 @@ public class CourseModuleController {
     }
 
     @GetMapping("/manage")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<List<CourseModuleResponse>> getModulesForManagement(@PathVariable Long courseId) {
         return ResponseEntity.ok(moduleService.getManageModules(courseId));
     }
@@ -47,7 +47,7 @@ public class CourseModuleController {
     }
 
     @PutMapping("/{moduleId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<CourseModuleResponse> updateModule(
             @PathVariable Long courseId,
             @PathVariable Long moduleId,
@@ -56,7 +56,7 @@ public class CourseModuleController {
     }
 
     @DeleteMapping("/{moduleId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<Map<String, String>> archiveModule(
             @PathVariable Long courseId, @PathVariable Long moduleId) {
         moduleService.archiveModule(courseId, moduleId);

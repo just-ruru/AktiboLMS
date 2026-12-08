@@ -83,7 +83,7 @@ sample-course details.
 
 ### Goals (Must-Have for v1)
 
-- [ ] Instructor can create courses with modules/lessons containing rich content blocks
+- [ ] Instructor can choose a catalog course and create a section assignment with modules/lessons containing rich content blocks
 - [ ] Lessons support: text, images, videos, code editor blocks, quiz blocks
 - [ ] Students can write/run code in Monaco editor (via Piston API)
 - [ ] Students can answer quizzes with immediate feedback

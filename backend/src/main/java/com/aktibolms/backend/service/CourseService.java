@@ -6,6 +6,7 @@ import com.aktibolms.backend.entity.Course;
 import com.aktibolms.backend.entity.CourseStatus;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.CourseRepository;
+import com.aktibolms.backend.repository.CourseAssignmentRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,10 +18,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class CourseService {
 
     private final CourseRepository courseRepository;
+    private final CourseAssignmentRepository assignmentRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
-    public CourseService(CourseRepository courseRepository, BCryptPasswordEncoder passwordEncoder) {
+    public CourseService(
+            CourseRepository courseRepository,
+            CourseAssignmentRepository assignmentRepository,
+            BCryptPasswordEncoder passwordEncoder) {
         this.courseRepository = courseRepository;
+        this.assignmentRepository = assignmentRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -45,8 +51,21 @@ public class CourseService {
     }
 
     @Transactional(readOnly = true)
+    public CourseResponse getManageCourseById(Long id, Long instructorId) {
+        ensureInstructorAssigned(instructorId, id);
+        return new CourseResponse(findAvailableCourse(id));
+    }
+
+    @Transactional(readOnly = true)
     public Page<CourseResponse> getAllCourses(Pageable pageable) {
         return courseRepository.findByStatusNot(CourseStatus.ARCHIVED, pageable)
+                .map(CourseResponse::new);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CourseResponse> getInstructorCourses(Long instructorId, Pageable pageable) {
+        return assignmentRepository.findCoursesForInstructor(
+                        instructorId, CourseStatus.ARCHIVED, pageable)
                 .map(CourseResponse::new);
     }
 
@@ -67,10 +86,26 @@ public class CourseService {
         return new CourseResponse(courseRepository.save(course));
     }
 
+    public CourseResponse updateCourse(Long id, CourseRequest request, Long instructorId) {
+        ensureInstructorAssigned(instructorId, id);
+        return updateCourse(id, request);
+    }
+
     public void archiveCourse(Long id) {
         Course course = findAvailableCourse(id);
         course.setStatus(CourseStatus.ARCHIVED);
         courseRepository.save(course);
+    }
+
+    public void archiveCourse(Long id, Long instructorId) {
+        ensureInstructorAssigned(instructorId, id);
+        archiveCourse(id);
+    }
+
+    private void ensureInstructorAssigned(Long instructorId, Long courseId) {
+        if (!assignmentRepository.existsByInstructorIdAndCourseIdAndIsActiveTrue(instructorId, courseId)) {
+            throw new ResourceNotFoundException("Course not found in this instructor's assignments");
+        }
     }
 
     Course findAvailableCourse(Long id) {
@@ -106,8 +141,5 @@ public class CourseService {
         course.setDescription(request.getDescription());
         course.setUnits(request.getUnits());
         course.setStatus(request.getStatus());
-        if (request.getModulesSequential() != null) {
-            course.setModulesSequential(request.getModulesSequential());
-        }
     }
 }

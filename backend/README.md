@@ -54,7 +54,6 @@ mvn.cmd test
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/courses` | Create a course |
 | GET | `/api/courses/{courseId}` | Get a published course |
 | GET | `/api/courses` | List published courses for the student catalogue |
 | GET | `/api/courses/manage` | Instructor: list draft and published courses |
@@ -64,8 +63,9 @@ mvn.cmd test
 | POST | `/api/courses/{courseId}/assignments` | Assign an instructor for a semester and academic year |
 | GET | `/api/courses/{courseId}/assignments` | List active instructor assignments |
 | DELETE | `/api/courses/{courseId}/assignments/{assignmentId}` | Remove an instructor assignment |
+| POST | `/api/courses/assignments` | Create the authenticated instructor's course-section assignment |
 
-Course JSON uses `courseCode`, `courseTitle`, `description`, `units`, and `status` (`DRAFT`, `PUBLISHED`, or `ARCHIVED`). Assignment JSON uses the database `instructorId`, `semester`, `academicYear`, and `role`. The published assignment catalogue includes assigned instructor names and term details.
+The course catalog is populated from the predefined sample courses. Instructors choose a published course and section; the backend assigns the current instructor automatically. Assignment JSON uses `courseId`, `section`, `semester`, and `academicYear`.
 
 ### Modules (`/api/courses/{courseId}/modules`)
 

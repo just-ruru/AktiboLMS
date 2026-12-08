@@ -10,7 +10,6 @@ public class CourseModuleResponse {
     private String moduleTitle;
     private Integer sequenceOrder;
     private boolean isPublished;
-    private boolean lessonsSequential;
     private boolean isArchived;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -23,7 +22,6 @@ public class CourseModuleResponse {
         moduleTitle = module.getModuleTitle();
         sequenceOrder = module.getSequenceOrder();
         isPublished = module.isPublished();
-        lessonsSequential = module.isLessonsSequential();
         isArchived = module.isArchived();
         createdAt = module.getCreatedAt();
         updatedAt = module.getUpdatedAt();
@@ -43,9 +41,6 @@ public class CourseModuleResponse {
 
     public boolean isPublished() { return isPublished; }
     public void setPublished(boolean published) { isPublished = published; }
-
-    public boolean isLessonsSequential() { return lessonsSequential; }
-    public void setLessonsSequential(boolean lessonsSequential) { this.lessonsSequential = lessonsSequential; }
 
     public boolean isArchived() { return isArchived; }
     public void setArchived(boolean archived) { isArchived = archived; }

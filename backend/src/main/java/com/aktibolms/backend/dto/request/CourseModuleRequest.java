@@ -16,7 +16,6 @@ public class CourseModuleRequest {
     private Integer sequenceOrder;
 
     private boolean isPublished;
-    private Boolean lessonsSequential;
 
     public String getModuleTitle() { return moduleTitle; }
     public void setModuleTitle(String moduleTitle) { this.moduleTitle = moduleTitle; }
@@ -27,6 +26,4 @@ public class CourseModuleRequest {
     public boolean isPublished() { return isPublished; }
     public void setPublished(boolean published) { isPublished = published; }
 
-    public Boolean getLessonsSequential() { return lessonsSequential; }
-    public void setLessonsSequential(boolean lessonsSequential) { this.lessonsSequential = lessonsSequential; }
 }

@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import com.aktibolms.backend.security.ApiAccess;
 
 import java.util.List;
 import java.util.Map;
@@ -24,16 +25,15 @@ public class CourseController {
 
     private final CourseService courseService;
     private final CourseAssignmentService assignmentService;
+    private final ApiAccess apiAccess;
 
-    public CourseController(CourseService courseService, CourseAssignmentService assignmentService) {
+    public CourseController(
+            CourseService courseService,
+            CourseAssignmentService assignmentService,
+            ApiAccess apiAccess) {
         this.courseService = courseService;
         this.assignmentService = assignmentService;
-    }
-
-    @PostMapping
-    @PreAuthorize("hasRole('INSTRUCTOR')")
-    public ResponseEntity<CourseResponse> createCourse(@Valid @RequestBody CourseRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(courseService.createCourse(request));
+        this.apiAccess = apiAccess;
     }
 
     @GetMapping("/{courseId}")
@@ -42,9 +42,9 @@ public class CourseController {
     }
 
     @GetMapping("/manage/{courseId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<CourseResponse> getCourseForManagement(@PathVariable Long courseId) {
-        return ResponseEntity.ok(courseService.getManageCourseById(courseId));
+        return ResponseEntity.ok(courseService.getManageCourseById(courseId, apiAccess.currentUserId()));
     }
 
     @GetMapping("/manage")
@@ -52,7 +52,7 @@ public class CourseController {
     public ResponseEntity<Page<CourseResponse>> getCoursesForManagement(
             @PageableDefault(size = 100, sort = "createdAt",
                     direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(courseService.getAllCourses(pageable));
+        return ResponseEntity.ok(courseService.getInstructorCourses(apiAccess.currentUserId(), pageable));
     }
 
     @GetMapping
@@ -63,16 +63,16 @@ public class CourseController {
     }
 
     @PutMapping("/{courseId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<CourseResponse> updateCourse(
             @PathVariable Long courseId, @Valid @RequestBody CourseRequest request) {
-        return ResponseEntity.ok(courseService.updateCourse(courseId, request));
+        return ResponseEntity.ok(courseService.updateCourse(courseId, request, apiAccess.currentUserId()));
     }
 
     @DeleteMapping("/{courseId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<Map<String, String>> archiveCourse(@PathVariable Long courseId) {
-        courseService.archiveCourse(courseId);
+        courseService.archiveCourse(courseId, apiAccess.currentUserId());
         return ResponseEntity.ok(Map.of("message", "Course archived successfully", "id", courseId.toString()));
     }
 
@@ -80,6 +80,8 @@ public class CourseController {
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<CourseAssignmentResponse> assignInstructor(
             @PathVariable Long courseId, @Valid @RequestBody CourseAssignmentRequest request) {
+        courseService.getCourseById(courseId);
+        request.setInstructorId(apiAccess.currentUserId());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(assignmentService.assignInstructor(courseId, request));
     }
@@ -90,10 +92,10 @@ public class CourseController {
     }
 
     @DeleteMapping("/{courseId}/assignments/{assignmentId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsAssignment(#assignmentId)")
     public ResponseEntity<Map<String, String>> removeAssignment(
             @PathVariable Long courseId, @PathVariable Long assignmentId) {
-        assignmentService.removeAssignment(courseId, assignmentId);
+        assignmentService.removeAssignment(courseId, assignmentId, apiAccess.currentUserId());
         return ResponseEntity.ok(Map.of(
                 "message", "Instructor assignment removed successfully",
                 "id", assignmentId.toString()
@@ -105,16 +107,23 @@ public class CourseController {
         return ResponseEntity.ok(assignmentService.getAllAssignments());
     }
 
+    @GetMapping("/assignments/mine")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public ResponseEntity<List<CourseAssignmentResponse>> getMyAssignments() {
+        return ResponseEntity.ok(assignmentService.getInstructorAssignments(apiAccess.currentUserId()));
+    }
+
     @PostMapping("/assignments")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<CourseAssignmentResponse> assignInstructorCompat(
             @Valid @RequestBody Map<String, Object> body) {
         Long courseId = toLong(body.get("courseId"));
+        courseService.getCourseById(courseId);
         CourseAssignmentRequest request = new CourseAssignmentRequest();
-        request.setInstructorId(toLong(body.get("instructorId")));
+        request.setInstructorId(apiAccess.currentUserId());
         request.setSemester((String) body.get("semester"));
         request.setAcademicYear((String) body.get("academicYear"));
-        request.setRole((String) body.get("role"));
+        request.setSection((String) body.get("section"));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(assignmentService.assignInstructor(courseId, request));
     }
@@ -125,7 +134,7 @@ public class CourseController {
             @RequestBody Map<String, Object> body) {
         Long courseId = toLong(body.get("courseId"));
         Long assignmentId = toLong(body.get("id"));
-        assignmentService.removeAssignment(courseId, assignmentId);
+        assignmentService.removeAssignment(courseId, assignmentId, apiAccess.currentUserId());
         return ResponseEntity.ok(Map.of(
                 "message", "Instructor assignment removed successfully",
                 "id", assignmentId.toString()

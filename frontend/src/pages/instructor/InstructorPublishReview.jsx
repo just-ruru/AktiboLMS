@@ -86,7 +86,7 @@ export function InstructorPublishReview() {
             to="/instructor/courses/new"
             className="flex h-[40px] w-[176px] items-center justify-center rounded-[9px] border border-black border-solid bg-aktif-gold px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-black transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            Create course
+            Add course assignment
           </Link>
         </section>
 

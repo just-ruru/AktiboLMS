@@ -22,7 +22,7 @@ public class LessonContentBlockController {
     }
 
     @PostMapping("/blocks")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<ContentBlockResponse> create(
             @PathVariable Long courseId, @PathVariable Long moduleId,
             @Valid @RequestBody ContentBlockRequest request) {
@@ -36,7 +36,7 @@ public class LessonContentBlockController {
     }
 
     @GetMapping("/blocks/manage")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<List<ContentBlockResponse>> listForManagement(
             @PathVariable Long courseId, @PathVariable Long moduleId) {
         return ResponseEntity.ok(service.listForManagement(courseId, moduleId));
@@ -51,7 +51,7 @@ public class LessonContentBlockController {
     }
 
     @GetMapping("/lessons/{lessonId}/blocks/manage")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<List<ContentBlockResponse>> listForLessonManagement(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long lessonId) {
         return ResponseEntity.ok(service.listForLessonManagement(courseId, moduleId, lessonId));
@@ -66,7 +66,7 @@ public class LessonContentBlockController {
     }
 
     @PutMapping("/blocks/{blockId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<ContentBlockResponse> update(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long blockId,
             @Valid @RequestBody ContentBlockRequest request) {
@@ -74,7 +74,7 @@ public class LessonContentBlockController {
     }
 
     @DeleteMapping("/blocks/{blockId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<Map<String, String>> delete(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long blockId) {
         service.delete(courseId, moduleId, blockId);

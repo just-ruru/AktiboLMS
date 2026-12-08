@@ -34,19 +34,26 @@ public class CourseAssignmentService {
 
     public CourseAssignmentResponse assignInstructor(Long courseId, CourseAssignmentRequest request) {
         Course course = findAvailableCourse(courseId);
+        if (request.getInstructorId() == null) {
+            throw new IllegalArgumentException("Instructor is required for a course section");
+        }
+        String section = request.getSection() == null ? "" : request.getSection().trim();
+        if (section.isEmpty()) {
+            throw new IllegalArgumentException("Section is required");
+        }
         Instructor instructor = instructorRepository.findById(request.getInstructorId())
                 .filter(Instructor::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Active instructor not found with id: " + request.getInstructorId()));
 
-        return assignmentRepository.findByCourseIdAndInstructorIdAndSemesterAndAcademicYear(
-                        courseId, instructor.getId(), request.getSemester(), request.getAcademicYear())
+        return assignmentRepository.findByCourseIdAndInstructorIdAndSemesterAndAcademicYearAndSection(
+                        courseId, instructor.getId(), request.getSemester(), request.getAcademicYear(), section)
                 .map(existing -> {
                     if (existing.isActive()) {
-                        throw new IllegalArgumentException("Instructor is already assigned to this course for the term");
+                        throw new IllegalArgumentException(
+                                "Instructor already handles this course section for the term");
                     }
                     existing.setActive(true);
-                    existing.setRole(request.getRole());
                     return new CourseAssignmentResponse(assignmentRepository.save(existing));
                 })
                 .orElseGet(() -> {
@@ -55,7 +62,7 @@ public class CourseAssignmentService {
                     assignment.setInstructor(instructor);
                     assignment.setSemester(request.getSemester());
                     assignment.setAcademicYear(request.getAcademicYear());
-                    assignment.setRole(request.getRole());
+                    assignment.setSection(section);
                     return new CourseAssignmentResponse(assignmentRepository.save(assignment));
                 });
     }
@@ -77,12 +84,56 @@ public class CourseAssignmentService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<CourseAssignmentResponse> getInstructorAssignments(Long instructorId) {
+        return assignmentRepository
+                .findByInstructorIdAndIsActiveTrueAndCourse_StatusNotOrderByCreatedAtAsc(
+                        instructorId, CourseStatus.ARCHIVED)
+                .stream()
+                .map(CourseAssignmentResponse::new)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isInstructorAssigned(Long instructorId, Long courseId) {
+        return assignmentRepository.existsByInstructorIdAndCourseIdAndIsActiveTrue(instructorId, courseId);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isAssignmentOwnedBy(Long assignmentId, Long instructorId) {
+        return assignmentRepository.existsByIdAndInstructorIdAndIsActiveTrue(assignmentId, instructorId);
+    }
+
+    @Transactional(readOnly = true)
+    public CourseAssignment findActiveAssignment(Long assignmentId) {
+        return assignmentRepository.findById(assignmentId)
+                .filter(CourseAssignment::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Active course section not found with id: " + assignmentId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CourseAssignment> findActiveAssignments(Long courseId) {
+        return assignmentRepository.findByCourseIdAndIsActiveTrueOrderByCreatedAtAsc(courseId);
+    }
+
     public void removeAssignment(Long courseId, Long assignmentId) {
         findAvailableCourse(courseId);
         CourseAssignment assignment = assignmentRepository
                 .findByIdAndCourseIdAndIsActiveTrue(assignmentId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Active course assignment not found with id: " + assignmentId));
+        assignment.setActive(false);
+        assignmentRepository.save(assignment);
+    }
+
+    public void removeAssignment(Long courseId, Long assignmentId, Long instructorId) {
+        findAvailableCourse(courseId);
+        CourseAssignment assignment = assignmentRepository
+                .findByIdAndCourseIdAndIsActiveTrue(assignmentId, courseId)
+                .filter(value -> value.getInstructor().getId().equals(instructorId))
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Active course section not found with id: " + assignmentId));
         assignment.setActive(false);
         assignmentRepository.save(assignment);
     }

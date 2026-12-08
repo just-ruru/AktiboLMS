@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Component
-@ConditionalOnProperty(name = "app.sample-data.enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnProperty(name = "app.sample-data.enabled", havingValue = "true", matchIfMissing = true)
 public class SampleCourseDataInitializer implements ApplicationRunner {
 
     private final CourseRepository courseRepository;
@@ -111,7 +111,6 @@ public class SampleCourseDataInitializer implements ApplicationRunner {
         course.setDescription(sample.description());
         course.setUnits(3);
         course.setStatus(CourseStatus.PUBLISHED);
-        course.setModulesSequential(false);
         course = courseRepository.save(course);
 
         CourseModule module = new CourseModule();
@@ -119,7 +118,6 @@ public class SampleCourseDataInitializer implements ApplicationRunner {
         module.setModuleTitle(sample.moduleTitle());
         module.setSequenceOrder(1);
         module.setPublished(true);
-        module.setLessonsSequential(false);
         module = moduleRepository.save(module);
 
         Lesson lesson = new Lesson();

@@ -119,8 +119,5 @@ public class CourseModuleService {
         module.setModuleTitle(request.getModuleTitle());
         module.setSequenceOrder(request.getSequenceOrder());
         module.setPublished(request.isPublished());
-        if (request.getLessonsSequential() != null) {
-            module.setLessonsSequential(request.getLessonsSequential());
-        }
     }
 }

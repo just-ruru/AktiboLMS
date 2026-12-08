@@ -12,7 +12,7 @@ public class CourseAssignmentResponse {
     private String instructorName;
     private String semester;
     private String academicYear;
-    private String role;
+    private String section;
     private boolean isActive;
     private LocalDateTime createdAt;
 
@@ -26,7 +26,7 @@ public class CourseAssignmentResponse {
         instructorName = assignment.getInstructor().getFirstName() + " " + assignment.getInstructor().getLastName();
         semester = assignment.getSemester();
         academicYear = assignment.getAcademicYear();
-        role = assignment.getRole();
+        section = assignment.getSection();
         isActive = assignment.isActive();
         createdAt = assignment.getCreatedAt();
     }
@@ -52,8 +52,8 @@ public class CourseAssignmentResponse {
     public String getAcademicYear() { return academicYear; }
     public void setAcademicYear(String academicYear) { this.academicYear = academicYear; }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public String getSection() { return section; }
+    public void setSection(String section) { this.section = section; }
 
     public boolean isActive() { return isActive; }
     public void setActive(boolean active) { isActive = active; }

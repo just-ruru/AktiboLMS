@@ -53,7 +53,8 @@ public class LessonService {
         ensureModulePublished(module);
         return lessonRepository.findByModuleIdAndPublishedTrueOrderBySequenceOrderAsc(moduleId)
                 .stream()
-                .map(lesson -> new LessonResponse(lesson, !accessService.canAccess(lesson, studentId)))
+                .filter(lesson -> accessService.canAccess(lesson, studentId))
+                .map(LessonResponse::new)
                 .toList();
     }
 
@@ -79,7 +80,7 @@ public class LessonService {
     public LessonResponse getPublished(Long courseId, Long moduleId, Long lessonId, Long studentId) {
         Lesson lesson = accessService.findPublishedLesson(courseId, moduleId, lessonId);
         accessService.ensureAccess(lesson, studentId);
-        return new LessonResponse(lesson, false);
+        return new LessonResponse(lesson);
     }
 
     public LessonResponse update(Long courseId, Long moduleId, Long lessonId, LessonRequest request) {
@@ -126,9 +127,6 @@ public class LessonService {
         lesson.setTitle(request.getTitle());
         lesson.setDescription(request.getDescription());
         lesson.setSequenceOrder(request.getSequenceOrder());
-        lesson.setAccessOverride(request.getAccessOverride() == null
-                ? LessonAccessOverride.AUTOMATIC
-                : request.getAccessOverride());
         lesson.setPublished(request.isPublished());
     }
 }

@@ -1,86 +1,74 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
-import { FormValidationOverlay } from '../../components/overlays/FormValidationOverlay'
 import { backend, BackendRequestError } from '../../lib/backendAdapter'
+
+const SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F']
+const CURRENT_YEAR = new Date().getFullYear()
 
 export function InstructorCreateCourse() {
   const navigate = useNavigate()
-
-  const [loading, setLoading] = useState(false)
-
-  const [error, setError] = useState(null)
-
-  const [validationOpen, setValidationOpen] = useState(false)
-
+  const [courses, setCourses] = useState([])
+  const [catalogStatus, setCatalogStatus] = useState('loading')
   const [form, setForm] = useState({
-    courseCode: '',
-    courseTitle: '',
-    description: '',
-    units: 0,
-    status: 'DRAFT',
-    enrollmentCode: '',
-    requireEnrollmentCode: false,
-    modulesSequential: false,
+    courseId: '',
+    section: 'A',
+    semester: 'First',
+    academicYear: `${CURRENT_YEAR}-${CURRENT_YEAR + 1}`,
   })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const handleChange = (field, value) => {
-    setError(null)
-    setForm((prev) => {
-      if (field === 'units') {
-        return {
-          ...prev,
-          units: parseInt(value, 10) || 0,
-        }
-      }
+  useEffect(() => {
+    let active = true
+    backend.getCourses({ size: 100 })
+      .then((catalog) => {
+        if (!active) return
+        setCourses(catalog)
+        setCatalogStatus('ready')
+      })
+      .catch((cause) => {
+        if (!active) return
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "We couldn't load the course catalog. Please try again.",
+        )
+        setCatalogStatus('error')
+      })
 
-      return {
-        ...prev,
-        [field]: value,
-      }
-    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function updateField(field, value) {
+    setError('')
+    setForm((current) => ({ ...current, [field]: value }))
   }
 
-  const handleSubmit = async (event) => {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setError(null)
-
-    if (
-      !form.courseCode.trim() ||
-      !form.courseTitle.trim() ||
-      form.units <= 0 ||
-      (form.requireEnrollmentCode && !form.enrollmentCode.trim())
-    ) {
-      setError('Please fill in all required fields.')
-      setValidationOpen(true)
-
-      return
-    }
-
+    setError('')
     setLoading(true)
 
     try {
-      await backend.createCourse({
-        ...form,
+      await backend.assignCourse({
+        courseId: Number(form.courseId),
+        section: form.section,
+        semester: form.semester.trim(),
+        academicYear: form.academicYear.trim(),
       })
       navigate('/instructor/courses')
-    } catch (err) {
-      if (err instanceof BackendRequestError) {
-        if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
-          const first = Object.values(err.fieldErrors)[0]
-          setError(first)
-        } else {
-          setError(err.message)
-        }
-      } else if (err instanceof Error) {
-        setError(err.message)
-      } else {
-        setError("We couldn't create that course. Please try again.")
-      }
-
+    } catch (cause) {
+      setError(
+        cause instanceof BackendRequestError || cause instanceof Error
+          ? cause.message
+          : "We couldn't create that course assignment. Please try again.",
+      )
       setLoading(false)
     }
   }
@@ -93,189 +81,125 @@ export function InstructorCreateCourse() {
         <p className="font-display text-[12px] font-bold tracking-wide text-aktif-gold">
           INSTRUCTOR WORKSPACE
         </p>
-
-        <div className="flex min-h-[60px] w-full shrink-0 flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
-          <h1 className="font-['Castoro_Titling'] text-[34px] leading-tight text-text-inverse sm:text-[40px]">
-            Create course
-          </h1>
-        </div>
-
+        <h1 className="font-['Castoro_Titling'] text-[34px] leading-tight text-text-inverse sm:text-[40px]">
+          Add a course
+        </h1>
         <p className="font-display text-[15px] leading-relaxed text-[#d1d8ee]">
-          Create a new course and begin adding modules and activities for your learners.
+          Choose a course from the catalog and create the section you teach. The assignment is
+          automatically linked to your instructor account.
         </p>
       </section>
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-start gap-6 px-4 py-8 sm:px-6 lg:px-10">
         {error && (
-          <p role="alert" className="font-display text-[14px] leading-[1.5] text-state-danger">{error}</p>
+          <p role="alert" className="font-display text-[14px] leading-[1.5] text-state-danger">
+            {error}
+          </p>
         )}
 
-        <form
-          onSubmit={handleSubmit}
-          className="flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-7"
-        >
-          <div className="flex flex-col gap-2">
+        {catalogStatus === 'loading' && (
+          <p className="font-display text-[14px] text-text-secondary">Loading course catalog…</p>
+        )}
+
+        {catalogStatus === 'ready' && courses.length === 0 && (
+          <section className="flex w-full max-w-3xl flex-col gap-3 rounded-2xl border border-border-light bg-surface-white p-6">
+            <h2 className="font-display text-[20px] font-bold text-text-primary">
+              No courses are available
+            </h2>
+            <p className="font-display text-[14px] leading-relaxed text-text-secondary">
+              The sample course catalog is empty. Start the backend with sample data enabled, then
+              return here to choose a course.
+            </p>
+          </section>
+        )}
+
+        {catalogStatus === 'ready' && courses.length > 0 && (
+          <form
+            onSubmit={(event) => void handleSubmit(event)}
+            className="flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-border-light bg-surface-white p-5 sm:p-7"
+          >
             <label
-              htmlFor="courseCode"
-              className="font-display text-[14px] font-bold text-text-primary"
+              htmlFor="courseId"
+              className="block font-display text-[14px] font-bold text-text-primary"
             >
-              Course code
+              Course
+              <select
+                id="courseId"
+                name="courseId"
+                value={form.courseId}
+                onChange={(event) => updateField('courseId', event.target.value)}
+                required
+                className="mt-2 h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              >
+                <option value="">Select a course</option>
+                {courses.map((course) => (
+                  <option value={course.id} key={course.id}>
+                    {course.courseCode} · {course.courseTitle}
+                  </option>
+                ))}
+              </select>
             </label>
 
-            <Input
-              id="courseCode"
-              name="courseCode"
-              value={form.courseCode}
-              onChange={(e) => handleChange('courseCode', e.target.value)}
-              placeholder="e.g. CS-301"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label
-              htmlFor="courseTitle"
-              className="font-display text-[14px] font-bold text-text-primary"
-            >
-              Course title
-            </label>
-
-            <Input
-              id="courseTitle"
-              name="courseTitle"
-              value={form.courseTitle}
-              onChange={(e) => handleChange('courseTitle', e.target.value)}
-              placeholder="e.g. Data Structures"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label
-              htmlFor="description"
-              className="font-display text-[14px] font-bold text-text-primary"
-            >
-              Description
-            </label>
-
-            <textarea
-              id="description"
-              name="description"
-              value={form.description}
-              onChange={(e) => handleChange('description', e.target.value)}
-              className="min-h-36 w-full rounded-[9px] border border-border-light bg-surface-white px-4 py-3 font-display text-[14px] leading-relaxed text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-              placeholder="Describe what this course covers…"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label htmlFor="units" className="font-display text-[14px] font-bold text-text-primary">
-              Units
-            </label>
-
-            <Input
-              id="units"
-              name="units"
-              type="number"
-              min="1"
-              value={form.units}
-              onChange={(e) => handleChange('units', e.target.value)}
-              placeholder="e.g. 3"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label
-              htmlFor="status"
-              className="font-display text-[14px] font-bold text-text-primary"
-            >
-              Status
-            </label>
-
-            <select
-              id="status"
-              name="status"
-              value={form.status}
-              onChange={(e) => handleChange('status', e.target.value)}
-              className="h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-            >
-              <option value="DRAFT">Draft</option>
-
-              <option value="PUBLISHED">Published</option>
-
-              <option value="ARCHIVED">Archived</option>
-            </select>
-          </div>
-
-          <fieldset className="flex flex-col gap-4 border-t border-border-light pt-5">
-            <legend className="font-display text-[17px] font-bold text-text-primary">
-              Access and progression
-            </legend>
-            <label className="flex items-start gap-3 font-display text-[14px] leading-relaxed text-text-primary">
-              <input
-                type="checkbox"
-                className="mt-1 size-4 accent-aktif-navy"
-                checked={form.requireEnrollmentCode}
-                onChange={(event) => handleChange('requireEnrollmentCode', event.target.checked)}
-              />
-              <span>Require an enrollment code for students to join this course</span>
-            </label>
-            {form.requireEnrollmentCode && (
-              <div className="flex flex-col gap-2">
-                <label htmlFor="enrollmentCode" className="font-display text-[14px] font-bold text-text-primary">
-                  Enrollment code
-                </label>
-                <Input
-                  id="enrollmentCode"
-                  name="enrollmentCode"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={4}
-                  maxLength={128}
-                  value={form.enrollmentCode}
-                  onChange={(event) => handleChange('enrollmentCode', event.target.value)}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label
+                htmlFor="section"
+                className="block font-display text-[14px] font-bold text-text-primary"
+              >
+                Section
+                <select
+                  id="section"
+                  name="section"
+                  value={form.section}
+                  onChange={(event) => updateField('section', event.target.value)}
                   required
-                />
-                <p className="font-display text-[13px] leading-relaxed text-text-secondary">
-                  Students enter this once when enrolling. It is not shown in the course catalogue.
-                </p>
-              </div>
-            )}
-            <label className="flex items-start gap-3 font-display text-[14px] leading-relaxed text-text-primary">
-              <input
-                type="checkbox"
-                className="mt-1 size-4 accent-aktif-navy"
-                checked={form.modulesSequential}
-                onChange={(event) => handleChange('modulesSequential', event.target.checked)}
+                  className="mt-2 h-12 w-full rounded-[9px] border border-border-light bg-surface-white px-4 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                >
+                  {SECTIONS.map((section) => (
+                    <option value={section} key={section}>
+                      Section {section}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Input
+                label="Semester"
+                id="semester"
+                name="semester"
+                value={form.semester}
+                onChange={(event) => updateField('semester', event.target.value)}
+                maxLength={50}
+                required
               />
-              <span>Require students to complete modules in order</span>
-            </label>
-          </fieldset>
+              <Input
+                label="Academic year"
+                id="academicYear"
+                name="academicYear"
+                value={form.academicYear}
+                onChange={(event) => updateField('academicYear', event.target.value)}
+                maxLength={20}
+                required
+              />
+            </div>
 
-          <div className="flex flex-col gap-3 border-t border-border-light pt-5 sm:flex-row">
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={loading}
-              className="w-full max-w-[264px] text-center"
-            >
-              {loading ? 'Creating…' : 'Create course'}
-            </Button>
-
-            <Link
-              to="/instructor/courses"
-              className="flex min-h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-border-light bg-surface-white px-4 text-center font-display text-[13px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-            >
-              Cancel
-            </Link>
-          </div>
-        </form>
+            <div className="flex flex-col gap-3 border-t border-border-light pt-5 sm:flex-row">
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={loading || !form.courseId}
+                className="w-full max-w-[264px] text-center"
+              >
+                {loading ? 'ADDING…' : 'ADD COURSE'}
+              </Button>
+              <Link
+                to="/instructor/courses"
+                className="flex min-h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-border-light bg-surface-white px-4 text-center font-display text-[13px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              >
+                CANCEL
+              </Link>
+            </div>
+          </form>
+        )}
       </main>
-
-      <FormValidationOverlay
-        open={validationOpen}
-        onClose={() => setValidationOpen(false)}
-        title="Check your details"
-        message="Course code, course title and units are required before a course can be created."
-      />
 
       <div className="pt-8">
         <SiteFooter />

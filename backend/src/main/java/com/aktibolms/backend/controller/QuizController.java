@@ -23,14 +23,14 @@ public class QuizController {
     }
 
     @PostMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<QuizResponse> create(@PathVariable Long courseId, @PathVariable Long moduleId,
                                       @Valid @RequestBody QuizRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(quizService.create(courseId, moduleId, request));
     }
 
     @PutMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes/{quizId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<QuizResponse> update(
             @PathVariable Long courseId,
             @PathVariable Long moduleId,
@@ -40,7 +40,7 @@ public class QuizController {
     }
 
     @DeleteMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes/{quizId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<Map<String, String>> delete(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long quizId) {
         quizService.delete(courseId, moduleId, quizId);
@@ -53,7 +53,7 @@ public class QuizController {
     }
 
     @GetMapping("/api/courses/{courseId}/modules/{moduleId}/quizzes/manage")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<List<QuizResponse>> listForManagement(
             @PathVariable Long courseId, @PathVariable Long moduleId) {
         return ResponseEntity.ok(quizService.listForManagement(courseId, moduleId));
@@ -68,7 +68,7 @@ public class QuizController {
     }
 
     @GetMapping("/api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}/quizzes/manage")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<List<QuizResponse>> listForLessonManagement(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long lessonId) {
         return ResponseEntity.ok(quizService.listForLessonManagement(courseId, moduleId, lessonId));

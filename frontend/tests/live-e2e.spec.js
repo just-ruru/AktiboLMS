@@ -76,7 +76,6 @@ async function ensureModulePublished(page, token) {
         moduleTitle: module.moduleTitle,
         sequenceOrder: module.sequenceOrder,
         published: true,
-        lessonsSequential: module.lessonsSequential,
       }),
     },
   )
@@ -107,7 +106,6 @@ async function ensureLessonPublished(page, token) {
         description: lesson.description,
         sequenceOrder: lesson.sequenceOrder,
         published: true,
-        accessOverride: lesson.accessOverride,
       }),
     },
   )
@@ -120,6 +118,16 @@ test('instructor builds multi-block lesson and student completes it', async ({
 }) => {
   // ============ INSTRUCTOR FLOW ============
   const instructorToken = await loginAsInstructor(page)
+  const assignmentsResp = await page.request.get(
+    'http://localhost:8080/api/courses/assignments/mine',
+    { headers: { Authorization: `Bearer ${instructorToken}` } },
+  )
+  expect(assignmentsResp.ok()).toBeTruthy()
+  const instructorAssignments = await assignmentsResp.json()
+  const courseAssignment = instructorAssignments.find(
+    (assignment) => assignment.courseId === Number(COURSE_ID),
+  )
+  expect(courseAssignment).toBeTruthy()
 
   // Open the module editor for course 5
   await page.goto(`/instructor/courses/modules?courseId=${COURSE_ID}`)
@@ -176,9 +184,13 @@ test('instructor builds multi-block lesson and student completes it', async ({
   // Log in as student and set the session via addInitScript (runs before page load).
   const studentToken = await loginAsStudent(studentPage)
 
-  // Enroll the student in course 4 (required before lesson content is visible)
+  // Enroll the student in the instructor's specific section.
   const enrollResp = await studentPage.request.post('http://localhost:8080/api/enrollments', {
-    data: { studentId: STUDENT_ID, courseId: COURSE_ID },
+    data: {
+      studentId: STUDENT_ID,
+      courseId: COURSE_ID,
+      assignmentId: courseAssignment.id,
+    },
     headers: { Authorization: `Bearer ${studentToken}` },
   })
   // 201 = created, 409 = already enrolled (idempotent)

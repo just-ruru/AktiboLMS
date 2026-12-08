@@ -29,7 +29,6 @@ public class CourseRequest {
     @Size(max = 128)
     private String enrollmentCode;
     private Boolean requireEnrollmentCode;
-    private Boolean modulesSequential;
 
     public String getCourseCode() { return courseCode; }
     public void setCourseCode(String courseCode) { this.courseCode = courseCode; }
@@ -54,6 +53,4 @@ public class CourseRequest {
         this.requireEnrollmentCode = requireEnrollmentCode;
     }
 
-    public Boolean getModulesSequential() { return modulesSequential; }
-    public void setModulesSequential(boolean modulesSequential) { this.modulesSequential = modulesSequential; }
 }

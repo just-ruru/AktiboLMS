@@ -22,6 +22,7 @@ import { InstructorPublishReview } from './pages/instructor/InstructorPublishRev
 import { InstructorCourseAnalytics } from './pages/instructor/InstructorCourseAnalytics'
 import { OverlayPreview } from './pages/overlays/OverlayPreview'
 import { RequireAuth } from './components/auth/RequireAuth'
+import { SessionExpiredDialog } from './components/auth/SessionExpiredDialog'
 import { getSession } from './lib/backendAdapter'
 import './App.css'
 
@@ -87,6 +88,7 @@ function App() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <SessionExpiredDialog />
     </BrowserRouter>
   )
 }

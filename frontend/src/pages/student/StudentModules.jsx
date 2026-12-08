@@ -96,7 +96,6 @@ export function StudentModules() {
   const firstLesson = publishedModules
     .flatMap((module) =>
       (lessonsByModule[module.id] ?? [])
-        .filter((lesson) => !lesson.locked)
         .map((lesson) => ({ module, lesson })),
     )[0]
   const resumeHref = firstLesson
@@ -151,7 +150,12 @@ export function StudentModules() {
 
         {selected && (() => {
           const courseAssignments = assignments.filter((a) => a.courseId === selected.id)
-          const instructors = [...new Set(courseAssignments.map((a) => a.instructorName || a.instructorCode).filter(Boolean))]
+          const sections = [...new Set(courseAssignments.map((assignment) =>
+            [
+              assignment.section ? `Section ${assignment.section}` : '',
+              assignment.instructorName || assignment.instructorCode,
+            ].filter(Boolean).join(' · '),
+          ).filter(Boolean))]
           const semesters = [...new Set(courseAssignments.map((a) => a.semester).filter(Boolean))]
           const years = [...new Set(courseAssignments.map((a) => a.academicYear).filter(Boolean))]
           return (
@@ -160,10 +164,10 @@ export function StudentModules() {
                 <div className="flex flex-col gap-1.5">
                   <p className="font-display text-[11px] font-bold text-text-secondary">COURSE DETAILS</p>
                   <div className="flex flex-wrap items-center gap-4 text-sm">
-                    {instructors.length > 0 && (
+                    {sections.length > 0 && (
                       <span className="flex items-center gap-1.5 font-display text-[13px] text-text-primary">
                         <svg className="w-4 h-4 text-aktif-navy" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                        Instructor: {instructors.join(', ')}
+                        Sections: {sections.join(', ')}
                       </span>
                     )}
                     {(semesters.length > 0 || years.length > 0) && (
@@ -172,7 +176,7 @@ export function StudentModules() {
                         {semesters.join(', ')} {years.join(', ')}
                       </span>
                     )}
-                    {instructors.length === 0 && semesters.length === 0 && years.length === 0 && (
+                    {sections.length === 0 && semesters.length === 0 && years.length === 0 && (
                       <span className="font-display text-[13px] text-text-secondary">No assignment details available</span>
                     )}
                   </div>
@@ -341,23 +345,15 @@ export function StudentModules() {
                             <Link
                               key={lesson.id}
                               to={`/courses/lessons?courseId=${selected?.id}&moduleId=${module.id}&lessonId=${lesson.id}`}
-                              aria-disabled={lesson.locked}
-                              onClick={(event) => {
-                                if (lesson.locked) event.preventDefault()
-                              }}
                               className={`flex min-h-12 w-full items-center justify-center rounded-[9px] border px-3 text-center font-display text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
-                                lesson.locked
-                                  ? 'cursor-not-allowed border-border-light bg-surface-light text-text-secondary'
-                                  : moduleCompleted
-                                    ? 'border-aktif-gold bg-[#fdf3e3] text-aktif-gold'
-                                    : 'border-black bg-aktif-gold text-black hover:bg-amber-400'
+                                moduleCompleted
+                                  ? 'border-aktif-gold bg-[#fdf3e3] text-aktif-gold'
+                                  : 'border-black bg-aktif-gold text-black hover:bg-amber-400'
                               }`}
                             >
                               {moduleCompleted
                                 ? `COMPLETED · ${lesson.title}`
-                                : lesson.locked
-                                  ? `LOCKED · ${lesson.title}`
-                                  : `START · ${lesson.title}`}
+                                : `START · ${lesson.title}`}
                             </Link>
                           )
                         })

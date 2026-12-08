@@ -31,53 +31,49 @@ export function StudentCourses() {
 
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const [enrolledCourseIds, setEnrolledCourseIds] = useState([])
-  const [showMyLearning, setShowMyLearning] = useState(false)
+  const [myEnrollments, setMyEnrollments] = useState([])
+  const isStudent = getSession()?.role === 'STUDENT'
 
   useEffect(() => {
     let active = true
-    Promise.all([backend.getCourses({ size: 100 }), backend.getCourseAssignments()])
-      .then(([data, loadedAssignments]) => {
+    Promise.all([
+      backend.getCourses({ size: 100 }),
+      backend.getCourseAssignments(),
+      isStudent ? backend.getMyEnrollments() : Promise.resolve([]),
+    ])
+      .then(([data, loadedAssignments, enrollments]) => {
         if (!active) return
 
-        setCourses(data)
-        setAssignments(loadedAssignments)
-        setStatus('ready')
+        const activeEnrollments = enrollments.filter(
+          (enrollment) => enrollment.status !== 'CANCELLED' && enrollment.assignmentId != null,
+        )
+        const enrolledCourseIds = new Set(activeEnrollments.map((enrollment) => enrollment.courseId))
 
-        if (getSession()?.role === 'STUDENT') {
-          backend
-            .getMyEnrollments()
-            .then((enrollments) =>
-              {
-                if (!active) return
-                setEnrolledCourseIds(
-                  enrollments
-                    .filter((enrollment) => enrollment.status !== 'CANCELLED')
-                    .map((enrollment) => enrollment.courseId),
-                )
-              },
-            )
-            .catch((error) => {
-              if (!active) return
-              setMessage(
-                error instanceof Error
-                  ? error.message
-                  : 'We couldn’t load your course enrolments.',
-              )
-            })
-        }
+        setCourses(isStudent ? data.filter((course) => enrolledCourseIds.has(course.id)) : data)
+        setAssignments(loadedAssignments)
+        setMyEnrollments(activeEnrollments)
+        setStatus('ready')
       })
-      .catch(() => {
+      .catch((cause) => {
         if (!active) return
 
         setStatus('error')
-        setMessage("We couldn't load the course catalogue. Please try again.")
+        setMessage(
+          cause instanceof Error
+            ? cause.message
+            : "We couldn't load your courses. Please try again.",
+        )
       })
 
     return () => {
       active = false
     }
-  }, [])
+  }, [isStudent])
+
+  const enrolledCourseIds = useMemo(
+    () => new Set(myEnrollments.map((enrollment) => enrollment.courseId)),
+    [myEnrollments],
+  )
 
   useEffect(() => {
     if (courses.length === 0) return
@@ -107,7 +103,7 @@ export function StudentCourses() {
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const filtered = courses.flatMap((course) => {
-      if (showMyLearning && !enrolledCourseIds.includes(course.id)) return []
+      if (isStudent && !enrolledCourseIds.has(course.id)) return []
       if (statusFilter !== 'ALL' && course.status !== statusFilter) return []
 
       const courseMatches =
@@ -122,7 +118,6 @@ export function StudentCourses() {
           assignment.instructorCode,
           assignment.semester,
           assignment.academicYear,
-          assignment.role,
         ]
           .filter(Boolean)
           .some((value) => value.toLowerCase().includes(needle)),
@@ -145,7 +140,7 @@ export function StudentCourses() {
 
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     })
-  }, [assignments, courses, enrolledCourseIds, query, showMyLearning, sort, statusFilter])
+  }, [assignments, courses, enrolledCourseIds, isStudent, query, sort, statusFilter])
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
       <Navbar activePath="/courses" />
@@ -170,7 +165,7 @@ export function StudentCourses() {
           </div>
 
           <p className="font-display text-[15px] leading-relaxed text-[#d1d8ee]">
-            Find a course, explore its modules and activities, and keep learning actively.
+            Continue learning in the course sections you are enrolled in.
           </p>
         </div>
       </section>
@@ -185,18 +180,8 @@ export function StudentCourses() {
 
           <div className="flex min-h-11 flex-wrap items-start gap-3">
             <span className="flex h-11 items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-5 font-display text-[13px] font-bold leading-[1.5] text-black">
-              ALL COURSES  {courses.length}
+              MY COURSES&nbsp; {enrolledCourseIds.size}
             </span>
-
-            <Button
-              type="button"
-              variant="secondary"
-              aria-pressed={showMyLearning}
-              onClick={() => setShowMyLearning((current) => !current)}
-              className={`px-5 ${showMyLearning ? 'border-black bg-aktif-gold text-black' : ''}`}
-            >
-              MY LEARNING  {enrolledCourseIds.length}
-            </Button>
 
             <Button
               type="button"
@@ -285,13 +270,13 @@ export function StudentCourses() {
           </div>
 
           <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
-            {courses.length} published courses  ·  {assignments.length} instructor assignments
+            {enrolledCourseIds.size} enrolled courses
             {query.trim() ? `  ·  ${visible.length} matching` : ''}
           </p>
 
           {status === 'loading' && (
             <p className="font-display text-[14px] leading-[1.5] text-text-secondary">
-              Loading the course catalogue…
+              Loading your courses…
             </p>
           )}
 
@@ -309,21 +294,36 @@ export function StudentCourses() {
 
               <h2 className="font-display text-[21px] font-bold leading-snug text-text-primary">
                 {courses.length === 0
-                  ? 'No courses published yet'
+                  ? 'No enrolled courses yet'
                   : 'No course matches those filters'}
               </h2>
 
               <p className="font-display text-[14px] leading-relaxed text-text-secondary">
                 {courses.length === 0
-                  ? 'The course catalogue is empty, so there is nothing to browse yet.'
+                  ? 'Enroll in an instructor’s course section to see it here.'
                   : 'Clear the search or status filter to see the full catalogue.'}
               </p>
+              {courses.length === 0 && (
+                <Link
+                  to="/courses/enroll"
+                  className="flex min-h-11 w-full max-w-[200px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400"
+                >
+                  ENROLL COURSE
+                </Link>
+              )}
             </section>
           )}
 
           {status === 'ready' && visible.length > 0 && (
             <ul className="grid w-full grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
-              {visible.map((course) => (
+              {visible.map((course) => {
+                const enrolledSections = myEnrollments.filter(
+                  (enrollment) =>
+                    enrollment.courseId === course.id &&
+                    enrollment.status !== 'CANCELLED' &&
+                    enrollment.assignmentId != null,
+                )
+                return (
                 <li
                   className="flex min-h-[280px] w-full min-w-0 flex-col gap-4 rounded-2xl border border-border-light bg-aktif-white p-5 transition-shadow duration-200 hover:shadow-[0_10px_30px_rgba(0,14,83,0.08)] sm:p-6"
                   key={course.id}
@@ -353,8 +353,18 @@ export function StudentCourses() {
                   <div className="flex min-h-[51px] flex-wrap items-start gap-x-5 gap-y-3 pt-[11px]">
                     <div className="flex w-full max-w-[200px] shrink-0 flex-col gap-2">
                       <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-                        {enrolledCourseIds.includes(course.id) ? 'Enrolled' : 'Not enrolled'}
+                        {enrolledCourseIds.has(course.id) ? 'Enrolled' : 'Not enrolled'}
                       </p>
+                      {enrolledSections.map((enrollment) => (
+                        <p
+                          key={enrollment.id}
+                          className="font-display text-[11px] leading-relaxed text-text-secondary"
+                        >
+                          {enrollment.section
+                            ? `Section ${enrollment.section}${enrollment.instructorName ? ` · ${enrollment.instructorName}` : ''}`
+                            : 'Course enrollment without a section'}
+                        </p>
+                      ))}
 
                       <div
                         className="h-2 w-full overflow-hidden rounded-full bg-[#e5eaf4]"
@@ -366,7 +376,7 @@ export function StudentCourses() {
                       to={`/courses/modules?courseId=${course.id}`}
                       className={`flex min-h-11 w-full max-w-[220px] shrink-0 items-center justify-center rounded-[9px] px-4 font-display text-[13px] font-bold leading-[1.5] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${course.status === 'PUBLISHED' ? 'border border-black bg-aktif-gold text-black hover:bg-amber-400' : 'border border-border-light bg-aktif-white text-aktif-navy hover:border-aktif-navy'}`}
                     >
-                      {enrolledCourseIds.includes(course.id)
+                      {enrolledCourseIds.has(course.id)
                         ? 'CONTINUE LEARNING'
                         : course.status === 'PUBLISHED'
                           ? 'OPEN COURSE'
@@ -374,7 +384,8 @@ export function StudentCourses() {
                     </Link>
                   </div>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           )}
         </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 import { BackendRequestError, backend } from '../lib/backendAdapter'
@@ -82,6 +82,7 @@ const fields = [
 ]
 
 export function Register() {
+  const navigate = useNavigate()
   const [form, setForm] = useState(INITIAL_FORM)
 
   const [fieldErrors, setFieldErrors] = useState({})
@@ -106,7 +107,6 @@ export function Register() {
       return next
     })
     setFormError('')
-    setStatus('')
   }
 
   async function handleSubmit(event) {

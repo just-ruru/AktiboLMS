@@ -1,6 +1,5 @@
 package com.aktibolms.backend.dto.request;
 
-import com.aktibolms.backend.entity.LessonAccessOverride;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -18,7 +17,6 @@ public class LessonRequest {
     @Positive
     private Integer sequenceOrder;
 
-    private LessonAccessOverride accessOverride;
     private boolean published;
 
     public String getTitle() { return title; }
@@ -27,8 +25,6 @@ public class LessonRequest {
     public void setDescription(String description) { this.description = description; }
     public Integer getSequenceOrder() { return sequenceOrder; }
     public void setSequenceOrder(Integer sequenceOrder) { this.sequenceOrder = sequenceOrder; }
-    public LessonAccessOverride getAccessOverride() { return accessOverride; }
-    public void setAccessOverride(LessonAccessOverride accessOverride) { this.accessOverride = accessOverride; }
     public boolean isPublished() { return published; }
     public void setPublished(boolean published) { this.published = published; }
 }

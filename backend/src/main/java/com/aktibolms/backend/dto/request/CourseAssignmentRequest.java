@@ -1,13 +1,11 @@
 package com.aktibolms.backend.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Positive;
 
 public class CourseAssignmentRequest {
 
-    @NotNull
     @Positive
     private Long instructorId;
 
@@ -21,7 +19,7 @@ public class CourseAssignmentRequest {
 
     @NotBlank
     @Size(max = 50)
-    private String role;
+    private String section;
 
     public Long getInstructorId() { return instructorId; }
     public void setInstructorId(Long instructorId) { this.instructorId = instructorId; }
@@ -32,6 +30,7 @@ public class CourseAssignmentRequest {
     public String getAcademicYear() { return academicYear; }
     public void setAcademicYear(String academicYear) { this.academicYear = academicYear; }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public String getSection() { return section; }
+    public void setSection(String section) { this.section = section; }
+
 }

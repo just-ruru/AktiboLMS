@@ -92,7 +92,7 @@ async function sendRequest(path, init) {
   const session = path === '/api/auth/login' ? null : readSession()
 
   try {
-    return await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
       ...requestInit,
       headers: {
         'Content-Type': 'application/json',
@@ -100,6 +100,21 @@ async function sendRequest(path, init) {
         ...(headers ?? {}),
       },
     })
+
+    if (
+      response.status === 401 &&
+      session &&
+      readSession()?.accessToken === session.accessToken
+    ) {
+      logout()
+      window.dispatchEvent(
+        new CustomEvent('aktibo:session-expired', {
+          detail: { email: session.user.email ?? '', userId: session.user.id ?? null },
+        }),
+      )
+    }
+
+    return response
   } catch {
     throw new BackendRequestError(failureMessage, 0)
   }
@@ -252,7 +267,7 @@ async function getProfile() {
   return payload
 }
 
-async function createEnrollment(courseId, enrollmentCode) {
+async function createEnrollment(courseId, assignmentId, enrollmentCode) {
   const session = readSession()
 
   if (!session || session.role !== 'STUDENT') {
@@ -261,7 +276,7 @@ async function createEnrollment(courseId, enrollmentCode) {
 
   const payload = await requestJson('/api/enrollments', {
     method: 'POST',
-    body: JSON.stringify({ studentId: session.user.id, courseId, enrollmentCode }),
+    body: JSON.stringify({ studentId: session.user.id, courseId, assignmentId, enrollmentCode }),
     failureMessage: 'We couldn\'t connect to the enrolment service. Please try again.',
   }, (p) => p?.error || 'We couldn\'t enrol you in that course. Please try again.')
 
@@ -398,16 +413,6 @@ async function getInstructorCourse(id) {
     method: 'GET',
     failureMessage: 'We couldn\'t connect to the course service. Please try again.',
   }, (p) => p?.error || 'We couldn\'t load that course. Please try again.')
-
-  return payload
-}
-
-async function createCourse(courseRequest) {
-  const payload = await requestJson('/api/courses', {
-    method: 'POST',
-    body: JSON.stringify(courseRequest),
-    failureMessage: 'We couldn\'t connect to the course service. Please try again.',
-  }, 'We couldn\'t create that course. Review the details and try again.')
 
   return payload
 }
@@ -774,6 +779,15 @@ async function getCourseAssignments() {
   return readPageContent(payload)
 }
 
+async function getMyCourseAssignments() {
+  const payload = await requestJson('/api/courses/assignments/mine', {
+    method: 'GET',
+    failureMessage: 'We couldn\'t connect to the course service. Please try again.',
+  }, 'We couldn\'t load your course sections. Please try again.')
+
+  return readPageContent(payload)
+}
+
 async function assignCourse(assignment) {
   const response = await sendRequest('/api/courses/assignments', {
     method: 'POST',
@@ -783,11 +797,13 @@ async function assignCourse(assignment) {
 
   if (!response.ok) {
     throw new BackendRequestError(
-      'We couldn\'t assign that instructor. Review the details and try again.',
+      'We couldn\'t create that course section. Review the details and try again.',
       response.status,
       readFieldErrors(await readJson(response)),
     )
   }
+
+  return readJson(response)
 }
 
 async function removeCourseAssignment(assignment) {
@@ -872,7 +888,6 @@ export const backend = {
   getInstructorCourses,
   getCourse,
   getInstructorCourse,
-  createCourse,
   updateCourse,
   deleteCourse,
   getCourseModules,
@@ -900,6 +915,7 @@ export const backend = {
   updateCourseModule,
   deleteCourseModule,
   getCourseAssignments,
+  getMyCourseAssignments,
   assignCourse,
   removeCourseAssignment,
   getStudentSubmissions,

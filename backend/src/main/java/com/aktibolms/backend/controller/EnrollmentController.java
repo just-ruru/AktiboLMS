@@ -40,6 +40,13 @@ public class EnrollmentController {
         return ResponseEntity.ok(enrollmentService.getCourseEnrollments(courseId));
     }
 
+    @GetMapping("/course-assignments/{assignmentId}/enrollments")
+    @PreAuthorize("(hasRole('INSTRUCTOR') and @apiAccess.ownsAssignment(#assignmentId)) "
+            + "or (hasRole('STUDENT') and @apiAccess.isEnrolledInAssignment(#assignmentId))")
+    public ResponseEntity<List<EnrollmentResponse>> getAssignmentEnrollments(@PathVariable Long assignmentId) {
+        return ResponseEntity.ok(enrollmentService.getAssignmentEnrollments(assignmentId));
+    }
+
     @PatchMapping("/students/{studentId}/courses/{courseId}/enrollment")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<EnrollmentResponse> updateStatus(
@@ -53,5 +60,20 @@ public class EnrollmentController {
             throw new IllegalArgumentException("Status must be ENROLLED, COMPLETED, or CANCELLED");
         }
         return ResponseEntity.ok(enrollmentService.updateStatus(studentId, courseId, status));
+    }
+
+    @PatchMapping("/students/{studentId}/course-assignments/{assignmentId}/enrollment")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsAssignment(#assignmentId)")
+    public ResponseEntity<EnrollmentResponse> updateAssignmentStatus(
+            @PathVariable Long studentId,
+            @PathVariable Long assignmentId,
+            @RequestBody Map<String, String> body) {
+        EnrollmentStatus status;
+        try {
+            status = EnrollmentStatus.valueOf(body.getOrDefault("status", "").trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Status must be ENROLLED, COMPLETED, or CANCELLED");
+        }
+        return ResponseEntity.ok(enrollmentService.updateAssignmentStatus(studentId, assignmentId, status));
     }
 }

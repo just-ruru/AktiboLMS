@@ -27,7 +27,7 @@ public class Course {
     private String enrollmentCodeHash;
 
     @Column(name = "modules_sequential", nullable = false)
-    private boolean modulesSequential;
+    private boolean legacyModulesSequential;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
@@ -58,9 +58,6 @@ public class Course {
 
     public String getEnrollmentCodeHash() { return enrollmentCodeHash; }
     public void setEnrollmentCodeHash(String enrollmentCodeHash) { this.enrollmentCodeHash = enrollmentCodeHash; }
-
-    public boolean isModulesSequential() { return modulesSequential; }
-    public void setModulesSequential(boolean modulesSequential) { this.modulesSequential = modulesSequential; }
 
     public CourseStatus getStatus() { return status; }
     public void setStatus(CourseStatus status) { this.status = status; }

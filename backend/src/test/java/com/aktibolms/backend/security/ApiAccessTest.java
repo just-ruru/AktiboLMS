@@ -1,6 +1,7 @@
 package com.aktibolms.backend.security;
 
 import com.aktibolms.backend.service.EnrollmentService;
+import com.aktibolms.backend.service.CourseAssignmentService;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ApiAccessTest {
 
     private final EnrollmentService enrollmentService = mock(EnrollmentService.class);
-    private final ApiAccess apiAccess = new ApiAccess(enrollmentService);
+    private final CourseAssignmentService assignmentService = mock(CourseAssignmentService.class);
+    private final ApiAccess apiAccess = new ApiAccess(enrollmentService, assignmentService);
 
     @AfterEach
     void clearSecurityContext() {

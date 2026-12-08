@@ -86,10 +86,6 @@ export function StudentInteractiveLesson() {
           if (!currentLesson) {
             throw new Error('This lesson is unavailable. It may be unpublished or belong to another module.')
           }
-          if (currentLesson.locked) {
-            setLesson(currentLesson)
-            throw new Error('This lesson is locked by your instructor.')
-          }
           setLesson(currentLesson)
         }
         if (!lessonId) setLesson(null)
@@ -336,7 +332,7 @@ export function StudentInteractiveLesson() {
                 {lessonId && lessonProgress?.completed
                   ? 'Lesson completed. Your progress is saved.'
                   : lessonId && lessonProgress
-                    ? 'Complete each activity to unlock the next lesson.'
+                    ? 'Complete each activity to finish this lesson.'
                     : completed
                   ? 'Module completed'
                   : quizzes.length > 0 && !quizzesPassed

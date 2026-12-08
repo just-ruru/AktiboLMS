@@ -76,7 +76,6 @@ async function openInstructorModuleEditor(page) {
           description: 'Short introduction',
           sequenceOrder: 1,
           published: false,
-          accessOverride: 'AUTOMATIC',
         },
       ],
     }

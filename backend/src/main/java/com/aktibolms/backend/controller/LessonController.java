@@ -22,7 +22,7 @@ public class LessonController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<LessonResponse> create(
             @PathVariable Long courseId,
             @PathVariable Long moduleId,
@@ -39,7 +39,7 @@ public class LessonController {
     }
 
     @GetMapping("/manage")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<List<LessonResponse>> listForManagement(
             @PathVariable Long courseId, @PathVariable Long moduleId) {
         return ResponseEntity.ok(lessonService.listForManagement(courseId, moduleId));
@@ -54,7 +54,7 @@ public class LessonController {
     }
 
     @PutMapping("/{lessonId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<LessonResponse> update(
             @PathVariable Long courseId,
             @PathVariable Long moduleId,
@@ -64,7 +64,7 @@ public class LessonController {
     }
 
     @DeleteMapping("/{lessonId}")
-    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<Map<String, String>> delete(
             @PathVariable Long courseId, @PathVariable Long moduleId, @PathVariable Long lessonId) {
         lessonService.delete(courseId, moduleId, lessonId);

@@ -3,6 +3,7 @@ package com.aktibolms.backend.service;
 import com.aktibolms.backend.dto.request.EnrollmentRequest;
 import com.aktibolms.backend.dto.response.EnrollmentResponse;
 import com.aktibolms.backend.entity.Course;
+import com.aktibolms.backend.entity.CourseAssignment;
 import com.aktibolms.backend.entity.CourseEnrollment;
 import com.aktibolms.backend.entity.CourseStatus;
 import com.aktibolms.backend.entity.EnrollmentStatus;
@@ -23,15 +24,18 @@ public class EnrollmentService {
     private final CourseEnrollmentRepository enrollmentRepository;
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
+    private final CourseAssignmentService assignmentService;
     private final BCryptPasswordEncoder passwordEncoder;
 
     public EnrollmentService(CourseEnrollmentRepository enrollmentRepository,
                              StudentRepository studentRepository,
                              CourseRepository courseRepository,
+                             CourseAssignmentService assignmentService,
                              BCryptPasswordEncoder passwordEncoder) {
         this.enrollmentRepository = enrollmentRepository;
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
+        this.assignmentService = assignmentService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -39,11 +43,16 @@ public class EnrollmentService {
         Student student = studentRepository.findById(request.getStudentId())
                 .filter(Student::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Active student not found with id: " + request.getStudentId()));
-        Course course = courseRepository.findById(request.getCourseId())
+        CourseAssignment assignment = resolveAssignment(request);
+        Course course = assignment.getCourse();
+        if (!course.getId().equals(request.getCourseId())) {
+            throw new IllegalArgumentException("The selected section does not belong to this course");
+        }
+        course = courseRepository.findById(request.getCourseId())
                 .filter(value -> value.getStatus() == CourseStatus.PUBLISHED)
                 .orElseThrow(() -> new ResourceNotFoundException("Published course not found with id: " + request.getCourseId()));
 
-        var existing = enrollmentRepository.findByStudentIdAndCourseId(student.getId(), course.getId());
+        var existing = enrollmentRepository.findByStudentIdAndAssignmentId(student.getId(), assignment.getId());
         if (existing.isPresent() && existing.get().getStatus() == EnrollmentStatus.ENROLLED) {
             return new EnrollmentResponse(existing.get());
         }
@@ -60,10 +69,41 @@ public class EnrollmentService {
             return new EnrollmentResponse(enrollmentRepository.save(enrollment));
         }
 
+        List<CourseEnrollment> legacyEnrollments = enrollmentRepository
+                .findByStudentIdAndCourseId(student.getId(), course.getId())
+                .stream()
+                .filter(enrollment -> enrollment.getAssignment() == null)
+                .toList();
+        if (legacyEnrollments.size() == 1) {
+            CourseEnrollment legacyEnrollment = legacyEnrollments.get(0);
+            legacyEnrollment.setAssignment(assignment);
+            legacyEnrollment.setStatus(EnrollmentStatus.ENROLLED);
+            return new EnrollmentResponse(enrollmentRepository.save(legacyEnrollment));
+        }
+
         CourseEnrollment enrollment = new CourseEnrollment();
         enrollment.setStudent(student);
         enrollment.setCourse(course);
+        enrollment.setAssignment(assignment);
         return new EnrollmentResponse(enrollmentRepository.save(enrollment));
+    }
+
+    private CourseAssignment resolveAssignment(EnrollmentRequest request) {
+        if (request.getAssignmentId() != null) {
+            CourseAssignment assignment = assignmentService.findActiveAssignment(request.getAssignmentId());
+            if (!assignment.getCourse().getId().equals(request.getCourseId())) {
+                throw new IllegalArgumentException("The selected section does not belong to this course");
+            }
+            return assignment;
+        }
+
+        List<CourseAssignment> assignments = assignmentService.findActiveAssignments(request.getCourseId());
+        if (assignments.size() != 1) {
+            throw new IllegalArgumentException(assignments.isEmpty()
+                    ? "This course has no active sections available for enrollment"
+                    : "Choose a course section before enrolling");
+        }
+        return assignments.get(0);
     }
 
     @Transactional(readOnly = true)
@@ -84,18 +124,45 @@ public class EnrollmentService {
                 .stream().map(EnrollmentResponse::new).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<EnrollmentResponse> getAssignmentEnrollments(Long assignmentId) {
+        assignmentService.findActiveAssignment(assignmentId);
+        return enrollmentRepository.findByAssignmentIdOrderByEnrolledAtDesc(assignmentId)
+                .stream().map(EnrollmentResponse::new).toList();
+    }
+
     public EnrollmentResponse updateStatus(Long studentId, Long courseId, EnrollmentStatus status) {
-        CourseEnrollment enrollment = enrollmentRepository.findByStudentIdAndCourseId(studentId, courseId)
+        List<CourseEnrollment> enrollments = enrollmentRepository.findByStudentIdAndCourseId(studentId, courseId);
+        if (enrollments.size() != 1) {
+            throw new IllegalArgumentException(enrollments.isEmpty()
+                    ? "Enrollment not found for student " + studentId + " and course " + courseId
+                    : "Select a course section to update this enrollment");
+        }
+        CourseEnrollment enrollment = enrollments.get(0);
+        enrollment.setStatus(status);
+        return new EnrollmentResponse(enrollmentRepository.save(enrollment));
+    }
+
+    public EnrollmentResponse updateAssignmentStatus(
+            Long studentId, Long assignmentId, EnrollmentStatus status) {
+        CourseEnrollment enrollment = enrollmentRepository.findByStudentIdAndAssignmentId(studentId, assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Enrollment not found for student " + studentId + " and course " + courseId));
+                        "Enrollment not found for student " + studentId + " and section " + assignmentId));
         enrollment.setStatus(status);
         return new EnrollmentResponse(enrollmentRepository.save(enrollment));
     }
 
     @Transactional(readOnly = true)
     public boolean isStudentEnrolledInCourse(Long studentId, Long courseId) {
-        return enrollmentRepository.findByStudentIdAndCourseId(studentId, courseId)
-                .map(e -> e.getStatus() == EnrollmentStatus.ENROLLED)
+        return enrollmentRepository.existsByStudentIdAndCourseIdAndStatusIn(
+                studentId, courseId, List.of(EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isStudentEnrolledInAssignment(Long studentId, Long assignmentId) {
+        return enrollmentRepository.findByStudentIdAndAssignmentId(studentId, assignmentId)
+                .map(enrollment -> enrollment.getStatus() == EnrollmentStatus.ENROLLED
+                        || enrollment.getStatus() == EnrollmentStatus.COMPLETED)
                 .orElse(false);
     }
 }

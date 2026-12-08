@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "course_enrollments", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_enrollment_student_course", columnNames = {"student_id", "course_id"})
+    @UniqueConstraint(name = "uk_enrollment_student_assignment", columnNames = {"student_id", "assignment_id"})
 })
 public class CourseEnrollment {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -16,6 +16,9 @@ public class CourseEnrollment {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "course_id", nullable = false)
     private Course course;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assignment_id")
+    private CourseAssignment assignment;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EnrollmentStatus status = EnrollmentStatus.ENROLLED;
@@ -36,6 +39,8 @@ public class CourseEnrollment {
     public void setStudent(Student student) { this.student = student; }
     public Course getCourse() { return course; }
     public void setCourse(Course course) { this.course = course; }
+    public CourseAssignment getAssignment() { return assignment; }
+    public void setAssignment(CourseAssignment assignment) { this.assignment = assignment; }
     public EnrollmentStatus getStatus() { return status; }
     public void setStatus(EnrollmentStatus status) { this.status = status; }
     public LocalDateTime getEnrolledAt() { return enrolledAt; }

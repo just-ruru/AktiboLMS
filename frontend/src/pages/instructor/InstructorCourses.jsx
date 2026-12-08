@@ -15,6 +15,7 @@ const COURSE_STATUS = {
 
 export function InstructorCourses() {
   const [courses, setCourses] = useState([])
+  const [assignments, setAssignments] = useState([])
   const [moduleCounts, setModuleCounts] = useState({})
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
@@ -24,14 +25,16 @@ export function InstructorCourses() {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [publishingCourseId, setPublishingCourseId] = useState(null)
   const [actionError, setActionError] = useState('')
-
   useEffect(() => {
     let active = true
-    backend
-      .getInstructorCourses({ size: 100 })
-      .then((loadedCourses) => {
+    Promise.all([
+      backend.getInstructorCourses({ size: 100 }),
+      backend.getMyCourseAssignments(),
+    ])
+      .then(([loadedCourses, loadedAssignments]) => {
         if (!active) return
         setCourses(loadedCourses)
+        setAssignments(loadedAssignments)
         setStatus('ready')
       })
       .catch((cause) => {
@@ -46,6 +49,16 @@ export function InstructorCourses() {
       active = false
     }
   }, [])
+
+  const sectionsByCourseId = useMemo(() => {
+    const grouped = new Map()
+    assignments.forEach((assignment) => {
+      const current = grouped.get(assignment.courseId) ?? []
+      current.push(assignment)
+      grouped.set(assignment.courseId, current)
+    })
+    return grouped
+  }, [assignments])
 
   useEffect(() => {
     if (courses.length === 0) return
@@ -132,12 +145,12 @@ export function InstructorCourses() {
               to="/instructor/courses/new"
               className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[13px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
             >
-              CREATE COURSE
+              ADD COURSE
             </Link>
           </div>
 
           <p className="font-display text-[15px] leading-relaxed text-[#d1d8ee]">
-            Create courses, organize modules and activities, and help your learners move forward.
+            Choose the courses and sections you teach, then build activities for your learners.
           </p>
         </div>
       </section>
@@ -254,11 +267,11 @@ export function InstructorCourses() {
                 COURSES
               </p>
               <h2 className="font-display text-[21px] font-bold leading-[1.35] text-text-primary">
-                {courses.length === 0 ? 'No courses yet' : 'No courses match those filters'}
+                {courses.length === 0 ? 'No course assignments yet' : 'No courses match those filters'}
               </h2>
               <p className="font-display text-[14px] leading-relaxed text-text-secondary">
                 {courses.length === 0
-                  ? 'Create a course to start organizing learning materials.'
+                  ? 'Choose a course from the catalog and create the section you teach.'
                   : 'Clear the search or status filter to see all courses.'}
               </p>
               {courses.length === 0 && (
@@ -266,7 +279,7 @@ export function InstructorCourses() {
                   to="/instructor/courses/new"
                   className="mt-1 flex min-h-11 w-full max-w-[200px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold px-4 font-display text-[13px] font-bold text-black hover:bg-amber-400"
                 >
-                  CREATE COURSE
+                  ADD COURSE
                 </Link>
               )}
             </Card>
@@ -302,6 +315,16 @@ export function InstructorCourses() {
                       ? ' · module count unavailable'
                       : ` · ${moduleCounts[course.id] ?? '…'} modules`}
                   </p>
+                  <div className="flex flex-col gap-1">
+                    {(sectionsByCourseId.get(course.id) ?? []).map((assignment) => (
+                      <p
+                        key={assignment.id}
+                        className="font-display text-[12px] leading-relaxed text-text-secondary"
+                      >
+                        Section {assignment.section} · {assignment.semester} {assignment.academicYear}
+                      </p>
+                    ))}
+                  </div>
 
                   <div className="mt-auto flex flex-wrap gap-3 pt-2">
                     {course.status === 'DRAFT' && (

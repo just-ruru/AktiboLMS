@@ -189,7 +189,6 @@ export function InstructorModules() {
   const [error, setError] = useState('')
   const [moduleTitle, setModuleTitle] = useState('')
   const [published, setPublished] = useState(false)
-  const [lessonsSequential, setLessonsSequential] = useState(false)
   const [moduleStatusFilter, setModuleStatusFilter] = useState('ALL')
   const [activityStatusFilter, setActivityStatusFilter] = useState('ALL')
   const [expandedModuleId, setExpandedModuleId] = useState(null)
@@ -303,7 +302,6 @@ export function InstructorModules() {
         moduleTitle: moduleTitle.trim(),
         sequenceOrder: baseOrder + offset,
         published,
-        lessonsSequential,
       })
 
     const markCreated = (created) => {
@@ -312,7 +310,6 @@ export function InstructorModules() {
       )
       setModuleTitle('')
       setPublished(false)
-      setLessonsSequential(false)
     }
 
     try {
@@ -368,7 +365,6 @@ export function InstructorModules() {
         moduleTitle: module.moduleTitle,
         sequenceOrder: module.sequenceOrder,
         published: !module.published,
-        lessonsSequential: module.lessonsSequential,
       })
       setModules((current) => current.map((item) => (item.id === updated.id ? updated : item)))
     } catch (cause) {
@@ -473,7 +469,6 @@ export function InstructorModules() {
         description: lessonDescription.trim(),
         sequenceOrder:
           Math.max(0, ...currentLessons.map((lesson) => Number(lesson.sequenceOrder) || 0)) + 1,
-        accessOverride: 'AUTOMATIC',
         published: false,
       })
       setLessonsByModule((current) => ({
@@ -504,7 +499,6 @@ export function InstructorModules() {
         title: lesson.title,
         description: lesson.description,
         sequenceOrder: lesson.sequenceOrder,
-        accessOverride: lesson.accessOverride,
         published: lesson.published,
         ...changes,
       })
@@ -819,15 +813,6 @@ export function InstructorModules() {
               />
               Publish immediately
             </label>
-            <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
-              <input
-                type="checkbox"
-                className="mt-1 size-4 accent-aktif-navy"
-                checked={lessonsSequential}
-                onChange={(event) => setLessonsSequential(event.target.checked)}
-              />
-              Require lessons in this module to be completed in order
-            </label>
             <Button
               type="submit"
               variant="primary"
@@ -1014,12 +999,7 @@ export function InstructorModules() {
                                     {lesson.sequenceOrder}. {lesson.title}
                                   </p>
                                   <p className="mt-1 font-display text-[13px] text-text-secondary">
-                                    {lesson.published ? 'Published' : 'Draft'} ·{' '}
-                                    {lesson.accessOverride === 'LOCKED'
-                                      ? 'Manually locked'
-                                      : lesson.accessOverride === 'UNLOCKED'
-                                        ? 'Manually unlocked'
-                                        : 'Automatic access'}
+                                    {lesson.published ? 'Published' : 'Draft'}
                                   </p>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
@@ -1041,23 +1021,6 @@ export function InstructorModules() {
                                   >
                                     {previewLessonId === lesson.id ? 'CLOSE PREVIEW' : 'PREVIEW'}
                                   </Button>
-                                  <label className="flex flex-wrap items-center gap-2 font-display text-[12px] font-bold text-text-secondary">
-                                    ACCESS
-                                    <select
-                                      value={lesson.accessOverride}
-                                      disabled={lessonUpdatingId === lesson.id}
-                                      onChange={(event) =>
-                                        void updateLesson(module.id, lesson, {
-                                          accessOverride: event.target.value,
-                                        })
-                                      }
-                                      className="min-h-10 rounded-[9px] border border-border-light bg-aktif-white px-3 font-display text-[13px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-                                    >
-                                      <option value="AUTOMATIC">Automatic</option>
-                                      <option value="LOCKED">Lock</option>
-                                      <option value="UNLOCKED">Unlock</option>
-                                    </select>
-                                  </label>
                                   <Button
                                     variant="primary"
                                     size="xs"

@@ -22,7 +22,6 @@ import com.aktibolms.backend.entity.Course;
 import com.aktibolms.backend.entity.CourseStatus;
 import com.aktibolms.backend.entity.ContentBlockType;
 import com.aktibolms.backend.entity.Instructor;
-import com.aktibolms.backend.entity.LessonAccessOverride;
 import com.aktibolms.backend.entity.ProgressStatus;
 import com.aktibolms.backend.entity.Student;
 import com.aktibolms.backend.entity.StudentProgress;
@@ -38,11 +37,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestPropertySource(properties = {
@@ -140,6 +141,7 @@ class CourseModuleServiceTest {
         request.setRequireEnrollmentCode(true);
         request.setEnrollmentCode("JOIN-42");
         CourseResponse created = courseService.createCourse(request);
+        assignTestSection(created.getId());
 
         assertThat(created.isRequireEnrollmentCode()).isTrue();
         Course storedCourse = courseRepository.findById(created.getId()).orElseThrow();
@@ -178,19 +180,6 @@ class CourseModuleServiceTest {
         assertThatThrownBy(() -> courseService.createCourse(request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("4 characters");
-    }
-
-    @Test
-    @DisplayName("module lesson progression policy is persisted")
-    void moduleLessonSequenceSetting() {
-        Long courseId = courseService.createCourse(courseRequest("CS106")).getId();
-        CourseModuleRequest request = moduleRequest("Sequenced lessons", 1);
-        request.setLessonsSequential(true);
-
-        CourseModuleResponse created = moduleService.createModule(courseId, request);
-
-        assertThat(created.isLessonsSequential()).isTrue();
-        assertThat(moduleService.getManageModules(courseId).get(0).isLessonsSequential()).isTrue();
     }
 
     @Test
@@ -236,12 +225,13 @@ class CourseModuleServiceTest {
         request.setInstructorId(instructor.getId());
         request.setSemester("First");
         request.setAcademicYear("2026-2027");
-        request.setRole("Lead");
+        request.setSection("A");
 
         CourseAssignmentResponse created = assignmentService.assignInstructor(courseId, request);
         assertThat(assignmentService.getAssignments(courseId)).hasSize(1);
         assertThat(created.getInstructorCode()).isEqualTo("FAC-001");
         assertThat(created.getInstructorName()).isEqualTo("Alex Santos");
+        assertThat(created.getSection()).isEqualTo("A");
         assertThat(assignmentService.getAllAssignments()).hasSize(1);
 
         assignmentService.removeAssignment(courseId, created.getId());
@@ -250,6 +240,40 @@ class CourseModuleServiceTest {
         CourseAssignmentResponse reactivated = assignmentService.assignInstructor(courseId, request);
         assertThat(reactivated.getId()).isEqualTo(created.getId());
         assertThat(assignmentRepository.findById(created.getId()).orElseThrow().isActive()).isTrue();
+    }
+
+    @Test
+    @DisplayName("different instructors can handle the same course and section label")
+    void instructorsHaveIndependentSections() {
+        CourseRequest publishedCourse = courseRequest("CS110");
+        publishedCourse.setStatus(CourseStatus.PUBLISHED);
+        Long courseId = courseService.createCourse(publishedCourse).getId();
+        Instructor firstInstructor = createTestInstructor();
+        Instructor secondInstructor = createTestInstructor();
+
+        CourseAssignmentResponse first = assignmentService.assignInstructor(
+                courseId, sectionRequest(firstInstructor.getId(), "A"));
+        CourseAssignmentResponse second = assignmentService.assignInstructor(
+                courseId, sectionRequest(secondInstructor.getId(), "A"));
+        CourseRequest anotherCourse = courseRequest("CS112");
+        anotherCourse.setStatus(CourseStatus.PUBLISHED);
+        Long anotherCourseId = courseService.createCourse(anotherCourse).getId();
+        assignmentService.assignInstructor(
+                anotherCourseId, sectionRequest(firstInstructor.getId(), "B"));
+
+        assertThat(first.getId()).isNotEqualTo(second.getId());
+        assertThat(first.getSection()).isEqualTo(second.getSection());
+        assertThat(assignmentService.getAssignments(courseId)).hasSize(2);
+        assertThat(courseService.getInstructorCourses(
+                        firstInstructor.getId(), PageRequest.of(0, 100))
+                .getContent())
+                .extracting(CourseResponse::getId)
+                .containsExactlyInAnyOrder(courseId, anotherCourseId);
+        assertThat(courseService.getInstructorCourses(
+                        secondInstructor.getId(), PageRequest.of(0, 100))
+                .getContent())
+                .extracting(CourseResponse::getId)
+                .containsExactly(courseId);
     }
 
     @Test
@@ -330,7 +354,7 @@ class CourseModuleServiceTest {
     }
 
     @Test
-    @DisplayName("lessons are ordered, publishable, and expose explicit access overrides")
+    @DisplayName("lessons are ordered and controlled by publication status")
     void lessonCrudAndPublishingVisibility() {
         Long courseId = courseService.createCourse(courseRequest("CS105")).getId();
         CourseModuleRequest moduleRequest = moduleRequest("Learning unit", 1);
@@ -344,8 +368,6 @@ class CourseModuleServiceTest {
         request.setPublished(true);
         LessonResponse created = lessonService.create(courseId, moduleId, request);
 
-        assertThat(created.getAccessOverride()).isEqualTo(LessonAccessOverride.AUTOMATIC);
-        assertThat(created.isLocked()).isFalse();
         assertThat(lessonService.listForManagement(courseId, moduleId))
                 .extracting(LessonResponse::getTitle)
                 .containsExactly("Introduction");
@@ -363,10 +385,11 @@ class CourseModuleServiceTest {
         courseService.updateCourse(courseId, publishCourse);
 
         assertThat(lessonService.listPublished(courseId, moduleId)).hasSize(1);
-        request.setAccessOverride(LessonAccessOverride.LOCKED);
-        LessonResponse locked = lessonService.update(courseId, moduleId, created.getId(), request);
-        assertThat(locked.isLocked()).isTrue();
-        assertThat(lessonService.getPublished(courseId, moduleId, created.getId()).isLocked()).isTrue();
+        request.setPublished(false);
+        lessonService.update(courseId, moduleId, created.getId(), request);
+        assertThat(lessonService.listPublished(courseId, moduleId)).isEmpty();
+        assertThatThrownBy(() -> lessonService.getPublished(courseId, moduleId, created.getId()))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -375,6 +398,7 @@ class CourseModuleServiceTest {
         CourseRequest courseRequest = courseRequest("CS108");
         courseRequest.setStatus(CourseStatus.PUBLISHED);
         Long courseId = courseService.createCourse(courseRequest).getId();
+        assignTestSection(courseId);
         CourseModuleRequest moduleRequest = moduleRequest("Learning unit", 1);
         moduleRequest.setPublished(true);
         Long moduleId = moduleService.createModule(courseId, moduleRequest).getId();
@@ -425,15 +449,9 @@ class CourseModuleServiceTest {
         assertThat(quizService.listForLessonManagement(courseId, moduleId, lessonId))
                 .hasSize(1);
 
-        lessonRequest.setAccessOverride(LessonAccessOverride.LOCKED);
-        lessonService.update(courseId, moduleId, lessonId, lessonRequest);
-        assertThat(lessonService.listPublished(courseId, moduleId, student.getId()).get(0).isLocked()).isTrue();
-        assertThatThrownBy(() ->
-                contentBlockService.listPublishedForLesson(courseId, moduleId, lessonId, student.getId()))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("locked");
-        lessonRequest.setAccessOverride(LessonAccessOverride.UNLOCKED);
-        lessonService.update(courseId, moduleId, lessonId, lessonRequest);
+        assertThat(lessonService.listPublished(courseId, moduleId, student.getId()))
+                .extracting(LessonResponse::getId)
+                .containsExactly(lessonId);
         assertThat(contentBlockService.listPublishedForLesson(courseId, moduleId, lessonId, student.getId()))
                 .hasSize(1);
 
@@ -451,14 +469,14 @@ class CourseModuleServiceTest {
     }
 
     @Test
-    @DisplayName("lesson completion requires every published activity and unlocks the next lesson")
-    void lessonProgressAndSequentialAccess() {
+    @DisplayName("lesson completion tracks all activities without locking later published lessons")
+    void lessonProgressDoesNotLockLaterLessons() {
         CourseRequest courseRequest = courseRequest("CS109");
         courseRequest.setStatus(CourseStatus.PUBLISHED);
         Long courseId = courseService.createCourse(courseRequest).getId();
+        assignTestSection(courseId);
         CourseModuleRequest moduleRequest = moduleRequest("Sequenced lessons", 1);
         moduleRequest.setPublished(true);
-        moduleRequest.setLessonsSequential(true);
         Long moduleId = moduleService.createModule(courseId, moduleRequest).getId();
         Student student = studentRepository.save(new Student(
                 "STU-LESSON-PROGRESS", "Progress", "Learner",
@@ -511,7 +529,7 @@ class CourseModuleServiceTest {
         var secondLessonEntity =
                 lessonAccessService.findPublishedLesson(courseId, moduleId, secondLesson.getId());
         assertThat(lessonAccessService.canAccess(firstLessonEntity, student.getId())).isTrue();
-        assertThat(lessonAccessService.canAccess(secondLessonEntity, student.getId())).isFalse();
+        assertThat(lessonAccessService.canAccess(secondLessonEntity, student.getId())).isTrue();
         assertThat(lessonProgressService.getProgress(
                 courseId, moduleId, firstLesson.getId(), student.getId()))
                 .containsEntry("completed", false)
@@ -521,7 +539,7 @@ class CourseModuleServiceTest {
                 courseId, moduleId, firstLesson.getId(), block.getId(), student.getId()))
                 .containsEntry("completed", false)
                 .containsEntry("completedActivities", 1);
-        assertThat(lessonAccessService.canAccess(secondLessonEntity, student.getId())).isFalse();
+        assertThat(lessonAccessService.canAccess(secondLessonEntity, student.getId())).isTrue();
 
         QuizSubmissionRequest submission = new QuizSubmissionRequest();
         submission.setStudentId(student.getId());
@@ -551,6 +569,31 @@ class CourseModuleServiceTest {
         request.setCourseTitle("Introduction to computing");
         request.setDescription("Course description");
         request.setUnits(3);
+        return request;
+    }
+
+    private void assignTestSection(Long courseId) {
+        Instructor instructor = createTestInstructor();
+        assignmentService.assignInstructor(courseId, sectionRequest(instructor.getId(), "A"));
+    }
+
+    private Instructor createTestInstructor() {
+        String suffix = UUID.randomUUID().toString();
+        return instructorRepository.save(new Instructor(
+                "TEST-" + suffix,
+                "Test",
+                "Instructor",
+                suffix + "@example.com",
+                "hashed-password",
+                null));
+    }
+
+    private CourseAssignmentRequest sectionRequest(Long instructorId, String section) {
+        CourseAssignmentRequest request = new CourseAssignmentRequest();
+        request.setInstructorId(instructorId);
+        request.setSemester("First");
+        request.setAcademicYear("2026-2027");
+        request.setSection(section);
         return request;
     }
 

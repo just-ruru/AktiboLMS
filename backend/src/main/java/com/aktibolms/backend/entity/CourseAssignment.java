@@ -6,8 +6,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "course_assignments", uniqueConstraints = {
         @UniqueConstraint(
-                name = "uk_course_assignment_instructor_term",
-                columnNames = {"course_id", "instructor_id", "semester", "academic_year"}
+                name = "uk_course_assignment_section",
+                columnNames = {"course_id", "instructor_id", "semester", "academic_year", "section"}
         )
 })
 public class CourseAssignment {
@@ -30,8 +30,8 @@ public class CourseAssignment {
     @Column(name = "academic_year", nullable = false, length = 20)
     private String academicYear;
 
-    @Column(nullable = false, length = 50)
-    private String role;
+    @Column(length = 50)
+    private String section;
 
     @Column(name = "is_active", nullable = false)
     private boolean isActive = true;
@@ -56,8 +56,8 @@ public class CourseAssignment {
     public String getAcademicYear() { return academicYear; }
     public void setAcademicYear(String academicYear) { this.academicYear = academicYear; }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public String getSection() { return section; }
+    public void setSection(String section) { this.section = section; }
 
     public boolean isActive() { return isActive; }
     public void setActive(boolean active) { isActive = active; }

@@ -28,7 +28,7 @@ public class Lesson {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "access_override", nullable = false, length = 20)
-    private LessonAccessOverride accessOverride = LessonAccessOverride.AUTOMATIC;
+    private LessonAccessOverride legacyAccessOverride = LessonAccessOverride.AUTOMATIC;
 
     @Column(nullable = false)
     private boolean published;
@@ -60,8 +60,6 @@ public class Lesson {
     public void setDescription(String description) { this.description = description; }
     public Integer getSequenceOrder() { return sequenceOrder; }
     public void setSequenceOrder(Integer sequenceOrder) { this.sequenceOrder = sequenceOrder; }
-    public LessonAccessOverride getAccessOverride() { return accessOverride; }
-    public void setAccessOverride(LessonAccessOverride accessOverride) { this.accessOverride = accessOverride; }
     public boolean isPublished() { return published; }
     public void setPublished(boolean published) { this.published = published; }
     public LocalDateTime getCreatedAt() { return createdAt; }
