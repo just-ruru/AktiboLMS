@@ -16,6 +16,7 @@ public class ContentBlockRequest {
     @NotNull @Positive private Integer sequenceOrder;
     private Long lessonId;
     private boolean published;
+    private String expectedOutput;
 
     public ContentBlockType getBlockType() { return blockType; }
     public void setBlockType(ContentBlockType blockType) { this.blockType = blockType; }
@@ -31,4 +32,6 @@ public class ContentBlockRequest {
     public void setLessonId(Long lessonId) { this.lessonId = lessonId; }
     public boolean isPublished() { return published; }
     public void setPublished(boolean published) { this.published = published; }
+    public String getExpectedOutput() { return expectedOutput; }
+    public void setExpectedOutput(String expectedOutput) { this.expectedOutput = expectedOutput; }
 }

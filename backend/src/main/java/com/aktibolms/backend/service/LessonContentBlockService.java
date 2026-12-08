@@ -173,5 +173,6 @@ public class LessonContentBlockService {
         block.setContent(request.getContent());
         block.setSequenceOrder(request.getSequenceOrder());
         block.setPublished(request.isPublished());
+        block.setExpectedOutput(request.getExpectedOutput());
     }
 }

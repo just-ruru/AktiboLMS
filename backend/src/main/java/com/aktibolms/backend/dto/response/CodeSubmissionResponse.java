@@ -12,6 +12,7 @@ public class CodeSubmissionResponse {
     private Integer exitCode;
     private LocalDateTime submittedAt;
     private String language;
+    private boolean passed;
 
     public CodeSubmissionResponse(CodeSubmission submission) {
         id = submission.getId();
@@ -21,6 +22,7 @@ public class CodeSubmissionResponse {
         exitCode = submission.getExitCode();
         submittedAt = submission.getSubmittedAt();
         language = submission.getLanguage();
+        passed = submission.isPassed();
     }
 
     public Long getId() { return id; }
@@ -30,4 +32,5 @@ public class CodeSubmissionResponse {
     public Integer getExitCode() { return exitCode; }
     public LocalDateTime getSubmittedAt() { return submittedAt; }
     public String getLanguage() { return language; }
+    public boolean isPassed() { return passed; }
 }

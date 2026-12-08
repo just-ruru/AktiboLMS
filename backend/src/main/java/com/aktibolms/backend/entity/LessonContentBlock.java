@@ -29,6 +29,8 @@ public class LessonContentBlock {
     private Integer sequenceOrder;
     @Column(nullable = false)
     private boolean published;
+    @Lob @Column(columnDefinition = "TEXT")
+    private String expectedOutput;
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
     @Column(nullable = false)
@@ -57,6 +59,8 @@ public class LessonContentBlock {
     public void setSequenceOrder(Integer sequenceOrder) { this.sequenceOrder = sequenceOrder; }
     public boolean isPublished() { return published; }
     public void setPublished(boolean published) { this.published = published; }
+    public String getExpectedOutput() { return expectedOutput; }
+    public void setExpectedOutput(String expectedOutput) { this.expectedOutput = expectedOutput; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

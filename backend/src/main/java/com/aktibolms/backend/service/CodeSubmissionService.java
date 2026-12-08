@@ -115,8 +115,11 @@ public class CodeSubmissionService {
             submission.setStderr("Code runner unavailable: " + ex.getMessage());
         }
 
+        boolean passed = evaluatePassed(submission, activityBlock);
+        submission.setPassed(passed);
+
         CodeSubmission saved = submissionRepository.save(submission);
-        if (saved.getStatus() == CodeSubmissionStatus.COMPLETED && activityBlock != null
+        if (saved.getStatus() == CodeSubmissionStatus.COMPLETED && passed && activityBlock != null
                 && activityBlock.getLesson() != null) {
             lessonProgressService.completeSuccessfulCodeActivity(student, activityBlock);
         }
@@ -141,6 +144,18 @@ public class CodeSubmissionService {
 
     static boolean isSuccessfulExecution(Integer exitCode) {
         return exitCode != null && exitCode == 0;
+    }
+
+    private boolean evaluatePassed(CodeSubmission submission, LessonContentBlock activityBlock) {
+        if (!isSuccessfulExecution(submission.getExitCode())) {
+            return false;
+        }
+        String expected = activityBlock == null ? null : activityBlock.getExpectedOutput();
+        if (expected == null || expected.isBlank()) {
+            return true;
+        }
+        String actual = submission.getStdout() == null ? "" : submission.getStdout();
+        return actual.trim().equals(expected.trim());
     }
 
     private String filenameFor(String language) {

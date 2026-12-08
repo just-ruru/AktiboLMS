@@ -121,6 +121,7 @@ function emptyActivityForm(sequenceOrder = 1) {
     language: 'javascript',
     title: '',
     content: '',
+    expectedOutput: '',
     sequenceOrder: String(sequenceOrder),
     question: '',
     options: ['', '', '', ''],
@@ -172,6 +173,7 @@ function activityUpdateRequest(activity, sequenceOrder) {
         lessonId: activity.lessonId,
         sequenceOrder,
         published: activity.published,
+        expectedOutput: activity.expectedOutput ?? '',
       }
 }
 
@@ -720,6 +722,7 @@ export function InstructorModules() {
           lessonId: Number(selectedLessonByModule[key]),
           sequenceOrder,
           published: activityForm.published,
+          expectedOutput: activityForm.expectedOutput.trim(),
         })
         created = { ...created, activityKind: 'BLOCK' }
       }
@@ -1523,23 +1526,39 @@ export function InstructorModules() {
                                 </label>
                               </div>
                               {activityForm.blockType === 'CODE' ? (
-                                <CodeEditor
-                                  value={activityForm.content}
-                                  onChange={(event) =>
-                                    setActivityForm((current) => ({
-                                      ...current,
-                                      content: event.target.value,
-                                    }))
-                                  }
-                                  language={activityForm.language}
-                                  onLanguageChange={(event) =>
-                                    setActivityForm((current) => ({
-                                      ...current,
-                                      language: event.target.value,
-                                    }))
-                                  }
-                                  minHeight="200px"
-                                />
+                                <>
+                                  <CodeEditor
+                                    value={activityForm.content}
+                                    onChange={(event) =>
+                                      setActivityForm((current) => ({
+                                        ...current,
+                                        content: event.target.value,
+                                      }))
+                                    }
+                                    language={activityForm.language}
+                                    onLanguageChange={(event) =>
+                                      setActivityForm((current) => ({
+                                        ...current,
+                                        language: event.target.value,
+                                      }))
+                                    }
+                                    minHeight="200px"
+                                  />
+                                  <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                    Expected output
+                                    <textarea
+                                      className={`${CONTROL_CLASS} min-h-[88px]`}
+                                      value={activityForm.expectedOutput}
+                                      onChange={(event) =>
+                                        setActivityForm((current) => ({
+                                          ...current,
+                                          expectedOutput: event.target.value,
+                                        }))
+                                      }
+                                      placeholder="Expected stdout output (optional — student code must match this to pass)"
+                                    />
+                                  </label>
+                                </>
                               ) : (
                                 <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                                   {activityForm.blockType === 'IMAGE' ||

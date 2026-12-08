@@ -32,6 +32,8 @@ public class CodeSubmission {
     private CodeSubmissionStatus status = CodeSubmissionStatus.QUEUED;
     @Column(nullable = false, updatable = false)
     private LocalDateTime submittedAt;
+    @Column(nullable = false)
+    private boolean passed;
 
     @PrePersist protected void onCreate() { submittedAt = LocalDateTime.now(); }
 
@@ -55,4 +57,6 @@ public class CodeSubmission {
     public CodeSubmissionStatus getStatus() { return status; }
     public void setStatus(CodeSubmissionStatus status) { this.status = status; }
     public LocalDateTime getSubmittedAt() { return submittedAt; }
+    public boolean isPassed() { return passed; }
+    public void setPassed(boolean passed) { this.passed = passed; }
 }

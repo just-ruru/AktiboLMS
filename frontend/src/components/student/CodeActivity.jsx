@@ -58,7 +58,7 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
         block.id,
       )
       setResult(response)
-      if (response.status === 'COMPLETED' && lessonId) void onProgressUpdated?.()
+      if (response.passed && lessonId) void onProgressUpdated?.()
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'We couldn’t run this code.'
       setError(message)
@@ -194,10 +194,19 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
           aria-live="polite"
           className="mt-4 rounded-[9px] border border-border-light bg-surface-light p-4"
         >
-          <h3 className="font-display text-[14px] font-bold text-text-primary">
-            {result.status === 'COMPLETED' ? 'Run complete' : 'Run failed'}
-            {result.exitCode !== null && result.exitCode !== undefined && ` · exit ${result.exitCode}`}
-          </h3>
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-display text-[14px] font-bold text-text-primary">
+              {result.passed ? 'Passed ✓' : 'Failed ✗'}
+              {result.exitCode !== null && result.exitCode !== undefined && ` · exit ${result.exitCode}`}
+            </h3>
+            <span
+              className={`min-w-fit rounded-[6px] px-2 py-0.5 font-display text-[11px] font-bold text-text-inverse ${
+                result.passed ? 'bg-state-success' : 'bg-state-danger'
+              }`}
+            >
+              {result.passed ? 'PASSED' : 'FAILED'}
+            </span>
+          </div>
           <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-[13px] text-text-primary">
             {result.stdout || '(No standard output)'}
           </pre>
@@ -205,6 +214,19 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
             <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-[13px] text-state-danger">
               {result.stderr}
             </pre>
+          )}
+          {!result.passed && block.expectedOutput && (
+            <section className="mt-3 rounded-[9px] border border-state-danger bg-[#fbf3f3] p-3">
+              <p className="font-display text-[13px] font-bold text-state-danger">
+                Expected output did not match.
+              </p>
+              <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-[12px] text-text-primary">
+                Expected: {block.expectedOutput}
+              </pre>
+              <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-[12px] text-text-primary">
+                Actual:   {result.stdout || '(No standard output)'}
+              </pre>
+            </section>
           )}
         </section>
       )}

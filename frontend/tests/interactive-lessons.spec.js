@@ -263,6 +263,7 @@ test('student can pass a recall check and run lesson code with inline progress',
       codeCompleted = true
       response = {
         status: 'COMPLETED',
+        passed: true,
         stdout: 'Hello, learner!',
         stderr: '',
         exitCode: 0,
@@ -288,7 +289,7 @@ test('student can pass a recall check and run lesson code with inline progress',
   await expect(page.getByText('Correct', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'RUN CODE' }).click()
-  await expect(page.getByText('Run complete')).toBeVisible()
+  await expect(page.getByText('Passed ✓')).toBeVisible()
   await expect(page.getByText('LESSON COMPLETED', { exact: true })).toBeVisible()
 })
 

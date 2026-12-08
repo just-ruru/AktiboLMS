@@ -14,6 +14,7 @@ public class ContentBlockResponse {
     private String content;
     private Integer sequenceOrder;
     private boolean published;
+    private String expectedOutput;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -27,6 +28,7 @@ public class ContentBlockResponse {
         content = block.getContent();
         sequenceOrder = block.getSequenceOrder();
         published = block.isPublished();
+        expectedOutput = block.getExpectedOutput();
         createdAt = block.getCreatedAt();
         updatedAt = block.getUpdatedAt();
     }
@@ -40,6 +42,7 @@ public class ContentBlockResponse {
     public String getContent() { return content; }
     public Integer getSequenceOrder() { return sequenceOrder; }
     public boolean isPublished() { return published; }
+    public String getExpectedOutput() { return expectedOutput; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

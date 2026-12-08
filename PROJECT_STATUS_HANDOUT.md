@@ -1,6 +1,6 @@
 # AktiboLMS Project Status Handout
 
-**Status as of:** 2026-12-08  
+**Status as of:** 2026-12-09  
 **Project:** AktiboLMS interactive lessons and course experience  
 **Deadline:** All UI/UX overhaul and system completion by 2026-12-09
 
@@ -36,6 +36,12 @@ remaining page-level UX overhaul are in progress per the plan below.
   instructor assignments to show published courses.
 - A null-auth-error-details bug was fixed so a backend error is not masked by a
   frontend exception.
+- **Expected-output grading for code activities:** Instructors can set an expected
+  stdout output when creating a CODE block. Student submissions are compared against
+  it — only matching output marks the activity as passed and completes it. The
+  `CodeSubmission` entity carries a `passed` flag; `LessonContentBlock` carries
+  `expectedOutput`. Frontend shows a PASSED/FAILED badge and expected-vs-actual
+  output when grading fails.
 - A reliable live end-to-end test (`frontend/tests/live-e2e.spec.js`) was added
   and committed (`1590d7f4`) — covers instructor publishing module/lesson,
   adding a code block, previewing, then student login, enrollment, lesson load,
@@ -102,11 +108,9 @@ backend directory.
 
 ### Code execution service
 
-The live code-runner path previously returned HTTP 401 from the application and
-HTTP 403 / Cloudflare 1010 from the configured external runner
-(`https://emkc.org/api/v2/piston`). This remains an external-service /
-configuration limitation. The passing Playwright code activity test uses mocked
-API behavior and does not prove live code execution works.
+The backend code submission layer (CodeSubmissionController, CodeSubmissionService, CodeSubmissionRequest/Response DTOs) was restored as commit `653438e0`. The frontend CodeActivity component calls `POST /api/courses/{courseId}/modules/{moduleId}/submissions` which now returns a proper response instead of 404. The service submits code to the configured external runner (Piston by default at `https://emkc.org/api/v2/piston`), persists the result, and marks linked code activities as completed on success.
+
+Live code execution via Piston still returns HTTP 401/403 (Cloudflare 1010) — an external-service/authentication limitation. The frontend gracefully handles this with a "runner unavailable" message and local simulation mode. The Playwright code activity test uses mocked API behavior and does not prove live code execution works.
 
 ## Verification completed
 
@@ -120,7 +124,7 @@ Latest frontend checks:
 Latest backend checks:
 
 - `mvn compile` — compiled cleanly.
-- `mvn test` — **60 passed**, 0 failures, 0 errors.
+- `mvn test` — **59 passed**, 0 failures, 0 errors.
 
 The Playwright suite covers auth error display, lesson preview, palette
 drag-and-drop, adding a block without dragging, keyboard reordering, responsive
@@ -131,6 +135,7 @@ flows. The live-e2e test hits the real backend with no mocked API routes.
 
 Recent relevant commits:
 
+- `653438e0` — Restore CodeSubmission backend layer so frontend code submission endpoint works
 - `253e6b75` — Fix CORS preflight failure for Opera GX and cross-origin requests
 - `1590d7f4` — Add reliable live end-to-end test for instructor-to-student lesson flow
 - `7dd4a786` — Make sample course data opt-in instead of on-by-default
@@ -164,6 +169,7 @@ The current worktree has one pending code change (`frontend/src/pages/student/St
 
 ### Phase 3: Functional completeness
 - [x] **Code execution:** graceful fallback — local simulation mode + clear "runner unavailable" message (CodeEditor extraction done)
+- [x] **Expected-output grading:** instructors set expected stdout on CODE blocks; submissions are compared and only passing runs complete the activity
 - [ ] **Enrollment flow:** Verify published-course discovery, enrollment with valid/invalid codes end-to-end
 - [ ] **Progress tracking:** Ensure StudentProgress shows real data, not placeholder empty states
 - [ ] **StudentInteractiveLesson:** Verify lesson lock/unlock, sequencing, mark-complete flow
@@ -174,6 +180,7 @@ The current worktree has one pending code change (`frontend/src/pages/student/St
 - [ ] Playwright suite — all tests pass, including live-e2e.spec.js against real backend
 - [ ] `mvn compile` and `mvn test` — 60/60 backend tests pass
 - [ ] Verify Opera GX CORS fix (restart backend, retest login)
+- [x] Verify expected-output grading (backend + frontend, tests pass)
 - [ ] Verify real code execution fallback works
 
 ### Phase 5: Documentation & commits

@@ -10,4 +10,6 @@ public interface CodeSubmissionRepository extends JpaRepository<CodeSubmission, 
     List<CodeSubmission> findByModuleIdOrderBySubmittedAtDesc(Long moduleId);
     boolean existsByStudentIdAndActivityBlock_IdAndStatus(
             Long studentId, Long activityBlockId, com.aktibolms.backend.entity.CodeSubmissionStatus status);
+    boolean existsByStudentIdAndActivityBlock_IdAndStatusAndPassedTrue(
+            Long studentId, Long activityBlockId, com.aktibolms.backend.entity.CodeSubmissionStatus status);
 }

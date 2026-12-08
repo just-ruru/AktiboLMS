@@ -176,7 +176,7 @@ public class LessonProgressService {
     }
 
     private boolean codeActivityHasSuccessfulRun(Long studentId, Long blockId) {
-        return codeSubmissionRepository.existsByStudentIdAndActivityBlock_IdAndStatus(
+        return codeSubmissionRepository.existsByStudentIdAndActivityBlock_IdAndStatusAndPassedTrue(
                 studentId, blockId, CodeSubmissionStatus.COMPLETED);
     }
 
