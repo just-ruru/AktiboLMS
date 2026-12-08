@@ -42,6 +42,10 @@ remaining page-level UX overhaul are in progress per the plan below.
   `CodeSubmission` entity carries a `passed` flag; `LessonContentBlock` carries
   `expectedOutput`. Frontend shows a PASSED/FAILED badge and expected-vs-actual
   output when grading fails.
+- **Monaco editor integration:** `CodeActivity.jsx` and instructor CODE-block authoring
+  now use Monaco Editor (`MonacoCodeEditor.jsx`) instead of the custom textarea-based
+  `CodeEditor`, with line numbers, language selection, read-only preview mode, and
+  dark theme matching the app design system.
 - A reliable live end-to-end test (`frontend/tests/live-e2e.spec.js`) was added
   and committed (`1590d7f4`) — covers instructor publishing module/lesson,
   adding a code block, previewing, then student login, enrollment, lesson load,

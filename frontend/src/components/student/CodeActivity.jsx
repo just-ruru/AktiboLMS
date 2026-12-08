@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { backend } from '../../lib/backendAdapter'
-import { CodeEditor } from './CodeEditor'
+import { MonacoCodeEditor } from './MonacoCodeEditor'
 
 function isRunnerUnavailableError(cause) {
   const message = cause instanceof Error ? cause.message : String(cause)
@@ -87,7 +87,7 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
       <h2 className="font-display text-[20px] font-bold text-text-primary">
         {block.title || 'Code activity'}
       </h2>
-      <CodeEditor
+      <MonacoCodeEditor
         value={sourceCode}
         onChange={(event) => setSourceCode(event.target.value)}
         language={language}

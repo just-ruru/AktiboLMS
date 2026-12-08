@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { LessonMedia } from '../../components/student/LessonMedia'
-import { CodeEditor } from '../../components/student/CodeEditor'
+import { MonacoCodeEditor } from '../../components/student/MonacoCodeEditor'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -1128,7 +1128,7 @@ export function InstructorModules() {
                                       activity.blockType === 'VIDEO' ? (
                                       <LessonMedia block={activity} />
                                     ) : activity.blockType === 'CODE' ? (
-                                      <CodeEditor
+                                      <MonacoCodeEditor
                                         value={activity.content}
                                         language={activity.language}
                                         disabled
@@ -1527,7 +1527,7 @@ export function InstructorModules() {
                               </div>
                               {activityForm.blockType === 'CODE' ? (
                                 <>
-                                  <CodeEditor
+                                  <MonacoCodeEditor
                                     value={activityForm.content}
                                     onChange={(event) =>
                                       setActivityForm((current) => ({
