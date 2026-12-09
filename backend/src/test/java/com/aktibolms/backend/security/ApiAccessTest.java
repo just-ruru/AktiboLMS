@@ -2,6 +2,8 @@ package com.aktibolms.backend.security;
 
 import com.aktibolms.backend.service.EnrollmentService;
 import com.aktibolms.backend.service.CourseAssignmentService;
+import com.aktibolms.backend.service.CourseModuleService;
+import com.aktibolms.backend.service.LessonAccessService;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +23,10 @@ class ApiAccessTest {
 
     private final EnrollmentService enrollmentService = mock(EnrollmentService.class);
     private final CourseAssignmentService assignmentService = mock(CourseAssignmentService.class);
-    private final ApiAccess apiAccess = new ApiAccess(enrollmentService, assignmentService);
+    private final CourseModuleService moduleService = mock(CourseModuleService.class);
+    private final LessonAccessService lessonAccessService = mock(LessonAccessService.class);
+    private final ApiAccess apiAccess =
+            new ApiAccess(enrollmentService, assignmentService, moduleService, lessonAccessService);
 
     @AfterEach
     void clearSecurityContext() {

@@ -5,9 +5,12 @@ import com.aktibolms.backend.dto.response.CourseModuleResponse;
 import com.aktibolms.backend.entity.Course;
 import com.aktibolms.backend.entity.CourseModule;
 import com.aktibolms.backend.entity.CourseStatus;
+import com.aktibolms.backend.entity.EnrollmentStatus;
+import com.aktibolms.backend.entity.Instructor;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.CourseModuleRepository;
 import com.aktibolms.backend.repository.CourseRepository;
+import com.aktibolms.backend.repository.InstructorRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,18 +22,31 @@ public class CourseModuleService {
 
     private final CourseRepository courseRepository;
     private final CourseModuleRepository moduleRepository;
+    private final InstructorRepository instructorRepository;
 
-    public CourseModuleService(CourseRepository courseRepository, CourseModuleRepository moduleRepository) {
+    public CourseModuleService(
+            CourseRepository courseRepository,
+            CourseModuleRepository moduleRepository,
+            InstructorRepository instructorRepository) {
         this.courseRepository = courseRepository;
         this.moduleRepository = moduleRepository;
+        this.instructorRepository = instructorRepository;
     }
 
     public CourseModuleResponse createModule(Long courseId, CourseModuleRequest request) {
+        return createModule(courseId, request, null);
+    }
+
+    public CourseModuleResponse createModule(
+            Long courseId, CourseModuleRequest request, Long instructorId) {
         Course course = findAvailableCourse(courseId);
-        ensureSequenceAvailable(courseId, request.getSequenceOrder(), null);
+        ensureSequenceAvailable(courseId, instructorId, request.getSequenceOrder(), null);
 
         CourseModule module = new CourseModule();
         module.setCourse(course);
+        if (instructorId != null) {
+            module.setInstructor(findActiveInstructor(instructorId));
+        }
         applyRequest(module, request);
         return new CourseModuleResponse(moduleRepository.save(module));
     }
@@ -56,9 +72,33 @@ public class CourseModuleService {
     }
 
     @Transactional(readOnly = true)
+    public List<CourseModuleResponse> getPublishedModules(Long courseId, Long studentId) {
+        Course course = courseRepository.findById(courseId)
+                .filter(value -> value.getStatus() == CourseStatus.PUBLISHED)
+                .orElseThrow(() -> new ResourceNotFoundException("Published course not found with id: " + courseId));
+        return moduleRepository.findPublishedModulesForStudent(
+                        course.getId(),
+                        studentId,
+                        List.of(EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED))
+                .stream()
+                .map(CourseModuleResponse::new)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<CourseModuleResponse> getManageModules(Long courseId) {
         findAvailableCourse(courseId);
         return moduleRepository.findByCourseIdAndIsArchivedFalseOrderBySequenceOrderAsc(courseId)
+                .stream()
+                .map(CourseModuleResponse::new)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CourseModuleResponse> getManageModules(Long courseId, Long instructorId) {
+        findAvailableCourse(courseId);
+        return moduleRepository
+                .findByCourseIdAndInstructorIdAndIsArchivedFalseOrderBySequenceOrderAsc(courseId, instructorId)
                 .stream()
                 .map(CourseModuleResponse::new)
                 .toList();
@@ -85,12 +125,34 @@ public class CourseModuleService {
         return new CourseModuleResponse(moduleRepository.save(module));
     }
 
+    public CourseModuleResponse updateModule(
+            Long courseId, Long moduleId, CourseModuleRequest request, Long instructorId) {
+        findAvailableCourse(courseId);
+        CourseModule module = findOwnedModule(courseId, moduleId, instructorId);
+        ensureSequenceAvailable(courseId, instructorId, request.getSequenceOrder(), moduleId);
+        applyRequest(module, request);
+        return new CourseModuleResponse(moduleRepository.save(module));
+    }
+
     public void archiveModule(Long courseId, Long moduleId) {
         findAvailableCourse(courseId);
         CourseModule module = findAvailableModule(courseId, moduleId);
         module.setPublished(false);
         module.setArchived(true);
         moduleRepository.save(module);
+    }
+
+    public void archiveModule(Long courseId, Long moduleId, Long instructorId) {
+        CourseModule module = findOwnedModule(courseId, moduleId, instructorId);
+        module.setPublished(false);
+        module.setArchived(true);
+        moduleRepository.save(module);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isOwnedBy(Long courseId, Long moduleId, Long instructorId) {
+        return moduleRepository.existsByIdAndCourseIdAndInstructorIdAndIsArchivedFalse(
+                moduleId, courseId, instructorId);
     }
 
     private Course findAvailableCourse(Long courseId) {
@@ -105,6 +167,13 @@ public class CourseModuleService {
                         "Module not found with id: " + moduleId + " in course: " + courseId));
     }
 
+    private CourseModule findOwnedModule(Long courseId, Long moduleId, Long instructorId) {
+        return moduleRepository.findByIdAndCourseIdAndInstructorIdAndIsArchivedFalse(
+                        moduleId, courseId, instructorId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Module not found in this instructor's course content"));
+    }
+
     private void ensureSequenceAvailable(Long courseId, Integer sequenceOrder, Long currentModuleId) {
         boolean exists = currentModuleId == null
                 ? moduleRepository.existsByCourseIdAndSequenceOrderAndIsArchivedFalse(courseId, sequenceOrder)
@@ -113,6 +182,30 @@ public class CourseModuleService {
             throw new IllegalArgumentException(
                     "Module sequence order already exists in course " + courseId + ": " + sequenceOrder);
         }
+    }
+
+    private void ensureSequenceAvailable(
+            Long courseId, Long instructorId, Integer sequenceOrder, Long currentModuleId) {
+        if (instructorId == null) {
+            ensureSequenceAvailable(courseId, sequenceOrder, currentModuleId);
+            return;
+        }
+        List<CourseModule> ownedModules = moduleRepository
+                .findByCourseIdAndInstructorIdAndIsArchivedFalseOrderBySequenceOrderAsc(courseId, instructorId);
+        boolean exists = ownedModules.stream()
+                .anyMatch(module -> module.getSequenceOrder().equals(sequenceOrder)
+                        && !module.getId().equals(currentModuleId));
+        if (exists) {
+            throw new IllegalArgumentException(
+                    "Module sequence order already exists in this instructor's course content: " + sequenceOrder);
+        }
+    }
+
+    private Instructor findActiveInstructor(Long instructorId) {
+        return instructorRepository.findById(instructorId)
+                .filter(Instructor::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Active instructor not found with id: " + instructorId));
     }
 
     private void applyRequest(CourseModule module, CourseModuleRequest request) {

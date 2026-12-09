@@ -42,7 +42,33 @@ public class LessonAccessService {
                 && module.isPublished()
                 && !module.isArchived()
                 && course.getStatus() == CourseStatus.PUBLISHED
-                && isEnrolled(studentId, course.getId());
+                && canAccessModule(module, studentId);
+    }
+
+    public boolean canAccessModule(Long courseId, Long moduleId, Long studentId) {
+        return moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
+                .filter(CourseModule::isPublished)
+                .filter(module -> module.getCourse().getStatus() == CourseStatus.PUBLISHED)
+                .map(module -> canAccessModule(module, studentId))
+                .orElse(false);
+    }
+
+    public void ensureModuleAccess(Long courseId, Long moduleId, Long studentId) {
+        if (!canAccessModule(courseId, moduleId, studentId)) {
+            throw new ResourceNotFoundException("Published module not found or unavailable");
+        }
+    }
+
+    private boolean canAccessModule(CourseModule module, Long studentId) {
+        return module.getInstructor() != null
+                && studentRepository.findById(studentId)
+                        .filter(Student::isActive)
+                        .map(student -> enrollmentRepository.existsActiveInstructorEnrollment(
+                                student.getId(),
+                                module.getCourse().getId(),
+                                module.getInstructor().getId(),
+                                List.of(EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED)))
+                        .orElse(false);
     }
 
     public void ensureAccess(Lesson lesson, Long studentId) {
@@ -61,12 +87,4 @@ public class LessonAccessService {
                 .orElseThrow(() -> new ResourceNotFoundException("Published lesson not found"));
     }
 
-    private boolean isEnrolled(Long studentId, Long courseId) {
-        return studentRepository.findById(studentId)
-                .filter(Student::isActive)
-                .map(student -> enrollmentRepository.existsByStudentIdAndCourseIdAndStatusIn(
-                        student.getId(), courseId,
-                        List.of(EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED)))
-                .orElse(false);
-    }
 }

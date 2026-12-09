@@ -53,13 +53,14 @@ public class QuizService {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
         validateJson(request.getQuestionsJson());
+        Lesson lesson = findRequestedLesson(moduleId, request.getLessonId());
         Integer sequenceOrder = request.getSequenceOrder() == null
-                ? nextSequenceOrder(moduleId)
+                ? nextSequenceOrder(moduleId, lesson == null ? null : lesson.getId())
                 : request.getSequenceOrder();
-        ensureSequenceAvailable(moduleId, sequenceOrder, null);
+        ensureSequenceAvailable(moduleId, lesson == null ? null : lesson.getId(), sequenceOrder, null);
         Quiz quiz = new Quiz();
         quiz.setModule(module);
-        quiz.setLesson(findRequestedLesson(moduleId, request.getLessonId()));
+        quiz.setLesson(lesson);
         quiz.setTitle(request.getTitle());
         quiz.setQuestionsJson(request.getQuestionsJson());
         quiz.setPassingScore(request.getPassingScore());
@@ -75,10 +76,13 @@ public class QuizService {
                 .filter(value -> value.getModule().getId().equals(moduleId))
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
         validateJson(request.getQuestionsJson());
+        Long lessonId = request.getLessonId() != null
+                ? request.getLessonId()
+                : quiz.getLesson() == null ? null : quiz.getLesson().getId();
         Integer sequenceOrder = request.getSequenceOrder() == null
-                ? (quiz.getSequenceOrder() == null ? nextSequenceOrder(moduleId) : quiz.getSequenceOrder())
+                ? (quiz.getSequenceOrder() == null ? nextSequenceOrder(moduleId, lessonId) : quiz.getSequenceOrder())
                 : request.getSequenceOrder();
-        ensureSequenceAvailable(moduleId, sequenceOrder, quizId);
+        ensureSequenceAvailable(moduleId, lessonId, sequenceOrder, quizId);
         quiz.setModule(module);
         if (request.getLessonId() != null) {
             quiz.setLesson(findRequestedLesson(moduleId, request.getLessonId()));
@@ -108,6 +112,12 @@ public class QuizService {
         ensurePublished(module);
         return quizRepository.findByModuleIdAndLessonIsNullAndPublishedTrueOrderBySequenceOrderAsc(moduleId)
                 .stream().map(this::toStudentResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<QuizResponse> list(Long courseId, Long moduleId, Long studentId) {
+        lessonAccessService.ensureModuleAccess(courseId, moduleId, studentId);
+        return list(courseId, moduleId);
     }
 
     @Transactional(readOnly = true)
@@ -152,6 +162,10 @@ public class QuizService {
         if (!quiz.isPublished()) {
             throw new ResourceNotFoundException("Published quiz not found with id: " + quizId);
         }
+        if (studentId != null) {
+            lessonAccessService.ensureModuleAccess(
+                    quiz.getModule().getCourse().getId(), quiz.getModule().getId(), studentId);
+        }
         if (quiz.getLesson() != null) {
             if (studentId == null) {
                 throw new ResourceNotFoundException("Published quiz not found with id: " + quizId);
@@ -171,6 +185,8 @@ public class QuizService {
         Student student = studentRepository.findById(request.getStudentId())
                 .filter(Student::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Active student not found"));
+        lessonAccessService.ensureModuleAccess(
+                quiz.getModule().getCourse().getId(), quiz.getModule().getId(), student.getId());
         if (quiz.getLesson() != null) {
             lessonAccessService.ensureAccess(quiz.getLesson(), student.getId());
         }
@@ -271,14 +287,20 @@ public class QuizService {
         }
     }
 
-    private Integer nextSequenceOrder(Long moduleId) {
-        int maxBlockOrder = blockRepository.findByModuleIdOrderBySequenceOrderAsc(moduleId).stream()
+    private Integer nextSequenceOrder(Long moduleId, Long lessonId) {
+        List<LessonContentBlock> blocks = lessonId == null
+                ? blockRepository.findByModuleIdAndLessonIsNullOrderBySequenceOrderAsc(moduleId)
+                : blockRepository.findByLessonIdOrderBySequenceOrderAsc(lessonId);
+        List<Quiz> quizzes = lessonId == null
+                ? quizRepository.findByModuleIdAndLessonIsNullOrderBySequenceOrderAsc(moduleId)
+                : quizRepository.findByLessonIdOrderBySequenceOrderAsc(lessonId);
+        int maxBlockOrder = blocks.stream()
                 .map(LessonContentBlock::getSequenceOrder)
                 .filter(order -> order != null)
                 .mapToInt(Integer::intValue)
                 .max()
                 .orElse(0);
-        int maxQuizOrder = quizRepository.findByModuleIdOrderByCreatedAtAsc(moduleId).stream()
+        int maxQuizOrder = quizzes.stream()
                 .map(Quiz::getSequenceOrder)
                 .filter(order -> order != null)
                 .mapToInt(Integer::intValue)
@@ -287,12 +309,16 @@ public class QuizService {
         return Math.max(maxBlockOrder, maxQuizOrder) + 1;
     }
 
-    private void ensureSequenceAvailable(Long moduleId, Integer sequenceOrder, Long currentQuizId) {
+    private void ensureSequenceAvailable(
+            Long moduleId, Long lessonId, Integer sequenceOrder, Long currentQuizId) {
         boolean quizSequenceExists = currentQuizId == null
-                ? quizRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder)
-                : quizRepository.existsByModuleIdAndSequenceOrderAndIdNot(moduleId, sequenceOrder, currentQuizId);
-        if (blockRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder) || quizSequenceExists) {
-            throw new IllegalArgumentException("Activity sequence order already exists in module " + moduleId);
+                ? quizRepository.existsByModuleIdAndLessonIdAndSequenceOrder(moduleId, lessonId, sequenceOrder)
+                : quizRepository.existsByModuleIdAndLessonIdAndSequenceOrderAndIdNot(
+                        moduleId, lessonId, sequenceOrder, currentQuizId);
+        boolean blockSequenceExists = blockRepository
+                .existsByModuleIdAndLessonIdAndSequenceOrder(moduleId, lessonId, sequenceOrder);
+        if (blockSequenceExists || quizSequenceExists) {
+            throw new IllegalArgumentException("Activity sequence order already exists in this lesson");
         }
     }
 

@@ -19,6 +19,7 @@ import com.aktibolms.backend.dto.response.EnrollmentResponse;
 import com.aktibolms.backend.dto.response.LessonResponse;
 import com.aktibolms.backend.dto.response.QuizResponse;
 import com.aktibolms.backend.entity.Course;
+import com.aktibolms.backend.entity.CourseEnrollment;
 import com.aktibolms.backend.entity.CourseStatus;
 import com.aktibolms.backend.entity.ContentBlockType;
 import com.aktibolms.backend.entity.Instructor;
@@ -43,6 +44,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
@@ -107,6 +109,9 @@ class CourseModuleServiceTest {
 
     @Autowired
     private EnrollmentService enrollmentService;
+
+    @Autowired
+    private ProgressService progressService;
 
     @Test
     @DisplayName("course CRUD creates, updates, and archives without hard deletion")
@@ -280,9 +285,10 @@ class CourseModuleServiceTest {
     @DisplayName("draft activities stay hidden until published with their course and module")
     void activityPublishingVisibility() {
         Long courseId = courseService.createCourse(courseRequest("CS104")).getId();
+        Long instructorId = assignTestSection(courseId);
         CourseModuleRequest moduleRequest = moduleRequest("Draft module", 1);
         moduleRequest.setPublished(true);
-        Long moduleId = moduleService.createModule(courseId, moduleRequest).getId();
+        Long moduleId = moduleService.createModule(courseId, moduleRequest, instructorId).getId();
 
         ContentBlockRequest blockRequest = new ContentBlockRequest();
         blockRequest.setBlockType(ContentBlockType.CODE);
@@ -345,6 +351,10 @@ class CourseModuleServiceTest {
 
         Student student = studentRepository.save(new Student(
                 "STU-QUIZ", "Quiz", "Learner", "quiz-learner@example.com", "hashed-password", null));
+        EnrollmentRequest enrollmentRequest = new EnrollmentRequest();
+        enrollmentRequest.setStudentId(student.getId());
+        enrollmentRequest.setCourseId(courseId);
+        enrollmentService.enroll(enrollmentRequest);
         QuizSubmissionRequest submission = new QuizSubmissionRequest();
         submission.setStudentId(student.getId());
         submission.setAnswersJson("[1]");
@@ -398,10 +408,10 @@ class CourseModuleServiceTest {
         CourseRequest courseRequest = courseRequest("CS108");
         courseRequest.setStatus(CourseStatus.PUBLISHED);
         Long courseId = courseService.createCourse(courseRequest).getId();
-        assignTestSection(courseId);
+        Long instructorId = assignTestSection(courseId);
         CourseModuleRequest moduleRequest = moduleRequest("Learning unit", 1);
         moduleRequest.setPublished(true);
-        Long moduleId = moduleService.createModule(courseId, moduleRequest).getId();
+        Long moduleId = moduleService.createModule(courseId, moduleRequest, instructorId).getId();
         Student student = studentRepository.save(new Student(
                 "STU-LESSON-ACTIVITY", "Lesson", "Activity Learner",
                 "lesson-activity@example.com", "hashed-password", null));
@@ -469,15 +479,191 @@ class CourseModuleServiceTest {
     }
 
     @Test
+    @DisplayName("activity sequence positions are scoped to each lesson")
+    void activitySequencePositionsAreScopedToLessons() {
+        Long courseId = courseService.createCourse(courseRequest("CS112")).getId();
+        Long moduleId = moduleService.createModule(courseId, moduleRequest("Sequenced lessons", 1)).getId();
+
+        LessonRequest firstLessonRequest = new LessonRequest();
+        firstLessonRequest.setTitle("First lesson");
+        firstLessonRequest.setSequenceOrder(1);
+        Long firstLessonId = lessonService.create(courseId, moduleId, firstLessonRequest).getId();
+
+        LessonRequest secondLessonRequest = new LessonRequest();
+        secondLessonRequest.setTitle("Second lesson");
+        secondLessonRequest.setSequenceOrder(2);
+        Long secondLessonId = lessonService.create(courseId, moduleId, secondLessonRequest).getId();
+
+        ContentBlockRequest firstLessonBlock = new ContentBlockRequest();
+        firstLessonBlock.setBlockType(ContentBlockType.TEXT);
+        firstLessonBlock.setTitle("First lesson activity");
+        firstLessonBlock.setContent("First lesson content");
+        firstLessonBlock.setSequenceOrder(1);
+        firstLessonBlock.setLessonId(firstLessonId);
+        contentBlockService.create(courseId, moduleId, firstLessonBlock);
+
+        ContentBlockRequest secondLessonBlock = new ContentBlockRequest();
+        secondLessonBlock.setBlockType(ContentBlockType.TEXT);
+        secondLessonBlock.setTitle("Second lesson activity");
+        secondLessonBlock.setContent("Second lesson content");
+        secondLessonBlock.setSequenceOrder(1);
+        secondLessonBlock.setLessonId(secondLessonId);
+        contentBlockService.create(courseId, moduleId, secondLessonBlock);
+
+        QuizRequest secondLessonQuiz = new QuizRequest();
+        secondLessonQuiz.setTitle("Second lesson quiz");
+        secondLessonQuiz.setQuestionsJson("[{\"prompt\":\"Question?\",\"options\":[\"A\",\"B\"],\"correctIndex\":0}]");
+        secondLessonQuiz.setPassingScore(70);
+        secondLessonQuiz.setLessonId(secondLessonId);
+        assertThat(quizService.create(courseId, moduleId, secondLessonQuiz).getSequenceOrder()).isEqualTo(2);
+
+        QuizRequest duplicateFirstLessonQuiz = new QuizRequest();
+        duplicateFirstLessonQuiz.setTitle("Duplicate first lesson quiz");
+        duplicateFirstLessonQuiz.setQuestionsJson("[{\"prompt\":\"Question?\",\"options\":[\"A\",\"B\"],\"correctIndex\":0}]");
+        duplicateFirstLessonQuiz.setPassingScore(70);
+        duplicateFirstLessonQuiz.setSequenceOrder(1);
+        duplicateFirstLessonQuiz.setLessonId(firstLessonId);
+        assertThatThrownBy(() -> quizService.create(courseId, moduleId, duplicateFirstLessonQuiz))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("sequence order");
+
+        ContentBlockRequest duplicateSecondLessonBlock = new ContentBlockRequest();
+        duplicateSecondLessonBlock.setBlockType(ContentBlockType.TEXT);
+        duplicateSecondLessonBlock.setTitle("Duplicate second lesson activity");
+        duplicateSecondLessonBlock.setContent("Duplicate content");
+        duplicateSecondLessonBlock.setSequenceOrder(2);
+        duplicateSecondLessonBlock.setLessonId(secondLessonId);
+        assertThatThrownBy(() -> contentBlockService.create(courseId, moduleId, duplicateSecondLessonBlock))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("sequence order");
+    }
+
+    @Test
+    @DisplayName("students can access only modules owned by their enrolled instructor")
+    void studentModulesAreScopedToEnrolledInstructor() {
+        CourseRequest courseRequest = courseRequest("CS110");
+        courseRequest.setStatus(CourseStatus.PUBLISHED);
+        Long courseId = courseService.createCourse(courseRequest).getId();
+        Student student = studentRepository.save(new Student(
+                "STU-SCOPED-MODULE", "Scoped", "Learner",
+                "scoped-learner@example.com", "hashed-password", null));
+        CourseEnrollment legacyEnrollment = new CourseEnrollment();
+        legacyEnrollment.setStudent(student);
+        legacyEnrollment.setCourse(courseRepository.findById(courseId).orElseThrow());
+        enrollmentRepository.save(legacyEnrollment);
+
+        Instructor firstInstructor = createTestInstructor();
+        Instructor secondInstructor = createTestInstructor();
+        Long firstAssignmentId = assignmentService.assignInstructor(
+                courseId, sectionRequest(firstInstructor.getId(), "A")).getId();
+        assertThat(enrollmentRepository.findByStudentIdAndAssignmentId(student.getId(), firstAssignmentId))
+                .isPresent();
+        assignmentService.assignInstructor(courseId, sectionRequest(secondInstructor.getId(), "B"));
+
+        CourseModuleRequest firstModuleRequest = moduleRequest("Instructor A content", 1);
+        firstModuleRequest.setPublished(true);
+        Long firstModuleId = moduleService.createModule(
+                courseId, firstModuleRequest, firstInstructor.getId()).getId();
+        CourseModuleRequest secondModuleRequest = moduleRequest("Instructor B content", 1);
+        secondModuleRequest.setPublished(true);
+        Long secondModuleId = moduleService.createModule(
+                courseId, secondModuleRequest, secondInstructor.getId()).getId();
+        CourseModuleRequest legacyModuleRequest = moduleRequest("Unassigned legacy content", 2);
+        legacyModuleRequest.setPublished(true);
+        Long legacyModuleId = moduleService.createModule(courseId, legacyModuleRequest).getId();
+
+        EnrollmentRequest enrollmentRequest = new EnrollmentRequest();
+        enrollmentRequest.setStudentId(student.getId());
+        enrollmentRequest.setCourseId(courseId);
+        enrollmentRequest.setAssignmentId(firstAssignmentId);
+        enrollmentService.enroll(enrollmentRequest);
+
+        assertThat(moduleService.getPublishedModules(courseId, student.getId()))
+                .extracting(CourseModuleResponse::getId)
+                .containsExactly(firstModuleId);
+        assertThat(lessonAccessService.canAccessModule(courseId, firstModuleId, student.getId())).isTrue();
+        assertThat(lessonAccessService.canAccessModule(courseId, secondModuleId, student.getId())).isFalse();
+        assertThat(lessonAccessService.canAccessModule(courseId, legacyModuleId, student.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("course analytics report only this instructor's learners and scores")
+    void courseAnalyticsAreScopedToInstructorAssignments() {
+        CourseRequest courseRequest = courseRequest("CS111");
+        courseRequest.setStatus(CourseStatus.PUBLISHED);
+        Long courseId = courseService.createCourse(courseRequest).getId();
+        Instructor firstInstructor = createTestInstructor();
+        Instructor secondInstructor = createTestInstructor();
+        Long firstAssignmentId = assignmentService.assignInstructor(
+                courseId, sectionRequest(firstInstructor.getId(), "A")).getId();
+        Long secondAssignmentId = assignmentService.assignInstructor(
+                courseId, sectionRequest(secondInstructor.getId(), "B")).getId();
+
+        CourseModuleRequest firstModuleRequest = moduleRequest("Instructor A analytics", 1);
+        firstModuleRequest.setPublished(true);
+        Long firstModuleId = moduleService.createModule(
+                courseId, firstModuleRequest, firstInstructor.getId()).getId();
+        CourseModuleRequest secondModuleRequest = moduleRequest("Instructor B analytics", 1);
+        secondModuleRequest.setPublished(true);
+        moduleService.createModule(courseId, secondModuleRequest, secondInstructor.getId());
+
+        Student firstStudent = studentRepository.save(new Student(
+                "STU-ANALYTICS-A", "First", "Learner",
+                "analytics-a@example.com", "hashed-password", null));
+        Student secondStudent = studentRepository.save(new Student(
+                "STU-ANALYTICS-B", "Second", "Learner",
+                "analytics-b@example.com", "hashed-password", null));
+        Student unassignedStudent = studentRepository.save(new Student(
+                "STU-ANALYTICS-UNASSIGNED", "Unassigned", "Learner",
+                "analytics-unassigned@example.com", "hashed-password", null));
+        enroll(firstStudent.getId(), courseId, firstAssignmentId);
+        enroll(secondStudent.getId(), courseId, secondAssignmentId);
+        CourseEnrollment unassignedEnrollment = new CourseEnrollment();
+        unassignedEnrollment.setStudent(unassignedStudent);
+        unassignedEnrollment.setCourse(courseRepository.findById(courseId).orElseThrow());
+        enrollmentRepository.save(unassignedEnrollment);
+
+        StudentProgress progress = new StudentProgress();
+        progress.setStudent(firstStudent);
+        progress.setModule(moduleRepository.findById(firstModuleId).orElseThrow());
+        progress.setStatus(ProgressStatus.COMPLETED);
+        studentProgressRepository.save(progress);
+
+        QuizRequest quizRequest = new QuizRequest();
+        quizRequest.setTitle("Instructor A quiz");
+        quizRequest.setQuestionsJson("[{\"prompt\":\"Answer?\",\"options\":[\"Yes\",\"No\"],\"correctIndex\":0}]");
+        quizRequest.setPassingScore(100);
+        quizRequest.setSequenceOrder(1);
+        quizRequest.setPublished(true);
+        Long quizId = quizService.create(courseId, firstModuleId, quizRequest).getId();
+        QuizSubmissionRequest submission = new QuizSubmissionRequest();
+        submission.setStudentId(firstStudent.getId());
+        submission.setAnswersJson("[0]");
+        quizService.submit(quizId, submission);
+
+        Map<String, Object> analytics = progressService.getCourseAnalytics(courseId, firstInstructor.getId());
+        assertThat(analytics).containsEntry("enrollmentCount", 1)
+                .containsEntry("activeEnrollmentCount", 1L)
+                .containsEntry("publishedModuleCount", 1)
+                .containsEntry("averageProgressPercent", 100L)
+                .containsEntry("averageQuizScorePercent", 100L)
+                .containsEntry("unassignedEnrollmentCount", 1L)
+                .containsEntry("quizAttemptCount", 1);
+        List<?> learners = (List<?>) analytics.get("learners");
+        assertThat(learners).hasSize(1);
+        assertThat(((Map<?, ?>) learners.get(0)).get("studentId")).isEqualTo(firstStudent.getId());
+    }
+
+    @Test
     @DisplayName("lesson completion tracks all activities without locking later published lessons")
     void lessonProgressDoesNotLockLaterLessons() {
         CourseRequest courseRequest = courseRequest("CS109");
         courseRequest.setStatus(CourseStatus.PUBLISHED);
         Long courseId = courseService.createCourse(courseRequest).getId();
-        assignTestSection(courseId);
+        Long instructorId = assignTestSection(courseId);
         CourseModuleRequest moduleRequest = moduleRequest("Sequenced lessons", 1);
         moduleRequest.setPublished(true);
-        Long moduleId = moduleService.createModule(courseId, moduleRequest).getId();
+        Long moduleId = moduleService.createModule(courseId, moduleRequest, instructorId).getId();
         Student student = studentRepository.save(new Student(
                 "STU-LESSON-PROGRESS", "Progress", "Learner",
                 "lesson-progress@example.com", "hashed-password", null));
@@ -572,9 +758,18 @@ class CourseModuleServiceTest {
         return request;
     }
 
-    private void assignTestSection(Long courseId) {
+    private Long assignTestSection(Long courseId) {
         Instructor instructor = createTestInstructor();
         assignmentService.assignInstructor(courseId, sectionRequest(instructor.getId(), "A"));
+        return instructor.getId();
+    }
+
+    private void enroll(Long studentId, Long courseId, Long assignmentId) {
+        EnrollmentRequest request = new EnrollmentRequest();
+        request.setStudentId(studentId);
+        request.setCourseId(courseId);
+        request.setAssignmentId(assignmentId);
+        enrollmentService.enroll(request);
     }
 
     private Instructor createTestInstructor() {

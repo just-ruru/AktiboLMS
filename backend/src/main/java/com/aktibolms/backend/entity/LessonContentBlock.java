@@ -5,7 +5,9 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "lesson_content_blocks", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_content_module_sequence", columnNames = {"module_id", "sequence_order"})
+    @UniqueConstraint(
+        name = "uk_content_lesson_sequence",
+        columnNames = {"module_id", "lesson_id", "sequence_order"})
 })
 public class LessonContentBlock {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)

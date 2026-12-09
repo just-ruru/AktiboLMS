@@ -1,6 +1,7 @@
 package com.aktibolms.backend.entity;
 
 import jakarta.persistence.*;
+import com.aktibolms.backend.entity.Instructor;
 import java.time.LocalDateTime;
 
 @Entity
@@ -14,6 +15,10 @@ public class CourseModule {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "course_id", nullable = false)
     private Course course;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "instructor_id")
+    private Instructor instructor;
 
     @Column(name = "module_title", nullable = false, length = 200)
     private String moduleTitle;
@@ -43,6 +48,9 @@ public class CourseModule {
 
     public Course getCourse() { return course; }
     public void setCourse(Course course) { this.course = course; }
+
+    public Instructor getInstructor() { return instructor; }
+    public void setInstructor(Instructor instructor) { this.instructor = instructor; }
 
     public String getModuleTitle() { return moduleTitle; }
     public void setModuleTitle(String moduleTitle) { this.moduleTitle = moduleTitle; }

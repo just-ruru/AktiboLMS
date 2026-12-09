@@ -1,6 +1,7 @@
 package com.aktibolms.backend.controller;
 
 import com.aktibolms.backend.service.LessonContentBlockService;
+import com.aktibolms.backend.security.ApiAccess;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -16,18 +17,21 @@ class LessonContentBlockControllerTest {
 
     private MockMvc mockMvc;
     private LessonContentBlockService service;
+    private ApiAccess apiAccess;
 
     @BeforeEach
     void setUp() {
         service = mock(LessonContentBlockService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new LessonContentBlockController(service)).build();
+        apiAccess = mock(ApiAccess.class);
+        when(apiAccess.currentUserId()).thenReturn(14L);
+        mockMvc = MockMvcBuilders.standaloneSetup(new LessonContentBlockController(service, apiAccess)).build();
     }
 
     @Test
     void lessonContentRoutesAreMappedOutsideTheLegacyBlocksPath() throws Exception {
         when(service.listPublishedForLesson(8L, 3L, 5L, 14L)).thenReturn(java.util.List.of());
         when(service.listForLessonManagement(8L, 3L, 5L)).thenReturn(java.util.List.of());
-        when(service.listPublished(8L, 3L)).thenReturn(java.util.List.of());
+        when(service.listPublished(8L, 3L, 14L)).thenReturn(java.util.List.of());
 
         mockMvc.perform(get("/api/courses/8/modules/3/lessons/5/blocks")
                         .param("studentId", "14"))
@@ -39,6 +43,6 @@ class LessonContentBlockControllerTest {
 
         verify(service).listPublishedForLesson(8L, 3L, 5L, 14L);
         verify(service).listForLessonManagement(8L, 3L, 5L);
-        verify(service).listPublished(8L, 3L);
+        verify(service).listPublished(8L, 3L, 14L);
     }
 }

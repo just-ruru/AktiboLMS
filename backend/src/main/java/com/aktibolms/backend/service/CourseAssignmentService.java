@@ -5,9 +5,11 @@ import com.aktibolms.backend.dto.response.CourseAssignmentResponse;
 import com.aktibolms.backend.entity.Course;
 import com.aktibolms.backend.entity.CourseAssignment;
 import com.aktibolms.backend.entity.CourseStatus;
+import com.aktibolms.backend.entity.CourseEnrollment;
 import com.aktibolms.backend.entity.Instructor;
 import com.aktibolms.backend.exception.ResourceNotFoundException;
 import com.aktibolms.backend.repository.CourseAssignmentRepository;
+import com.aktibolms.backend.repository.CourseEnrollmentRepository;
 import com.aktibolms.backend.repository.CourseRepository;
 import com.aktibolms.backend.repository.InstructorRepository;
 import org.springframework.stereotype.Service;
@@ -21,14 +23,17 @@ public class CourseAssignmentService {
 
     private final CourseRepository courseRepository;
     private final CourseAssignmentRepository assignmentRepository;
+    private final CourseEnrollmentRepository enrollmentRepository;
     private final InstructorRepository instructorRepository;
 
     public CourseAssignmentService(
             CourseRepository courseRepository,
             CourseAssignmentRepository assignmentRepository,
+            CourseEnrollmentRepository enrollmentRepository,
             InstructorRepository instructorRepository) {
         this.courseRepository = courseRepository;
         this.assignmentRepository = assignmentRepository;
+        this.enrollmentRepository = enrollmentRepository;
         this.instructorRepository = instructorRepository;
     }
 
@@ -54,7 +59,9 @@ public class CourseAssignmentService {
                                 "Instructor already handles this course section for the term");
                     }
                     existing.setActive(true);
-                    return new CourseAssignmentResponse(assignmentRepository.save(existing));
+                    CourseAssignment reactivated = assignmentRepository.save(existing);
+                    associateLegacyEnrollmentsWithSingleSection(courseId);
+                    return new CourseAssignmentResponse(reactivated);
                 })
                 .orElseGet(() -> {
                     CourseAssignment assignment = new CourseAssignment();
@@ -63,7 +70,9 @@ public class CourseAssignmentService {
                     assignment.setSemester(request.getSemester());
                     assignment.setAcademicYear(request.getAcademicYear());
                     assignment.setSection(section);
-                    return new CourseAssignmentResponse(assignmentRepository.save(assignment));
+                    CourseAssignment created = assignmentRepository.save(assignment);
+                    associateLegacyEnrollmentsWithSingleSection(courseId);
+                    return new CourseAssignmentResponse(created);
                 });
     }
 
@@ -115,6 +124,19 @@ public class CourseAssignmentService {
     @Transactional(readOnly = true)
     public List<CourseAssignment> findActiveAssignments(Long courseId) {
         return assignmentRepository.findByCourseIdAndIsActiveTrueOrderByCreatedAtAsc(courseId);
+    }
+
+    private void associateLegacyEnrollmentsWithSingleSection(Long courseId) {
+        List<CourseAssignment> activeAssignments =
+                assignmentRepository.findByCourseIdAndIsActiveTrue(courseId);
+        if (activeAssignments.size() != 1) {
+            return;
+        }
+
+        List<CourseEnrollment> unassignedEnrollments =
+                enrollmentRepository.findByCourseIdAndAssignmentIsNull(courseId);
+        unassignedEnrollments.forEach(enrollment -> enrollment.setAssignment(activeAssignments.get(0)));
+        enrollmentRepository.saveAll(unassignedEnrollments);
     }
 
     public void removeAssignment(Long courseId, Long assignmentId) {

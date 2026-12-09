@@ -156,6 +156,17 @@ function getActivityKey(activity) {
   return `${activity.activityKind}:${activity.id}`
 }
 
+function getNextActivitySequence(activities, lessonId, excludedActivity = null) {
+  const targetLessonId = lessonId == null || lessonId === '' ? null : Number(lessonId)
+  const lessonActivities = activities.filter((activity) => {
+    const activityLessonId = activity.lessonId == null ? null : Number(activity.lessonId)
+    return activityLessonId === targetLessonId &&
+      (!excludedActivity || getActivityKey(activity) !== getActivityKey(excludedActivity))
+  })
+
+  return Math.max(0, ...lessonActivities.map((activity) => Number(activity.sequenceOrder) || 0)) + 1
+}
+
 function getQuizQuestions(questionsJson) {
   try {
     const questions = JSON.parse(questionsJson)
@@ -473,6 +484,10 @@ export function InstructorModules() {
     const key = `${courseId}:${moduleId}`
     const questions =
       activity.activityKind === 'QUIZ' ? (getQuizQuestions(activity.questionsJson) ?? []) : []
+    setSelectedLessonByModule((current) => ({
+      ...current,
+      [key]: activity.lessonId ?? '',
+    }))
     setActivityForm({
       ...emptyActivityForm(activity.sequenceOrder),
       kind: activity.activityKind,
@@ -566,12 +581,11 @@ export function InstructorModules() {
 
   async function saveActivityOrder(moduleId, reorderedActivities) {
     const key = `${courseId}:${moduleId}`
-    const currentActivities = activitiesByModule[key] ?? []
     const maximumOrder = Math.max(
       0,
-      ...currentActivities.map((activity) => Number(activity.sequenceOrder) || 0),
+      ...reorderedActivities.map((activity) => Number(activity.sequenceOrder) || 0),
     )
-    const finalOrders = sortActivities(reorderedActivities).map((activity) => activity.sequenceOrder)
+    const finalOrders = reorderedActivities.map((activity, index) => index + 1)
     setReorderingModuleId(moduleId)
     setActivityLoadErrors((current) => ({ ...current, [key]: '' }))
 
@@ -665,18 +679,9 @@ export function InstructorModules() {
 
   function openActivityForm(moduleId, paletteItem = null) {
     const key = `${courseId}:${moduleId}`
-    if (!selectedLessonByModule[key]) {
-      setActivityLoadErrors((current) => ({
-        ...current,
-        [key]: 'Create or select a lesson before adding activities.',
-      }))
-      return
-    }
+    setEditingActivity(null)
     const existing = activitiesByModule[key] ?? []
-    const nextSequence = Math.max(
-      0,
-      ...existing.map((activity) => Number(activity.sequenceOrder) || 0),
-    ) + 1
+    const nextSequence = getNextActivitySequence(existing, selectedLessonByModule[key])
 
     if (expandedModuleId !== moduleId) {
       setExpandedModuleId(moduleId)
@@ -698,6 +703,7 @@ export function InstructorModules() {
   async function createActivity(event, moduleId) {
     event.preventDefault()
     const key = `${courseId}:${moduleId}`
+    const lessonId = Number(selectedLessonByModule[key])
     const title = activityForm.title.trim()
     const sequenceOrder = Number(activityForm.sequenceOrder)
     const passingScore = Number(activityForm.passingScore)
@@ -710,6 +716,16 @@ export function InstructorModules() {
 
     if (!title) {
       setActivityLoadErrors((current) => ({ ...current, [key]: 'Enter an activity title.' }))
+      return
+    }
+    if (
+      !Number.isInteger(lessonId) ||
+      !(lessonsByModule[key] ?? []).some((lesson) => Number(lesson.id) === lessonId)
+    ) {
+      setActivityLoadErrors((current) => ({
+        ...current,
+        [key]: 'Choose a lesson for this activity.',
+      }))
       return
     }
     if (
@@ -769,7 +785,7 @@ export function InstructorModules() {
               })),
             ),
             passingScore,
-            lessonId: Number(selectedLessonByModule[key]),
+            lessonId,
             sequenceOrder,
             published: activityForm.published,
           })
@@ -780,7 +796,7 @@ export function InstructorModules() {
             title,
             content: activityForm.content.trim(),
             language: activityForm.language,
-            lessonId: Number(selectedLessonByModule[key]),
+            lessonId,
             sequenceOrder,
             published: activityForm.published,
             expectedOutput: activityForm.expectedOutput.trim(),
@@ -814,7 +830,7 @@ export function InstructorModules() {
               })),
             ),
             passingScore,
-            lessonId: Number(selectedLessonByModule[key]),
+            lessonId,
             sequenceOrder,
             published: activityForm.published,
           })
@@ -825,7 +841,7 @@ export function InstructorModules() {
             title,
             content: activityForm.content.trim(),
             language: activityForm.language,
-            lessonId: Number(selectedLessonByModule[key]),
+            lessonId,
             sequenceOrder,
             published: activityForm.published,
             expectedOutput: activityForm.expectedOutput.trim(),
@@ -885,13 +901,6 @@ export function InstructorModules() {
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-start gap-6 px-4 py-8 sm:px-6 lg:px-10">
         <div className="flex w-full flex-wrap items-start gap-3">
-          <Link
-            to="/instructor/progress"
-            className="flex min-h-11 items-center justify-center rounded-[9px] border border-border-light bg-surface-white px-4 text-center font-display text-[13px] font-bold text-aktif-navy transition-colors hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-          >
-            ACTIVITY
-          </Link>
-
           <Link
             to="/instructor/courses"
             className="flex min-h-11 items-center justify-center rounded-[9px] border border-border-light bg-surface-white px-4 text-center font-display text-[13px] font-bold text-aktif-navy transition-colors hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
@@ -1033,7 +1042,11 @@ export function InstructorModules() {
                       size="sm"
                       type="button"
                       onClick={() => openActivityForm(module.id)}
-                      disabled={!selectedLessonId || activityLoading || lessonLoading}
+                      disabled={
+                        activityLoading ||
+                        lessonLoading ||
+                        (Object.prototype.hasOwnProperty.call(lessonsByModule, key) && lessons.length === 0)
+                      }
                       className="text-[13px]"
                     >
                       ADD ACTIVITY
@@ -1088,15 +1101,24 @@ export function InstructorModules() {
                       {lessons.length > 0 && (
                         <>
                           <label className="flex max-w-[560px] flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                            Lesson to edit
+                            Lesson to view activities
                             <select
                               value={selectedLessonId}
-                              onChange={(event) =>
+                              onChange={(event) => {
+                                const nextLessonId = event.target.value
+                                if (nextLessonId !== String(selectedLessonId)) {
+                                  setActivityForm((current) => ({
+                                    ...current,
+                                    sequenceOrder: String(
+                                      getNextActivitySequence(activities, nextLessonId, editingActivity),
+                                    ),
+                                  }))
+                                }
                                 setSelectedLessonByModule((current) => ({
                                   ...current,
-                                  [key]: event.target.value,
+                                  [key]: nextLessonId,
                                 }))
-                              }
+                              }}
                               className={CONTROL_CLASS}
                             >
                               <option value="">Unassigned module activities</option>
@@ -1712,13 +1734,47 @@ export function InstructorModules() {
                         className="flex flex-col gap-4 rounded-xl border border-border-light bg-aktif-white p-5"
                       >
                         <h4 className="font-display text-[17px] font-bold text-text-primary">
-                          Add activity to {module.moduleTitle}
+                          {editingActivity ? 'Edit activity' : 'Add activity'} · {module.moduleTitle}
                         </h4>
 
                         <section className="flex flex-col gap-3">
                           <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
                             Basics
                           </p>
+                          <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                            Lesson
+                            <select
+                              required
+                              className={CONTROL_CLASS}
+                              value={selectedLessonByModule[key] ?? ''}
+                              onChange={(event) => {
+                                const nextLessonId = event.target.value
+                                if (nextLessonId !== String(selectedLessonByModule[key] ?? '')) {
+                                  setActivityForm((current) => ({
+                                    ...current,
+                                    sequenceOrder: String(
+                                      getNextActivitySequence(
+                                        activitiesByModule[key] ?? [],
+                                        nextLessonId,
+                                        editingActivity,
+                                      ),
+                                    ),
+                                  }))
+                                }
+                                setSelectedLessonByModule((current) => ({
+                                  ...current,
+                                  [key]: nextLessonId,
+                                }))
+                              }}
+                            >
+                              <option value="">Choose a lesson</option>
+                              {lessons.map((lesson) => (
+                                <option key={lesson.id} value={lesson.id}>
+                                  {lesson.sequenceOrder}. {lesson.title}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
                           <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                             Activity type
                             <select
@@ -2118,7 +2174,10 @@ export function InstructorModules() {
                               variant="secondary"
                               type="button"
                               disabled={savingActivity}
-                              onClick={() => setActivityFormOpen(false)}
+                              onClick={() => {
+                                setActivityFormOpen(false)
+                                setEditingActivity(null)
+                              }}
                               className="text-[13px] text-aktif-navy"
                             >
                               CANCEL

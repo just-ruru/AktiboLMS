@@ -39,7 +39,7 @@ public class LessonContentBlockService {
 
     public ContentBlockResponse create(Long courseId, Long moduleId, ContentBlockRequest request) {
         CourseModule module = findModule(courseId, moduleId);
-        ensureSequence(moduleId, request.getSequenceOrder(), null);
+        ensureSequence(moduleId, request.getLessonId(), request.getSequenceOrder(), null);
         LessonContentBlock block = new LessonContentBlock();
         block.setModule(module);
         block.setLesson(findRequestedLesson(moduleId, request.getLessonId()));
@@ -53,6 +53,12 @@ public class LessonContentBlockService {
         ensurePublished(module);
         return blockRepository.findByModuleIdAndLessonIsNullAndPublishedTrueOrderBySequenceOrderAsc(moduleId)
                 .stream().map(ContentBlockResponse::new).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContentBlockResponse> listPublished(Long courseId, Long moduleId, Long studentId) {
+        lessonAccessService.ensureModuleAccess(courseId, moduleId, studentId);
+        return listPublished(courseId, moduleId);
     }
 
     @Transactional(readOnly = true)
@@ -100,6 +106,10 @@ public class LessonContentBlockService {
                 throw new ResourceNotFoundException("Published content block not found");
             }
             lessonAccessService.ensureAccess(block.getLesson(), studentId);
+        } else if (studentId != null) {
+            lessonAccessService.ensureModuleAccess(courseId, moduleId, studentId);
+        } else {
+            throw new ResourceNotFoundException("Published content block not found");
         }
         return new ContentBlockResponse(block);
     }
@@ -108,7 +118,10 @@ public class LessonContentBlockService {
         findModule(courseId, moduleId);
         LessonContentBlock block = blockRepository.findByIdAndModuleId(blockId, moduleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Content block not found"));
-        ensureSequence(moduleId, request.getSequenceOrder(), blockId);
+        Long lessonId = request.getLessonId() != null
+                ? request.getLessonId()
+                : block.getLesson() == null ? null : block.getLesson().getId();
+        ensureSequence(moduleId, lessonId, request.getSequenceOrder(), blockId);
         if (request.getLessonId() != null) {
             block.setLesson(findRequestedLesson(moduleId, request.getLessonId()));
         }
@@ -152,13 +165,15 @@ public class LessonContentBlockService {
         }
     }
 
-    private void ensureSequence(Long moduleId, Integer sequenceOrder, Long currentBlockId) {
+    private void ensureSequence(Long moduleId, Long lessonId, Integer sequenceOrder, Long currentBlockId) {
         boolean blockSequenceExists = currentBlockId == null
-                ? blockRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder)
-                : blockRepository.existsByModuleIdAndSequenceOrderAndIdNot(
-                        moduleId, sequenceOrder, currentBlockId);
-        if (blockSequenceExists || quizRepository.existsByModuleIdAndSequenceOrder(moduleId, sequenceOrder)) {
-            throw new IllegalArgumentException("Activity sequence order already exists");
+                ? blockRepository.existsByModuleIdAndLessonIdAndSequenceOrder(moduleId, lessonId, sequenceOrder)
+                : blockRepository.existsByModuleIdAndLessonIdAndSequenceOrderAndIdNot(
+                        moduleId, lessonId, sequenceOrder, currentBlockId);
+        boolean quizSequenceExists = quizRepository
+                .existsByModuleIdAndLessonIdAndSequenceOrder(moduleId, lessonId, sequenceOrder);
+        if (blockSequenceExists || quizSequenceExists) {
+            throw new IllegalArgumentException("Activity sequence order already exists in this lesson");
         }
     }
 

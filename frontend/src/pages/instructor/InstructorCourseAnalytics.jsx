@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
-import { Button } from '../../components/ui/Button'
 import { Link, useSearchParams } from 'react-router-dom'
 import { backend } from '../../lib/backendAdapter'
 /**
  * Figma frame 140:506 — "Instructor · Course analytics".
  *
- * Reproduces the frame's panel composition (metrics stat tiles, practice
- * activity performance, where learners get stuck, learner performance table)
- * The supported enrollment, completion, and quiz-attempt metrics are loaded
- * from the backend; detailed learner-level analytics are not exposed yet.
+ * Shows instructor-scoped enrollment, module progress, quiz scores, and learner activity.
  */
 
 export function InstructorCourseAnalytics() {
   const [searchParams] = useSearchParams()
   const courseId = Number(searchParams.get('courseId'))
+  const [activeTab, setActiveTab] = useState('overview')
   const [analytics, setAnalytics] = useState(null)
   const [loading, setLoading] = useState(Boolean(courseId))
   const [error, setError] = useState('')
+  const learners = analytics?.learners ?? []
+  const quizPerformance = analytics?.quizPerformance ?? []
+  const totalPasses = quizPerformance.reduce((total, quiz) => total + quiz.passCount, 0)
 
   useEffect(() => {
     if (!courseId) return
@@ -60,33 +60,29 @@ export function InstructorCourseAnalytics() {
       </section>
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-6 px-6 pt-[32px] lg:px-[72px]">
-        <div className="flex gap-4 w-full items-start flex-wrap sm:flex-nowrap">
-          <Button
-            variant="primary"
-            size="default"
-            type="button"
-            className="h-[44px] px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-black"
-          >
-            OVERVIEW
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="default"
-            type="button"
-            className="h-[44px] px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy hover:bg-surface-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-          >
-            LEARNERS
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="default"
-            type="button"
-            className="h-[44px] px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy hover:bg-surface-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-          >
-            ACTIVITIES
-          </Button>
+        <div className="flex w-full flex-wrap items-start gap-4" role="tablist" aria-label="Course analytics">
+          {[
+            { id: 'overview', label: 'OVERVIEW' },
+            { id: 'learners', label: 'LEARNERS' },
+            { id: 'activities', label: 'ACTIVITIES' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              id={`${tab.id}-tab`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls={`${tab.id}-panel`}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex h-[44px] items-center justify-center rounded-[9px] border px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+                activeTab === tab.id
+                  ? 'border-aktif-navy bg-aktif-navy text-text-inverse'
+                  : 'border-[#dee4ee] bg-surface-white text-aktif-navy hover:border-aktif-navy'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
 
           <Link
             to="/instructor/courses"
@@ -108,133 +104,206 @@ export function InstructorCourseAnalytics() {
           </div>
 
           {error && <p role="alert" className="font-display text-[12px] text-state-danger">{error}</p>}
+          {analytics?.unassignedEnrollmentCount > 0 && (
+            <p role="status" className="font-display text-[12px] leading-[1.5] text-state-danger">
+              {analytics.unassignedEnrollmentCount} enrollment(s) still need a section assignment, so they
+              cannot be listed under a specific instructor. Ask those students to choose your section on
+              the course enrollment page.
+            </p>
+          )}
           <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
             {courseId
-              ? 'Summary counts are shown for this course.'
-              : 'Choose Analytics from a course card to view its summary metrics.'}
+              ? 'Progress and quiz results include learners enrolled in your course sections.'
+              : 'Choose Analytics from a course card to view learner progress and scores.'}
           </p>
 
-          <Link
-            to="/instructor/courses"
-            className="flex h-[40px] w-[176px] items-center justify-center rounded-[9px] border border-[#dee4ee] border-solid bg-surface-white px-[10px] py-[10px] text-center font-display text-[12px] font-bold leading-[1.5] text-aktif-navy transition-colors hover:border-[#000e53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+        </section>
+
+        {activeTab === 'overview' && (
+          <section
+            id="overview-panel"
+            role="tabpanel"
+            aria-labelledby="overview-tab"
+            className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
           >
-            Browse courses
-          </Link>
-        </section>
+            <h2 className="font-display text-[21px] font-bold text-text-primary">Course overview</h2>
+            <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-3">
+              <SummaryStat
+                label="Enrolled learners"
+                value={loading ? '…' : analytics?.activeEnrollmentCount ?? '—'}
+              />
+              <SummaryStat
+                label="Average learner progress"
+                value={analytics ? `${analytics.averageProgressPercent}%` : loading ? '…' : '—'}
+              />
+              <SummaryStat
+                label="Average quiz score"
+                value={analytics ? `${analytics.averageQuizScorePercent}%` : loading ? '…' : '—'}
+              />
+            </div>
+            <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
+              {analytics
+                ? `${analytics.moduleCompletionCount} module completions across ${analytics.publishedModuleCount} published modules.`
+                : loading ? 'Loading module progress…' : 'No module progress data is available yet.'}
+            </p>
+          </section>
+        )}
 
-        <section
-          aria-label="Metrics"
-          className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
-        >
-          <h2 className="font-display text-[21px] font-bold text-text-primary">Metrics</h2>
-
-          <div className="flex gap-6">
-            <div className="flex flex-col gap-2">
-              <p className="font-display text-[10px] font-bold text-text-secondary">
-                Enrolled learners
-              </p>
-
-              <p className="font-display text-[26px] font-bold leading-[1.5] text-text-primary">
-                {loading ? '…' : analytics?.activeEnrollmentCount ?? '—'}
+        {activeTab === 'learners' && (
+          <section
+            id="learners-panel"
+            role="tabpanel"
+            aria-labelledby="learners-tab"
+            className="flex w-full flex-col gap-5 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-[21px] font-bold text-text-primary">Learner summary</h2>
+                <p className="mt-1 font-display text-[12px] text-text-secondary">
+                  Progress and quiz results for students in your sections.
+                </p>
+              </div>
+              <p className="font-display text-[12px] text-text-secondary">
+                {loading ? 'Loading…' : `${learners.length} learners`}
               </p>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <p className="font-display text-[10px] font-bold text-text-secondary">
-                Average progress
-              </p>
+            <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-3">
+              <SummaryStat label="Enrolled learners" value={loading ? '…' : learners.length} />
+              <SummaryStat
+                label="Average progress"
+                value={analytics ? `${analytics.averageProgressPercent}%` : loading ? '…' : '—'}
+              />
+              <SummaryStat
+                label="Average quiz score"
+                value={analytics ? `${analytics.averageQuizScorePercent}%` : loading ? '…' : '—'}
+              />
+            </div>
 
-              <p className="font-display text-[26px] font-bold leading-[1.5] text-text-primary">
-                {analytics ? `${analytics.moduleCompletionCount} module completions` : '—'}
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[#dee4ee]">
+                    <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Learner</th>
+                    <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Progress</th>
+                    <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Quiz average</th>
+                    <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Last recorded progress</th>
+                    <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {learners.length ? learners.map((learner) => (
+                    <tr key={`${learner.assignmentId}-${learner.studentId}`} className="border-b border-[#dee4ee] last:border-0">
+                      <td className="py-3 font-display text-[12px] text-text-primary">
+                        <span className="block font-bold">{learner.studentName}</span>
+                        <span className="text-text-secondary">
+                          {learner.studentCode} · Section {learner.section}
+                        </span>
+                      </td>
+                      <td className="py-3 font-display text-[12px] text-text-primary">
+                        {learner.progressPercent}% ({learner.completedModules}/{learner.totalModules})
+                      </td>
+                      <td className="py-3 font-display text-[12px] text-text-primary">
+                        {learner.quizAveragePercent == null ? '—' : `${learner.quizAveragePercent}%`}
+                        <span className="block text-text-secondary">{learner.quizAttemptCount} attempts</span>
+                      </td>
+                      <td className="py-3 font-display text-[12px] text-text-primary">
+                        {learner.lastActive ? new Date(learner.lastActive).toLocaleDateString() : '—'}
+                      </td>
+                      <td className="py-3 font-display text-[12px] text-text-primary">
+                        {learner.enrollmentStatus}
+                      </td>
+                    </tr>
+                  )) : (
+                    <tr>
+                      <td className="py-4 font-display text-[12px] text-text-secondary" colSpan={5}>
+                        {loading ? 'Loading learners…' : 'No enrolled learners yet.'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'activities' && (
+          <section
+            id="activities-panel"
+            role="tabpanel"
+            aria-labelledby="activities-tab"
+            className="flex w-full flex-col gap-5 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-[21px] font-bold text-text-primary">Activity summary</h2>
+                <p className="mt-1 font-display text-[12px] text-text-secondary">
+                  Published quizzes and learner results in your sections.
+                </p>
+              </div>
+              <p className="font-display text-[12px] text-text-secondary">
+                {loading ? 'Loading…' : `${quizPerformance.length} quizzes`}
               </p>
             </div>
-          </div>
-        </section>
 
-        <section
-          aria-label="Activity performance"
-          className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
-        >
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-[21px] font-bold text-text-primary">
-              Activity performance
-            </h2>
+            <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <SummaryStat label="Published quizzes" value={loading ? '…' : quizPerformance.length} />
+              <SummaryStat label="Quiz attempts" value={loading ? '…' : analytics?.quizAttemptCount ?? 0} />
+              <SummaryStat
+                label="Average score"
+                value={analytics ? `${analytics.averageQuizScorePercent}%` : loading ? '…' : '—'}
+              />
+              <SummaryStat label="Passing attempts" value={loading ? '…' : totalPasses} />
+            </div>
 
-            <p className="font-display text-[12px] text-text-secondary">No data</p>
-          </div>
-
-          <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            No activity performance data is available yet. Activity-level analytics will appear
-            here when the analytics API provides them.
-          </p>
-        </section>
-
-        <section
-          aria-label="Where learners get stuck"
-          className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
-        >
-          <h2 className="font-display text-[21px] font-bold text-text-primary">
-            Where learners get stuck
-          </h2>
-
-          <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
-            No stuck-point data is available yet.
-          </p>
-        </section>
-
-        <section
-          aria-label="Learner performance"
-          className="flex w-full flex-col gap-4 rounded-lg border border-[#dee4ee] border-solid bg-surface-white p-6 lg:p-10"
-        >
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-[21px] font-bold text-text-primary">
-              Learner overview
-            </h2>
-
-            <p className="font-display text-[12px] text-text-secondary">No records yet</p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#dee4ee]">
-                  <th className="font-display text-[11px] font-bold text-text-secondary pb-2">
-                    Learner
-                  </th>
-
-                  <th className="font-display text-[11px] font-bold text-text-secondary pb-2">
-                    Progress
-                  </th>
-
-                  <th className="font-display text-[11px] font-bold text-text-secondary pb-2">
-                    Quiz average
-                  </th>
-
-                  <th className="font-display text-[11px] font-bold text-text-secondary pb-2">
-                    Last active
-                  </th>
-
-                  <th className="font-display text-[11px] font-bold text-text-secondary pb-2">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                <tr>
-                  <td className="font-display text-[12px] text-text-secondary py-4" colSpan={5}>
-                    No records
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+            {loading ? (
+              <p className="font-display text-[12px] text-text-secondary">Loading activity scores…</p>
+            ) : quizPerformance.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#dee4ee]">
+                      <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Quiz</th>
+                      <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Attempts</th>
+                      <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Average score</th>
+                      <th className="pb-2 font-display text-[11px] font-bold text-text-secondary">Passes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {quizPerformance.map((quiz) => (
+                      <tr key={quiz.quizId} className="border-b border-[#dee4ee] last:border-0">
+                        <td className="py-3 font-display text-[12px] text-text-primary">{quiz.title}</td>
+                        <td className="py-3 font-display text-[12px] text-text-primary">{quiz.attemptCount}</td>
+                        <td className="py-3 font-display text-[12px] text-text-primary">
+                          {quiz.averageScorePercent == null ? '—' : `${quiz.averageScorePercent}%`}
+                        </td>
+                        <td className="py-3 font-display text-[12px] text-text-primary">{quiz.passCount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="font-display text-[12px] leading-[1.5] text-text-secondary">
+                No published quizzes or attempts are available yet.
+              </p>
+            )}
+          </section>
+        )}
       </main>
 
       <div className="pt-8">
         <SiteFooter />
       </div>
+    </div>
+  )
+}
+
+function SummaryStat({ label, value }) {
+  return (
+    <div className="flex min-h-[88px] flex-col justify-center gap-2 rounded-lg border border-[#dee4ee] bg-surface-light p-4">
+      <p className="font-display text-[10px] font-bold text-text-secondary">{label}</p>
+      <p className="font-display text-[24px] font-bold leading-[1.3] text-text-primary">{value}</p>
     </div>
   )
 }

@@ -19,7 +19,8 @@ public class LessonProgressController {
     }
 
     @GetMapping("/progress")
-    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId)")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId) "
+            + "and @apiAccess.canAccessModule(#courseId, #moduleId)")
     public ResponseEntity<Map<String, Object>> getProgress(
             @PathVariable Long courseId,
             @PathVariable Long moduleId,
@@ -29,7 +30,8 @@ public class LessonProgressController {
     }
 
     @PostMapping("/blocks/{blockId}/completion")
-    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId)")
+    @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId) "
+            + "and @apiAccess.canAccessModule(#courseId, #moduleId)")
     public ResponseEntity<Map<String, Object>> completeBlock(
             @PathVariable Long courseId,
             @PathVariable Long moduleId,

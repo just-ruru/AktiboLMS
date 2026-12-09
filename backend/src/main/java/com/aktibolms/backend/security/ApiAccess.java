@@ -1,6 +1,8 @@
 package com.aktibolms.backend.security;
 
 import com.aktibolms.backend.service.EnrollmentService;
+import com.aktibolms.backend.service.CourseModuleService;
+import com.aktibolms.backend.service.LessonAccessService;
 import io.jsonwebtoken.Claims;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -12,12 +14,18 @@ public class ApiAccess {
 
     private final EnrollmentService enrollmentService;
     private final com.aktibolms.backend.service.CourseAssignmentService assignmentService;
+    private final CourseModuleService moduleService;
+    private final LessonAccessService lessonAccessService;
 
     public ApiAccess(
             EnrollmentService enrollmentService,
-            com.aktibolms.backend.service.CourseAssignmentService assignmentService) {
+            com.aktibolms.backend.service.CourseAssignmentService assignmentService,
+            CourseModuleService moduleService,
+            LessonAccessService lessonAccessService) {
         this.enrollmentService = enrollmentService;
         this.assignmentService = assignmentService;
+        this.moduleService = moduleService;
+        this.lessonAccessService = lessonAccessService;
     }
 
     public Long currentUserId() {
@@ -69,6 +77,20 @@ public class ApiAccess {
         return hasRole("ROLE_INSTRUCTOR")
                 && instructorId != null
                 && assignmentService.isAssignmentOwnedBy(assignmentId, instructorId);
+    }
+
+    public boolean ownsModule(Long courseId, Long moduleId) {
+        Long instructorId = authenticatedUserIdOrNull();
+        return hasRole("ROLE_INSTRUCTOR")
+                && instructorId != null
+                && moduleService.isOwnedBy(courseId, moduleId, instructorId);
+    }
+
+    public boolean canAccessModule(Long courseId, Long moduleId) {
+        Long studentId = authenticatedUserIdOrNull();
+        return hasRole("ROLE_STUDENT")
+                && studentId != null
+                && lessonAccessService.canAccessModule(courseId, moduleId, studentId);
     }
 
     public boolean isEnrolledInCourse(Long courseId) {

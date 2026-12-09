@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { Button } from '../../components/ui/Button'
@@ -21,11 +21,13 @@ import { backend } from '../../lib/backendAdapter'
  */
 
 export function StudentInteractiveLesson() {
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const courseId = Number(searchParams.get('courseId'))
   const moduleId = Number(searchParams.get('moduleId'))
   const lessonId = Number(searchParams.get('lessonId'))
   const [modules, setModules] = useState([])
+  const [lessons, setLessons] = useState([])
   const [blocks, setBlocks] = useState([])
   const [quizzes, setQuizzes] = useState([])
   const [module, setModule] = useState(null)
@@ -87,8 +89,12 @@ export function StudentInteractiveLesson() {
             throw new Error('This lesson is unavailable. It may be unpublished or belong to another module.')
           }
           setLesson(currentLesson)
+          setLessons(lessonData)
         }
-        if (!lessonId) setLesson(null)
+        if (!lessonId) {
+          setLesson(null)
+          setLessons([])
+        }
         setBlocks(lessonBlocks)
         setQuizzes(lessonQuizzes)
         setLessonProgress(progressData)
@@ -97,6 +103,7 @@ export function StudentInteractiveLesson() {
         if (active) {
           setLesson(null)
           setLessonProgress(null)
+          setLessons([])
           setError(cause instanceof Error ? cause.message : 'We couldn’t load this lesson.')
         }
       })
@@ -185,6 +192,12 @@ export function StudentInteractiveLesson() {
         activity.completed,
     ) ?? false
   }
+
+  const currentLessonIndex = lessons.findIndex((item) => item.id === lessonId)
+  const nextLesson = currentLessonIndex >= 0 ? lessons[currentLessonIndex + 1] : null
+  const continuationUrl = nextLesson
+    ? `/courses/lessons?courseId=${courseId}&moduleId=${moduleId}&lessonId=${nextLesson.id}`
+    : `/courses/modules?courseId=${courseId}`
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-light animate-page-fade">
@@ -410,6 +423,16 @@ export function StudentInteractiveLesson() {
               )}
             </section>
 
+            {lessonId && lessonProgress?.completed && (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => navigate(continuationUrl)}
+                className="min-h-12 self-start px-5 font-display text-[13px] font-bold text-black"
+              >
+                {nextLesson ? 'CONTINUE TO NEXT LESSON' : 'RETURN TO ACTIVITIES'}
+              </Button>
+            )}
           </div>
         </div>
       </main>
