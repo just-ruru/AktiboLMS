@@ -123,9 +123,7 @@ function emptyActivityForm(sequenceOrder = 1) {
     content: '',
     expectedOutput: '',
     sequenceOrder: String(sequenceOrder),
-    question: '',
-    options: ['', '', '', ''],
-    correctIndex: '0',
+    questions: [{ type: 'multiple-choice', prompt: '', options: ['', '', '', ''], correctIndex: '0' }],
     passingScore: '70',
   }
 }
@@ -161,7 +159,11 @@ function getActivityKey(activity) {
 function getQuizQuestions(questionsJson) {
   try {
     const questions = JSON.parse(questionsJson)
-    return Array.isArray(questions) ? questions : null
+    if (!Array.isArray(questions)) return null
+    return questions.map((question) => ({
+      ...question,
+      type: question.type || 'multiple-choice',
+    }))
   } catch {
     return null
   }
@@ -223,6 +225,8 @@ export function InstructorModules() {
   const [reorderingModuleId, setReorderingModuleId] = useState(null)
   const [draggedActivityKey, setDraggedActivityKey] = useState('')
   const [deletingActivityId, setDeletingActivityId] = useState('')
+  const [editingActivity, setEditingActivity] = useState(null)
+  const [expandedActivityKeys, setExpandedActivityKeys] = useState(new Set())
   const activityKey =
     courseId && expandedModuleId !== null ? `${courseId}:${expandedModuleId}` : ''
   const activityError = activityKey ? (activityLoadErrors[activityKey] ?? '') : ''
@@ -465,6 +469,38 @@ export function InstructorModules() {
     }
   }
 
+  function editActivity(moduleId, activity) {
+    const key = `${courseId}:${moduleId}`
+    const questions =
+      activity.activityKind === 'QUIZ' ? (getQuizQuestions(activity.questionsJson) ?? []) : []
+    setActivityForm({
+      ...emptyActivityForm(activity.sequenceOrder),
+      kind: activity.activityKind,
+      blockType:
+        activity.activityKind === 'QUIZ' ? 'TEXT' : (activity.blockType ?? 'TEXT'),
+      title: activity.title || '',
+      content: activity.activityKind === 'BLOCK' ? (activity.content || '') : '',
+      language: activity.language || 'javascript',
+      expectedOutput: activity.expectedOutput || '',
+      questions: questions.length > 0 ? questions : [{ type: 'multiple-choice', prompt: '', options: ['', '', '', ''], correctIndex: '0' }],
+      passingScore: String(activity.passingScore ?? 70),
+      published: activity.published,
+    })
+    setEditingActivity(activity)
+    setActivityFormOpen(true)
+    setExpandedModuleId(moduleId)
+    setActivityLoadErrors((current) => ({ ...current, [key]: '' }))
+  }
+
+  function toggleActivityExpansion(activityId) {
+    setExpandedActivityKeys((current) => {
+      const next = new Set(current)
+      if (next.has(activityId)) next.delete(activityId)
+      else next.add(activityId)
+      return next
+    })
+  }
+
   async function createLesson(moduleId) {
     const key = `${courseId}:${moduleId}`
     if (!lessonTitle.trim()) {
@@ -649,7 +685,11 @@ export function InstructorModules() {
     setActivityForm({
       ...emptyActivityForm(nextSequence),
       ...(paletteItem
-        ? { kind: paletteItem.kind, blockType: paletteItem.blockType ?? 'TEXT' }
+        ? {
+            kind: paletteItem.kind,
+            blockType: paletteItem.blockType ?? 'TEXT',
+            title: `New ${paletteItem.label}`,
+          }
         : {}),
     })
     setActivityFormOpen(true)
@@ -661,7 +701,12 @@ export function InstructorModules() {
     const title = activityForm.title.trim()
     const sequenceOrder = Number(activityForm.sequenceOrder)
     const passingScore = Number(activityForm.passingScore)
-    const options = activityForm.options.map((option) => option.trim())
+    const questions = activityForm.questions.map((question) => ({
+      type: question.type,
+      prompt: question.prompt.trim(),
+      options: question.options.map((option) => option.trim()),
+      correctIndex: Number(question.correctIndex),
+    }))
 
     if (!title) {
       setActivityLoadErrors((current) => ({ ...current, [key]: 'Enter an activity title.' }))
@@ -686,15 +731,21 @@ export function InstructorModules() {
     }
     if (
       activityForm.kind === 'QUIZ' &&
-      (!activityForm.question.trim() ||
-        options.some((option) => !option) ||
+      (!questions.every((question) => question.prompt) ||
+        !questions.every((question) => question.options.every((option) => option)) ||
+        !questions.every(
+          (question) =>
+            Number.isInteger(question.correctIndex) &&
+            question.correctIndex >= 0 &&
+            question.correctIndex < question.options.length,
+        ) ||
         !Number.isInteger(passingScore) ||
         passingScore < 1 ||
         passingScore > 100)
     ) {
       setActivityLoadErrors((current) => ({
         ...current,
-        [key]: 'Enter a question, all four options, and a passing score from 1 to 100.',
+        [key]: 'Enter a question, all options, a valid correct answer, and a passing score from 1 to 100.',
       }))
       return
     }
@@ -702,49 +753,105 @@ export function InstructorModules() {
     setSavingActivity(true)
     setActivityLoadErrors((current) => ({ ...current, [key]: '' }))
     try {
-      let created
-      if (activityForm.kind === 'QUIZ') {
-        created = await backend.createModuleQuiz(courseId, moduleId, {
-          title,
-          questionsJson: JSON.stringify([
-            {
-              prompt: activityForm.question.trim(),
-              options,
-              correctIndex: Number(activityForm.correctIndex),
-            },
-          ]),
-          passingScore,
-          lessonId: Number(selectedLessonByModule[key]),
-          sequenceOrder,
-          published: activityForm.published,
-        })
-        created = { ...created, activityKind: 'QUIZ' }
-      } else {
-        created = await backend.createModuleContentBlock(courseId, moduleId, {
-          blockType: activityForm.blockType,
-          title,
-          content: activityForm.content.trim(),
-          language: activityForm.language,
-          lessonId: Number(selectedLessonByModule[key]),
-          sequenceOrder,
-          published: activityForm.published,
-          expectedOutput: activityForm.expectedOutput.trim(),
-        })
-        created = { ...created, activityKind: 'BLOCK' }
-      }
+      if (editingActivity) {
+        // EDIT MODE — update an existing activity in place
+        const activityId = editingActivity.id
+        let updated
+        if (activityForm.kind === 'QUIZ') {
+          updated = await backend.updateModuleQuiz(courseId, moduleId, activityId, {
+            title,
+            questionsJson: JSON.stringify(
+              activityForm.questions.map((question) => ({
+                type: question.type,
+                prompt: question.prompt.trim(),
+                options: question.options.map((option) => option.trim()),
+                correctIndex: Number(question.correctIndex),
+              })),
+            ),
+            passingScore,
+            lessonId: Number(selectedLessonByModule[key]),
+            sequenceOrder,
+            published: activityForm.published,
+          })
+          updated = { ...updated, activityKind: 'QUIZ' }
+        } else {
+          updated = await backend.updateModuleContentBlock(courseId, moduleId, activityId, {
+            blockType: activityForm.blockType,
+            title,
+            content: activityForm.content.trim(),
+            language: activityForm.language,
+            lessonId: Number(selectedLessonByModule[key]),
+            sequenceOrder,
+            published: activityForm.published,
+            expectedOutput: activityForm.expectedOutput.trim(),
+          })
+          updated = { ...updated, activityKind: 'BLOCK' }
+        }
 
-      setActivitiesByModule((current) => ({
-        ...current,
-        [key]: sortActivities([...(current[key] ?? []), created]),
-      }))
+        setActivitiesByModule((current) => ({
+          ...current,
+          [key]: sortActivities(
+            (current[key] ?? []).map((item) =>
+              getActivityKey(item) === getActivityKey(editingActivity)
+                ? { ...updated, activityKind: editingActivity.activityKind }
+                : item,
+            ),
+          ),
+        }))
+        setEditingActivity(null)
+      } else {
+        // CREATE MODE — add a new activity to the lesson
+        let created
+        if (activityForm.kind === 'QUIZ') {
+          created = await backend.createModuleQuiz(courseId, moduleId, {
+            title,
+            questionsJson: JSON.stringify(
+              activityForm.questions.map((question) => ({
+                type: question.type,
+                prompt: question.prompt.trim(),
+                options: question.options.map((option) => option.trim()),
+                correctIndex: Number(question.correctIndex),
+              })),
+            ),
+            passingScore,
+            lessonId: Number(selectedLessonByModule[key]),
+            sequenceOrder,
+            published: activityForm.published,
+          })
+          created = { ...created, activityKind: 'QUIZ' }
+        } else {
+          created = await backend.createModuleContentBlock(courseId, moduleId, {
+            blockType: activityForm.blockType,
+            title,
+            content: activityForm.content.trim(),
+            language: activityForm.language,
+            lessonId: Number(selectedLessonByModule[key]),
+            sequenceOrder,
+            published: activityForm.published,
+            expectedOutput: activityForm.expectedOutput.trim(),
+          })
+          created = { ...created, activityKind: 'BLOCK' }
+        }
+
+        setActivitiesByModule((current) => ({
+          ...current,
+          [key]: sortActivities([...(current[key] ?? []), created]),
+        }))
+      }
       setActivityFormOpen(false)
     } catch (cause) {
       setActivityLoadErrors((current) => ({
         ...current,
-        [key]: cause instanceof Error ? cause.message : 'We couldn’t create this activity.',
+        [key]:
+          cause instanceof Error
+            ? cause.message
+            : editingActivity
+              ? 'We couldn’t update this activity.'
+              : 'We couldn’t create this activity.',
       }))
     } finally {
       setSavingActivity(false)
+      setEditingActivity(null)
     }
   }
 
@@ -813,7 +920,7 @@ export function InstructorModules() {
                   setError('')
                   setModuleTitle(event.target.value)
                 }}
-                className="w-full border-none px-0 font-display text-[14px] font-normal text-text-primary focus-visible:outline-none focus-visible:ring-0"
+                className="w-full font-display text-[14px] font-normal text-text-primary"
               />
             </label>
             <label className="flex items-start gap-3 font-display text-[14px] text-text-primary">
@@ -1081,9 +1188,14 @@ export function InstructorModules() {
                                       (getQuizQuestions(activity.questionsJson) ?? []).map(
                                         (question, index) => (
                                           <div key={`${activity.id}-${index}`} className="mt-3">
-                                            <p className="font-display text-[13px] text-text-primary">
-                                              {question.prompt}
-                                            </p>
+                                            <div className="flex items-center gap-2">
+                                              <p className="font-display text-[13px] text-text-primary">
+                                                {question.prompt}
+                                              </p>
+                                              <span className="flex shrink-0 items-center rounded-md border border-border-light bg-surface-light px-2 py-0.5 font-display text-[10px] font-bold text-text-secondary uppercase">
+                                                {question.type}
+                                              </span>
+                                            </div>
                                             <ul className="mt-2 flex flex-col gap-1">
                                               {(Array.isArray(question.options) ? question.options : []).map(
                                                 (option, optionIndex) => (
@@ -1202,142 +1314,334 @@ export function InstructorModules() {
                       )}
                     {visibleActivities.length > 0 && (
                       <ul aria-label="Lesson activity order" className="flex flex-col gap-3">
-                        {visibleActivities.map((activity, index) => (
-                          <li
-                            key={`${activity.activityKind}-${activity.id}`}
-                            draggable={
-                              activityStatusFilter === 'ALL' &&
-                              reorderingModuleId === null &&
-                              updatingActivityId === null
-                            }
-                            onDragStart={(event) => {
-                              const activityKey = getActivityKey(activity)
-                              setDraggedActivityKey(activityKey)
-                              event.dataTransfer.effectAllowed = 'move'
-                              event.dataTransfer.setData('text/plain', activityKey)
-                            }}
-                            onDragOver={(event) => {
-                              if (activityStatusFilter === 'ALL' && draggedActivityKey) {
+                        {visibleActivities.map((activity, index) => {
+                          const activityKey = getActivityKey(activity)
+                          const isActivityExpanded = expandedActivityKeys.has(activityKey)
+                          return (
+                            <li
+                              key={activityKey}
+                              draggable={
+                                activityStatusFilter === 'ALL' &&
+                                reorderingModuleId === null &&
+                                updatingActivityId === null
+                              }
+                              onClick={(event) => {
+                                if (event.target.closest('button')) return
+                                toggleActivityExpansion(activityKey)
+                              }}
+                              onDragStart={(event) => {
+                                setDraggedActivityKey(activityKey)
+                                event.dataTransfer.effectAllowed = 'move'
+                                event.dataTransfer.setData('text/plain', activityKey)
+                              }}
+                              onDragOver={(event) => {
+                                if (activityStatusFilter === 'ALL' && draggedActivityKey) {
+                                  event.preventDefault()
+                                  event.dataTransfer.dropEffect = 'move'
+                                  setDragOverActivityKey(activityKey)
+                                }
+                              }}
+                              onDragLeave={(event) => {
+                                if (!event.currentTarget.contains(event.relatedTarget)) {
+                                  setDragOverActivityKey('')
+                                }
+                              }}
+                              onDrop={(event) => {
                                 event.preventDefault()
-                                event.dataTransfer.dropEffect = 'move'
-                                setDragOverActivityKey(getActivityKey(activity))
-                              }
-                            }}
-                            onDragLeave={(event) => {
-                              if (!event.currentTarget.contains(event.relatedTarget)) {
+                                const sourceKey =
+                                  event.dataTransfer.getData('text/plain') || draggedActivityKey
+                                const source = scopedActivities.find(
+                                  (item) => getActivityKey(item) === sourceKey,
+                                )
+                                const targetIndex = scopedActivities.findIndex(
+                                  (item) => getActivityKey(item) === activityKey,
+                                )
+                                if (source) {
+                                  reorderActivity(module.id, source, targetIndex, scopedActivities)
+                                }
                                 setDragOverActivityKey('')
-                              }
-                            }}
-                            onDrop={(event) => {
-                              event.preventDefault()
-                              const sourceKey =
-                                event.dataTransfer.getData('text/plain') || draggedActivityKey
-                              const source = scopedActivities.find(
-                                (item) => getActivityKey(item) === sourceKey,
-                              )
-                              const targetIndex = scopedActivities.findIndex(
-                                (item) => getActivityKey(item) === getActivityKey(activity),
-                              )
-                              if (source) {
-                                reorderActivity(module.id, source, targetIndex, scopedActivities)
-                              }
-                              setDragOverActivityKey('')
-                            }}
-                            onDragEnd={() => {
-                              setDraggedActivityKey('')
-                              setDragOverActivityKey('')
-                            }}
-                            className={`flex flex-col items-start justify-between gap-4 rounded-xl border border-border-light bg-surface-light p-4 sm:flex-row sm:items-center ${
-                              draggedActivityKey === getActivityKey(activity) ? 'opacity-50' : ''
-                            } ${
-                              dragOverActivityKey === getActivityKey(activity)
-                                ? 'border-aktif-navy ring-2 ring-aktif-navy/20'
-                                : ''
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <p className="font-display text-[15px] font-bold text-text-primary">
-                                {activity.title || activity.blockType || 'Untitled activity'}
-                              </p>
-                              <p className="mt-1 font-display text-[13px] text-text-secondary">
-                                {activity.activityKind === 'QUIZ'
-                                  ? `Quiz · ${activity.passingScore}% passing score`
-                                  : `${activity.blockType} · Activity ${activity.sequenceOrder}`}
-                                {activity.activityKind === 'QUIZ' &&
-                                  ` · Activity ${activity.sequenceOrder ?? '—'}`}
-                              </p>
-                            </div>
-                            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                              <Button
-                                variant="secondary"
-                                size="xs"
-                                type="button"
-                                disabled={
-                                  activityStatusFilter !== 'ALL' ||
-                                  index === 0 ||
-                                  reorderingModuleId !== null ||
-                                  updatingActivityId !== null
-                                }
-                                onClick={() =>
-                                  reorderActivity(module.id, activity, index - 1, scopedActivities)
-                                }
-                                aria-label={`Move ${activity.title || 'activity'} up`}
-                                className="text-[12px] px-3"
+                              }}
+                              onDragEnd={() => {
+                                setDraggedActivityKey('')
+                                setDragOverActivityKey('')
+                              }}
+                              className={`flex flex-col items-start justify-between gap-4 rounded-xl border border-border-light bg-surface-light p-4 sm:flex-row sm:items-center cursor-pointer ${
+                                draggedActivityKey === activityKey ? 'opacity-50' : ''
+                              } ${
+                                dragOverActivityKey === activityKey
+                                  ? 'border-aktif-navy ring-2 ring-aktif-navy/20'
+                                  : ''
+                              }`}
+                            >
+                              {/* Activity header — always visible, clickable to expand/collapse */}
+                              <div className="flex w-full items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="font-display text-[15px] font-bold text-text-primary">
+                                    {activity.title || activity.blockType || 'Untitled activity'}
+                                  </p>
+                                  <p className="mt-1 font-display text-[13px] text-text-secondary">
+                                    {activity.activityKind === 'QUIZ'
+                                      ? `Quiz · ${activity.passingScore}% passing score`
+                                      : `${activity.blockType} · Activity ${activity.sequenceOrder}`}
+                                    {activity.activityKind === 'QUIZ' &&
+                                      ` · Activity ${activity.sequenceOrder ?? '—'}`}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    toggleActivityExpansion(activityKey)
+                                  }}
+                                  className="shrink-0 p-1 rounded-[9px] border border-border-light bg-aktif-white text-text-secondary hover:bg-surface-light transition-colors"
+                                  aria-label={isActivityExpanded ? 'Collapse' : 'Expand'}
+                                >
+                                  {isActivityExpanded ? (
+                                    <svg
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden="true"
+                                    >
+                                      <polyline points="18 15 12 9 6 15" />
+                                    </svg>
+                                  ) : (
+                                    <svg
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden="true"
+                                    >
+                                      <polyline points="6 9 12 15 18 9" />
+                                    </svg>
+                                  )}
+                                </button>
+                              </div>
+
+                              {/* Collapsible body — full activity details when expanded */}
+                              <div
+                                className={`flex w-full flex-col gap-3 overflow-hidden transition-all duration-300 ease-out max-h-0 opacity-0 mt-0 pt-0 ${
+                                  isActivityExpanded
+                                    ? 'max-h-[2000px] opacity-100 mt-2 pt-2 pb-2 border-t border-border-light'
+                                    : 'pb-0'
+                                }`}
                               >
-                                MOVE UP
-                              </Button>
-                              <Button
-                                variant="secondary"
-                                size="xs"
-                                type="button"
-                                disabled={
-                                  activityStatusFilter !== 'ALL' ||
-                                  index === scopedActivities.length - 1 ||
-                                  reorderingModuleId !== null ||
-                                  updatingActivityId !== null
-                                }
-                                onClick={() =>
-                                  reorderActivity(module.id, activity, index + 1, scopedActivities)
-                                }
-                                aria-label={`Move ${activity.title || 'activity'} down`}
-                                className="text-[12px] px-3"
-                              >
-                                MOVE DOWN
-                              </Button>
-                              <span className="font-display text-[12px] font-bold text-aktif-navy">
-                                {activity.published ? 'PUBLISHED' : 'DRAFT'}
-                              </span>
-                              <Button
-                                variant="primary"
-                                size="xs"
-                                type="button"
-                                disabled={
-                                  updatingActivityId === `${activity.activityKind}-${activity.id}` ||
-                                  updatingActivityId !== null ||
-                                  reorderingModuleId !== null
-                                }
-                                onClick={() => void updateActivityPublication(module.id, activity)}
-                                className="text-[12px] px-3"
-                              >
-                                {activity.published ? 'UNPUBLISH' : 'PUBLISH'}
-                              </Button>
-                              <Button
-                                variant="danger"
-                                size="xs"
-                                type="button"
-                                disabled={
-                                  deletingActivityId === getActivityKey(activity) ||
-                                  reorderingModuleId !== null ||
-                                  updatingActivityId !== null
-                                }
-                                onClick={() => void deleteActivity(module.id, activity)}
-                                className="text-[12px] px-2 underline underline-offset-2"
-                              >
-                                Delete
-                              </Button>
-                            </div>
-                          </li>
-                        ))}
+                                  {/* Content preview */}
+                                  <div className="flex w-full flex-col gap-2">
+                                    <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
+                                      Content
+                                    </p>
+                                    {activity.activityKind === 'QUIZ' ? (
+                                      <>
+                                        <div className="flex flex-col gap-1">
+                                          <p className="font-display text-[13px] text-text-primary">
+                                            {activity.title || 'Untitled quiz'}
+                                          </p>
+                                          {(getQuizQuestions(activity.questionsJson) ?? []).map(
+                                            (question, qIndex) => (
+                                              <div
+                                                key={qIndex}
+                                                className="flex flex-col gap-1 pt-1 border-t border-border-light"
+                                              >
+                                                <div className="flex items-center gap-2">
+                                                  <p className="font-display text-[13px] font-medium text-text-primary">
+                                                    {question.prompt}
+                                                  </p>
+                                                  <span className="flex shrink-0 items-center rounded-md border border-border-light bg-surface-light px-2 py-0.5 font-display text-[10px] font-bold text-text-secondary uppercase">
+                                                    {question.type}
+                                                  </span>
+                                                </div>
+                                                <ul className="mt-1 flex flex-col gap-1">
+                                                  {(question.options ?? []).map(
+                                                    (option, oIndex) => (
+                                                      <li
+                                                        key={oIndex}
+                                                        className="font-display text-[13px] text-text-secondary pl-4"
+                                                      >
+                                                        {String.fromCharCode(65 + oIndex)}.{' '}
+                                                        {option || '(empty)'}
+                                                      </li>
+                                                    ),
+                                                  )}
+                                                </ul>
+                                                <p className="font-display text-[12px] text-text-secondary">
+                                                  Correct: Option {Number(question.correctIndex ?? 0) + 1}
+                                                </p>
+                                              </div>
+                                            ),
+                                          )}
+                                        </div>
+                                        <p className="font-display text-[13px] text-text-secondary">
+                                          Passing score: {activity.passingScore ?? 70}%
+                                        </p>
+                                      </>
+                                    ) : activity.blockType === 'IMAGE' ? (
+                                      <img
+                                        src={activity.content}
+                                        alt={activity.title || 'Image block'}
+                                        className="max-w-full max-h-[200px] rounded-[9px] object-cover border border-border-light"
+                                        loading="lazy"
+                                      />
+                                    ) : activity.blockType === 'VIDEO' ? (
+                                      <div className="flex items-center gap-3 rounded-[9px] border border-border-light bg-aktif-white p-3">
+                                        <svg
+                                          width="24"
+                                          height="24"
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          strokeWidth="2"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          aria-hidden="true"
+                                          className="text-aktif-navy"
+                                        >
+                                          <polygon points="23 7 16 12 23 17 23 7" />
+                                          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                                        </svg>
+                                        <p className="font-display text-[13px] text-text-primary">
+                                          Video: {activity.content || '(no URL)'}
+                                        </p>
+                                      </div>
+                                    ) : activity.blockType === 'CODE' ? (
+                                      <div className="flex flex-col gap-1 rounded-[9px] border border-border-light bg-aktif-white p-3">
+                                        <p className="font-display text-[11px] font-bold tracking-wide text-text-secondary uppercase">
+                                          {activity.language}
+                                        </p>
+                                        <p className="font-display text-[12px] font-mono text-text-primary whitespace-pre-wrap break-all">
+                                          {activity.content || '(empty)'}
+                                        </p>
+                                        {activity.expectedOutput && (
+                                          <div className="flex items-center gap-2 mt-1 pt-1 border-t border-border-light">
+                                            <span className="font-display text-[11px] text-aktif-gold">
+                                              Expected output:
+                                            </span>
+                                            <p className="font-display text-[12px] text-text-secondary whitespace-pre-wrap break-all">
+                                              {activity.expectedOutput}
+                                            </p>
+                                          </div>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <p className="mt-1 font-display text-[13px] text-text-primary whitespace-pre-wrap break-all max-w-full">
+                                        {activity.content || '(empty)'}
+                                      </p>
+                                    )}
+                                  </div>
+
+                                  {/* Action buttons */}
+                                  <div className="flex w-full flex-wrap items-center gap-2">
+                                    <Button
+                                      variant="secondary"
+                                      size="xs"
+                                      type="button"
+                                      disabled={
+                                        activityStatusFilter !== 'ALL' ||
+                                        index === 0 ||
+                                        reorderingModuleId !== null ||
+                                        updatingActivityId !== null
+                                      }
+                                      onClick={() =>
+                                        reorderActivity(
+                                          module.id,
+                                          activity,
+                                          index - 1,
+                                          scopedActivities,
+                                        )
+                                      }
+                                      aria-label={`Move ${activity.title || 'activity'} up`}
+                                      className="text-[12px] px-3"
+                                    >
+                                      MOVE UP
+                                    </Button>
+                                    <Button
+                                      variant="secondary"
+                                      size="xs"
+                                      type="button"
+                                      disabled={
+                                        activityStatusFilter !== 'ALL' ||
+                                        index === scopedActivities.length - 1 ||
+                                        reorderingModuleId !== null ||
+                                        updatingActivityId !== null
+                                      }
+                                      onClick={() =>
+                                        reorderActivity(
+                                          module.id,
+                                          activity,
+                                          index + 1,
+                                          scopedActivities,
+                                        )
+                                      }
+                                      aria-label={`Move ${activity.title || 'activity'} down`}
+                                      className="text-[12px] px-3"
+                                    >
+                                      MOVE DOWN
+                                    </Button>
+                                    <span className="font-display text-[12px] font-bold text-aktif-navy">
+                                      {activity.published ? 'PUBLISHED' : 'DRAFT'}
+                                    </span>
+                                    <Button
+                                      variant="primary"
+                                      size="xs"
+                                      type="button"
+                                      disabled={
+                                        updatingActivityId === `${activity.activityKind}-${activity.id}` ||
+                                        updatingActivityId !== null ||
+                                        reorderingModuleId !== null
+                                      }
+                                      onClick={() => void updateActivityPublication(module.id, activity)}
+                                      className="text-[12px] px-3"
+                                    >
+                                      {activity.published ? 'UNPUBLISH' : 'PUBLISH'}
+                                    </Button>
+                                    <Button
+                                      variant="primary"
+                                      size="xs"
+                                      type="button"
+                                      disabled={
+                                        editingActivity &&
+                                        getActivityKey(editingActivity) === activityKey
+                                      }
+                                      onClick={(event) => {
+                                        event.stopPropagation()
+                                        void editActivity(module.id, activity)
+                                      }}
+                                      className="text-[12px] px-2 underline underline-offset-2"
+                                    >
+                                      Edit
+                                    </Button>
+                                    <Button
+                                      variant="danger"
+                                      size="xs"
+                                      type="button"
+                                      disabled={
+                                        deletingActivityId === activityKey ||
+                                        reorderingModuleId !== null ||
+                                        updatingActivityId !== null
+                                      }
+                                      onClick={(event) => {
+                                        event.stopPropagation()
+                                        void deleteActivity(module.id, activity)
+                                      }}
+                                      className="text-[12px] px-2 underline underline-offset-2"
+                                    >
+                                      Delete
+                                    </Button>
+                                  </div>
+                                </div>
+                            </li>
+                          )
+                        })}
                       </ul>
                     )}
                     <div
@@ -1353,7 +1657,7 @@ export function InstructorModules() {
                       event.preventDefault()
                       event.dataTransfer.dropEffect = draggedPaletteValue ? 'copy' : 'move'
                     }}
-                      onDrop={(event) => {
+                      onDrop={async (event) => {
                         event.preventDefault()
                         const paletteValue = event.dataTransfer.getData(
                           'application/x-aktibo-activity',
@@ -1428,7 +1732,7 @@ export function InstructorModules() {
                               }
                             >
                               <option value="BLOCK">Lesson content or code activity</option>
-                              <option value="QUIZ">Multiple-choice quiz</option>
+                              <option value="QUIZ">Quiz</option>
                             </select>
                           </label>
                           <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
@@ -1568,66 +1872,194 @@ export function InstructorModules() {
                               <p className="font-display text-[12px] font-bold tracking-wide text-text-secondary uppercase">
                                 Quiz settings
                               </p>
-                              <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                                Question
-                                <textarea
-                                  className={`${CONTROL_CLASS} min-h-[88px]`}
-                                  required
-                                  value={activityForm.question}
-                                  onChange={(event) =>
+                              <div className="flex flex-col gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() =>
                                     setActivityForm((current) => ({
                                       ...current,
-                                      question: event.target.value,
+                                      questions: [
+                                        ...current.questions,
+                                        {
+                                          type: 'multiple-choice',
+                                          prompt: '',
+                                          options: ['', '', '', ''],
+                                          correctIndex: '0',
+                                        },
+                                      ],
                                     }))
                                   }
-                                />
-                              </label>
-                              <fieldset className="flex flex-col gap-3">
-                                <legend className="mb-2 font-display text-[14px] font-bold text-text-primary">
-                                  Answer options
-                                </legend>
-                                {activityForm.options.map((option, index) => (
-                                  <label
-                                    key={`option-${index}`}
-                                    className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary"
+                                  className="flex items-center gap-2 text-[13px] font-bold text-aktif-navy hover:text-aktif-navy/80"
+                                >
+                                  <span>+</span> Add question
+                                </button>
+                                {activityForm.questions.map((question, questionIndex) => (
+                                  <fieldset
+                                    key={`question-${questionIndex}`}
+                                    className="flex flex-col gap-3 rounded-xl border border-border-light bg-surface-white p-4"
                                   >
-                                    Option {index + 1}
-                                    <Input
-                                      id={`option-${index}`}
-                                      required
-                                      value={option}
-                                      onChange={(event) =>
-                                        setActivityForm((current) => ({
-                                          ...current,
-                                          options: current.options.map((value, optionIndex) =>
-                                            optionIndex === index ? event.target.value : value,
-                                          ),
-                                        }))
-                                      }
-                                    />
-                                  </label>
+                                    <legend className="font-display text-[14px] font-bold text-text-primary">
+                                      Question {questionIndex + 1}
+                                    </legend>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                      <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                        Question type
+                                        <select
+                                          className={CONTROL_CLASS}
+                                          value={question.type}
+                                          onChange={(event) =>
+                                            setActivityForm((current) => {
+                                              const next = [...current.questions]
+                                              next[questionIndex] = {
+                                                ...next[questionIndex],
+                                                type: event.target.value,
+                                                options:
+                                                  event.target.value === 'true-false'
+                                                    ? ['True', 'False']
+                                                    : ['', '', '', ''],
+                                                correctIndex: '0',
+                                              }
+                                              return {
+                                                ...current,
+                                                questions: next,
+                                              }
+                                            })
+                                          }
+                                        >
+                                          <option value="multiple-choice">Multiple choice</option>
+                                          <option value="true-false">True / false</option>
+                                        </select>
+                                      </label>
+                                    </div>
+                                    <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                      Question
+                                      <textarea
+                                        className={`${CONTROL_CLASS} min-h-[88px]`}
+                                        required
+                                        value={question.prompt}
+                                        onChange={(event) =>
+                                          setActivityForm((current) => {
+                                            const next = [...current.questions]
+                                            next[questionIndex] = {
+                                              ...next[questionIndex],
+                                              prompt: event.target.value,
+                                            }
+                                            return { ...current, questions: next }
+                                          })
+                                        }
+                                      />
+                                    </label>
+                                    <fieldset className="flex flex-col gap-3">
+                                      <legend className="mb-2 font-display text-[14px] font-bold text-text-primary">
+                                        Answer options
+                                      </legend>
+                                      {question.options.map((option, optionIndex) => (
+                                        <label
+                                          key={`option-${questionIndex}-${optionIndex}`}
+                                          className="flex items-center gap-2 font-display text-[14px] font-bold text-text-primary"
+                                        >
+                                          <span className="shrink-0 font-display text-[13px] text-text-secondary">
+                                            {String.fromCharCode(65 + optionIndex)}.
+                                          </span>
+                                          <Input
+                                            id={`option-${questionIndex}-${optionIndex}`}
+                                            required
+                                            value={option}
+                                            onChange={(event) =>
+                                              setActivityForm((current) => {
+                                                const next = [...current.questions]
+                                                next[questionIndex] = {
+                                                  ...next[questionIndex],
+                                                  options: next[questionIndex].options.map((value, i) =>
+                                                    i === optionIndex ? event.target.value : value,
+                                                  ),
+                                                }
+                                                return { ...current, questions: next }
+                                              })
+                                            }
+                                            />
+                                          {question.options.length > 1 && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setActivityForm((current) => {
+                                                  const next = [...current.questions]
+                                                  next[questionIndex] = {
+                                                    ...next[questionIndex],
+                                                    options: next[questionIndex].options.filter(
+                                                      (_, i) => i !== optionIndex,
+                                                    ),
+                                                  }
+                                                  return { ...current, questions: next }
+                                                })
+                                              }
+                                              className="shrink-0 p-1 text-text-secondary hover:text-state-danger"
+                                            >
+                                              ×
+                                            </button>
+                                          )}
+                                        </label>
+                                      ))}
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setActivityForm((current) => {
+                                            const next = [...current.questions]
+                                            next[questionIndex] = {
+                                              ...next[questionIndex],
+                                              options: [...next[questionIndex].options, ''],
+                                            }
+                                            return { ...current, questions: next }
+                                          })
+                                        }
+                                        className="flex items-center gap-1 text-[13px] font-bold text-aktif-navy hover:text-aktif-navy/80"
+                                      >
+                                        <span>+</span> Add option
+                                      </button>
+                                    </fieldset>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                      <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
+                                        Correct answer
+                                        <select
+                                          className={CONTROL_CLASS}
+                                          value={question.correctIndex}
+                                          onChange={(event) =>
+                                            setActivityForm((current) => {
+                                              const next = [...current.questions]
+                                              next[questionIndex] = {
+                                                ...next[questionIndex],
+                                                correctIndex: event.target.value,
+                                              }
+                                              return { ...current, questions: next }
+                                            })
+                                          }
+                                        >
+                                          {question.options.map((_, index) => (
+                                            <option key={`answer-${questionIndex}-${index}`} value={index}>
+                                              Option {index + 1}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setActivityForm((current) => {
+                                            const next = [...current.questions]
+                                            next.splice(questionIndex, 1)
+                                            return { ...current, questions: next }
+                                          })
+                                        }
+                                        disabled={activityForm.questions.length === 1}
+                                        className="flex items-center gap-1 text-[13px] font-bold text-state-danger hover:text-state-danger/80 disabled:cursor-not-allowed disabled:opacity-60"
+                                      >
+                                        <span>−</span> Remove question
+                                      </button>
+                                    </div>
+                                  </fieldset>
                                 ))}
-                              </fieldset>
+                              </div>
                               <div className="grid gap-4 sm:grid-cols-2">
-                                <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
-                                  Correct answer
-                                  <select
-                                    className={CONTROL_CLASS}
-                                    value={activityForm.correctIndex}
-                                    onChange={(event) =>
-                                      setActivityForm((current) => ({
-                                        ...current,
-                                        correctIndex: event.target.value,
-                                      }))
-                                    }
-                                  >
-                                    {activityForm.options.map((_, index) => (
-                                      <option key={`answer-${index}`} value={index}>
-                                        Option {index + 1}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </label>
                                 <label className="flex flex-col gap-2 font-display text-[14px] font-bold text-text-primary">
                                   Passing score (%)
                                   <Input
@@ -1713,7 +2145,6 @@ export function InstructorModules() {
                               size="xs"
                               type="button"
                               draggable
-                              disabled={!selectedLessonId || activityLoading || lessonLoading}
                               onDragStart={(event) => {
                                 setDraggedPaletteValue(item.value)
                                 event.dataTransfer.effectAllowed = 'copy'

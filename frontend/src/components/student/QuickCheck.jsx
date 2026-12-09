@@ -1,4 +1,4 @@
-import { parseQuickCheckQuestions } from './quickCheckUtils'
+import { parseQuickCheckQuestions, questionTypeLabel } from './quickCheckUtils'
 
 export function QuickCheck({ quiz, answers, result, submitting, onChooseAnswer, onSubmit }) {
   const questions = parseQuickCheckQuestions(quiz.questionsJson)
@@ -15,13 +15,23 @@ export function QuickCheck({ quiz, answers, result, submitting, onChooseAnswer, 
           {questions.map((question, questionIndex) => {
             const correct = result?.questionResults?.[questionIndex]
             const hasResult = typeof correct === 'boolean'
+            const options = question.options ?? []
+            const typeLabel = questionTypeLabel(question.type)
 
             return (
-              <fieldset key={`${quiz.id}-${questionIndex}`} className="space-y-2">
-                <legend className="font-display text-[15px] font-semibold text-text-primary">
-                  {question.prompt}
-                </legend>
-                {(question.options ?? []).map((option, optionIndex) => (
+              <fieldset
+                key={`${quiz.id}-${questionIndex}`}
+                className="space-y-2"
+              >
+                <div className="flex items-center gap-2">
+                  <legend className="font-display text-[15px] font-semibold text-text-primary">
+                    {question.prompt}
+                  </legend>
+                  <span className="flex shrink-0 items-center rounded-md border border-border-light bg-surface-light px-2 py-0.5 font-display text-[11px] font-bold text-text-secondary uppercase">
+                    {typeLabel}
+                  </span>
+                </div>
+                {options.map((option, optionIndex) => (
                   <label
                     key={`${quiz.id}-${questionIndex}-${optionIndex}`}
                     className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[9px] border border-border-light px-3 py-2 font-display text-[14px] text-text-primary focus-within:ring-2 focus-within:ring-border-focus"
