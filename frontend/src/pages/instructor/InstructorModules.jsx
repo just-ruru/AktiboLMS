@@ -779,7 +779,7 @@ export function InstructorModules() {
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-start gap-6 px-4 py-8 sm:px-6 lg:px-10">
         <div className="flex w-full flex-wrap items-start gap-3">
           <Link
-            to="/instructor/progress"
+            to="/instructor/analytics"
             className="flex min-h-11 items-center justify-center rounded-[9px] border border-border-light bg-surface-white px-4 text-center font-display text-[13px] font-bold text-aktif-navy transition-colors hover:border-aktif-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             ACTIVITY
@@ -1504,10 +1504,10 @@ export function InstructorModules() {
                                 <>
                                   <MonacoCodeEditor
                                     value={activityForm.content}
-                                    onChange={(event) =>
+                                    onChange={(content) =>
                                       setActivityForm((current) => ({
                                         ...current,
-                                        content: event.target.value,
+                                        content,
                                       }))
                                     }
                                     language={activityForm.language}

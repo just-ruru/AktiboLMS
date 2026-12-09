@@ -89,7 +89,7 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
       </h2>
       <MonacoCodeEditor
         value={sourceCode}
-        onChange={(event) => setSourceCode(event.target.value)}
+        onChange={(code) => setSourceCode(code)}
         language={language}
         onLanguageChange={(event) => setLanguage(event.target.value)}
         minHeight="320px"
