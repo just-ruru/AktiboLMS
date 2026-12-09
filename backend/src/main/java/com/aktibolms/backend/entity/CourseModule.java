@@ -4,9 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "modules", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_module_course_sequence", columnNames = {"course_id", "sequence_order"})
-})
+@Table(name = "modules")
 public class CourseModule {
 
     @Id

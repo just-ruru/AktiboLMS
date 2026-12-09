@@ -130,6 +130,18 @@ function emptyActivityForm(sequenceOrder = 1) {
   }
 }
 
+function isSequenceOrderConflict(cause) {
+  // The database unique constraint on (course_id, sequence_order) also counts
+  // archived modules, which the service-level check ignores. That surfaces as
+  // HTTP 409 "conflicts with an existing record" rather than the 400
+  // "sequence order already exists" message, so treat both as a conflict and
+  // walk forward to a free order.
+  return (
+    cause instanceof BackendRequestError &&
+    (cause.status === 409 || cause.message.includes('sequence order already exists'))
+  )
+}
+
 function sortActivities(activities) {
   return [...activities].sort((first, second) => {
     const firstOrder = Number.isInteger(first.sequenceOrder)
@@ -319,7 +331,7 @@ export function InstructorModules() {
     } catch (cause) {
       const message =
         cause instanceof BackendRequestError ? cause.message : 'We couldn’t create that module. Please try again.'
-      if (!message.includes('sequence order already exists')) {
+      if (!isSequenceOrderConflict(cause)) {
         setError(message)
         return
       }
@@ -331,9 +343,9 @@ export function InstructorModules() {
           markCreated(retried)
           return
         } catch (retryCause) {
-          const retryMessage =
-            retryCause instanceof BackendRequestError ? retryCause.message : ''
-          if (!retryMessage.includes('sequence order already exists')) {
+          if (!isSequenceOrderConflict(retryCause)) {
+            const retryMessage =
+              retryCause instanceof BackendRequestError ? retryCause.message : ''
             setError(retryMessage || message)
             return
           }
