@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { FormValidationOverlay } from '../../components/overlays/FormValidationOverlay'
@@ -17,6 +17,8 @@ export function OverlayPreview() {
   const [selectOpen, setSelectOpen] = useState(false)
 
   const [options, setOptions] = useState([])
+
+  const handleLogoutClose = useCallback(() => setLogoutOpen(false), [])
 
   useEffect(() => {
     let active = true
@@ -82,8 +84,8 @@ export function OverlayPreview() {
 
       <ConfirmLogoutDialog
         open={logoutOpen}
-        onClose={() => setLogoutOpen(false)}
-        onLogout={() => setLogoutOpen(false)}
+        onClose={handleLogoutClose}
+        onLogout={handleLogoutClose}
       />
 
       <SelectOptionOverlay

@@ -30,6 +30,13 @@ export function AccountProfile() {
   const [error, setError] = useState(null)
   const [logoutOpen, setLogoutOpen] = useState(false)
 
+  const handleLogoutClose = useCallback(() => setLogoutOpen(false), [])
+  const handleLogout = useCallback(() => {
+    setLogoutOpen(false)
+    backend.logout()
+    navigate('/login')
+  }, [navigate])
+
   const loadProfile = useCallback(() => {
     return backend
       .getProfile()
@@ -210,12 +217,8 @@ export function AccountProfile() {
 
       <ConfirmLogoutDialog
         open={logoutOpen}
-        onClose={() => setLogoutOpen(false)}
-        onLogout={() => {
-          setLogoutOpen(false)
-          backend.logout()
-          navigate('/login')
-        }}
+        onClose={handleLogoutClose}
+        onLogout={handleLogout}
       />
 
       <div className="pt-6">

@@ -50,7 +50,7 @@ const faqs = [
   },
   {
     question: 'What if I forget my password?',
-    answer: 'Choose Forgot Password on the login page to request a reset link.',
+    answer: 'Password resets are not currently available, so no reset email will be sent.',
   },
 ]
 
@@ -93,10 +93,10 @@ function WorkspacePreview() {
             </p>
 
             <Link
-              to="/courses"
+              to="/login"
               className="mt-4 mb-4 inline-flex h-9 shrink-0 items-center rounded-[6px] bg-aktif-navy px-4 text-[12px] font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#162a75]"
             >
-              Explore courses
+              Explore
             </Link>
           </article>
         </div>
@@ -107,6 +107,48 @@ function WorkspacePreview() {
 
         <p>Every day.</p>
       </div>
+    </div>
+  )
+}
+
+function Marquee() {
+  const items = [
+    'Interactive courses',
+    'Hands-on lessons',
+    'Code practice',
+    'Quizzes',
+    'Progress tracking',
+    'Modules',
+    'Build skills',
+    'Master topics',
+  ]
+
+  // Build one set: word + logo alternating. Logos are decorative (aria-hidden).
+  const base = items.flatMap((item, i) => [
+    <span
+      key={`word-${i}`}
+      className="px-3 py-1.5 text-[13px] font-semibold text-aktif-gold whitespace-nowrap"
+    >
+      {item}
+    </span>,
+    <img
+      key={`logo-${i}`}
+      src="/assets/aktibo-symbol.png"
+      alt=""
+      className="w-4 h-4 shrink-0"
+      aria-hidden="true"
+      decoding="async"
+    />,
+  ])
+
+  // Duplicate the set so translate3d(-50%) loops seamlessly: after moving left by
+  // exactly half the track width, the second copy lands where the first copy was,
+  // so the reset snap is invisible. `will-change` keeps it GPU-smooth.
+  const track = [...base, ...base]
+
+  return (
+    <div className="overflow-hidden w-full relative">
+      <div className="flex items-center gap-6 animate-marquee">{track}</div>
     </div>
   )
 }
@@ -147,10 +189,10 @@ export function LandingPage() {
                   </Link>
 
                   <Link
-                    to="/courses"
+                    to="/login"
                     className="flex h-14 w-[200px] items-center justify-center rounded-lg border border-[#5d6994] px-4 text-center text-[16px] font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aktif-gold"
                   >
-                    Explore courses
+                    Explore
                   </Link>
                 </div>
 
@@ -179,6 +221,10 @@ export function LandingPage() {
               </div>
             </div>
           </div>
+        </section>
+
+        <section className="bg-[#000e53] py-4 overflow-hidden md:px-[72px]">
+          <Marquee />
         </section>
 
         <section className="bg-aktif-gold px-6 py-7 md:px-[72px]">
@@ -241,6 +287,20 @@ export function LandingPage() {
               A simple start. A steady rhythm.
             </h2>
 
+            <div className="mt-8 mb-6 px-4">
+              <div className="flex justify-between mb-2 text-[10px] font-bold text-aktif-navy uppercase tracking-widest">
+                <span>1</span>
+                <span>2</span>
+                <span>3</span>
+              </div>
+              <div className="relative h-2 w-full bg-[#dee4ee] rounded-full overflow-hidden">
+                <div className="h-full bg-aktif-gold animate-progress-fill" />
+              </div>
+              <p className="mt-3 text-[13px] text-text-secondary text-center">
+                Work through the three steps to keep your rhythm going.
+              </p>
+            </div>
+
             <div className="mt-8 grid gap-8 md:grid-cols-3">
               {steps.map((step) => (
                 <article className="relative" key={step.number}>
@@ -257,31 +317,29 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-white px-6 py-[52px] md:px-[72px]">
-          <div className="mx-auto grid max-w-page gap-8 md:grid-cols-2 md:gap-8">
-            <article className="min-h-[336px] rounded-2xl bg-aktif-navy p-8 text-white">
-              <p className="text-[11px] font-bold text-aktif-gold">EXPLORE AKTIBO</p>
+        <section className="bg-aktif-navy px-6 py-[52px] text-white md:px-[72px]">
+          <div className="mx-auto max-w-page text-center">
+            <p className="text-[11px] font-bold text-aktif-gold uppercase tracking-widest">
+              EXPLORE AKTIBO
+            </p>
 
-              <h2 className="mt-4 text-[32px] font-semibold leading-[1.45]">
-                Make space for
-                <br />
-                something new.
-              </h2>
+            <h2 className="mt-2 text-[32px] font-semibold sm:text-[40px] leading-[1.3]">
+              Your learning, in one place.
+            </h2>
 
-              <p className="mt-3 text-[16px] leading-[1.45] text-[#d1d8ee]">
-                Your next chapter starts with curiosity.
-                <br />
-                Take a look at the courses on AKTIBO.
-              </p>
+            <p className="mt-3 text-[16px] leading-[1.6] text-[#d1d8ee] max-w-[600px] mx-auto">
+              Sign in to explore courses and keep every step saved — your progress,
+              your courses, your pace.
+            </p>
 
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
-                to="/courses"
-                className="mt-4 inline-flex h-[52px] items-center rounded-lg bg-aktif-gold px-5 font-semibold text-aktif-navy transition hover:-translate-y-0.5 hover:bg-amber-400"
+                to="/login"
+                className="flex h-14 w-full sm:w-auto items-center justify-center rounded-lg bg-aktif-gold px-6 font-semibold text-aktif-navy transition hover:-translate-y-0.5 hover:bg-amber-400"
               >
                 Explore courses
               </Link>
-            </article>
-
+            </div>
           </div>
         </section>
 
@@ -354,8 +412,8 @@ export function LandingPage() {
             <nav aria-label="Footer navigation" className="flex flex-wrap gap-2">
               {[
                 {
-                  to: '/courses',
-                  label: 'Courses',
+                  to: '/login',
+                  label: 'Explore',
                 },
                 {
                   to: '/login',

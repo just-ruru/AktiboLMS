@@ -11,23 +11,65 @@ import { useCallback, useEffect, useRef } from 'react'
 
 export function ConfirmLogoutDialog({ open, onClose, onLogout }) {
   const dialogRef = useRef(null)
+  const previousFocusRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+
+  // Keep the latest callback in a ref so the focus trap never has to
+  // re-subscribe when a parent re-renders with a new callback identity.
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
 
   const handleKeyDown = useCallback(
     (event) => {
       if (event.key === 'Escape') {
-        onClose()
+        onCloseRef.current()
+        return
+      }
+
+      if (event.key !== 'Tab') return
+
+      const focusableElements = dialogRef.current?.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )
+      const first = focusableElements?.[0]
+      const last = focusableElements?.[focusableElements.length - 1]
+
+      if (!first || !last) {
+        event.preventDefault()
+        dialogRef.current?.focus()
+      } else if (
+        event.shiftKey &&
+        (document.activeElement === first || document.activeElement === dialogRef.current)
+      ) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
       }
     },
-    [onClose],
+    [],
   )
 
   useEffect(() => {
     if (!open) return
 
+    // Capture the element that had focus when the dialog opened, exactly once.
+    // Never overwrite it while the dialog stays open, so a parent re-render
+    // cannot move focus out of the trap or corrupt the restoration target.
+    if (previousFocusRef.current === null) {
+      previousFocusRef.current = document.activeElement
+    }
+
     document.addEventListener('keydown', handleKeyDown)
     dialogRef.current?.focus()
 
-    return () => document.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      if (previousFocusRef.current?.isConnected) previousFocusRef.current.focus()
+      previousFocusRef.current = null
+    }
   }, [open, handleKeyDown])
 
   if (!open) return null
@@ -63,7 +105,7 @@ export function ConfirmLogoutDialog({ open, onClose, onLogout }) {
           available the next time you sign in.
         </p>
 
-        <div className="flex gap-[16px] w-[556px]">
+        <div className="flex w-full gap-[16px]">
           <button
             type="button"
             onClick={onClose}

@@ -26,7 +26,18 @@ export function Navbar({
   const location = useLocation()
   const session = getSession()
   const sessionRole = ['STUDENT', 'INSTRUCTOR'].includes(session?.role) ? session.role : undefined
-  const resolvedAccountName = sessionRole
+  const profileName = [session?.user?.firstName, session?.user?.lastName]
+    .filter((part) => typeof part === 'string')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' ')
+  const resolvedAccountName =
+    profileName ||
+    (sessionRole
+      ? sessionRole === 'INSTRUCTOR'
+        ? 'Instructor workspace'
+        : 'Student workspace'
+      : undefined)
   const resolvedAccountPath =
     accountPath ??
     (sessionRole === 'INSTRUCTOR' ? '/account/instructor-profile' : '/account-profile')
@@ -96,7 +107,10 @@ export function Navbar({
                 )}
               </Link>
 
-              <span className="flex h-12 w-40 items-center justify-center truncate rounded-[9px] border border-white/40 px-3 font-display text-[12px] uppercase text-text-inverse">
+              <span
+                title={resolvedAccountName}
+                className="flex h-12 w-40 items-center justify-center truncate rounded-[9px] border border-white/40 px-3 font-display text-[12px] text-text-inverse"
+              >
                 {resolvedAccountName}
               </span>
             </>
@@ -156,7 +170,10 @@ export function Navbar({
             </Link>
           ))}
           {resolvedAccountName && (
-            <span className="rounded border border-white/40 px-4 py-3 font-display text-[12px] uppercase text-text-inverse">
+            <span
+              title={resolvedAccountName}
+              className="truncate rounded border border-white/40 px-4 py-3 font-display text-[12px] text-text-inverse"
+            >
               {resolvedAccountName}
             </span>
           )}

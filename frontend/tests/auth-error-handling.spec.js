@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 test('login displays backend error when details are null', async ({ page }) => {
-  const allowedOrigin = 'http://localhost:5173'
+  await page.goto('/login')
+  const allowedOrigin = new URL(page.url()).origin
 
   await page.route('http://localhost:8080/api/auth/login', async (route) => {
     if (route.request().method() === 'OPTIONS') {
