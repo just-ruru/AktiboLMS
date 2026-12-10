@@ -38,3 +38,5 @@ target/
 *.jar
 *.war
 *.ear
+
+.claude
