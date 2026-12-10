@@ -266,6 +266,14 @@ export function StudentEnrollCourse() {
                 visibleCourses.map((course) => {
                   const courseAssignments = assignmentsByCourseId.get(course.id) ?? []
                   const isEnrolled = enrolledCourseIds.includes(course.id)
+                  // When already enrolled in this course, show only the section(s)
+                  // the student holds an active enrolment for, avoiding duplicate
+                  // section cards both marked as ENROLLED.
+                  const visibleAssignments = isEnrolled
+                    ? courseAssignments.filter((a) =>
+                        enrolledAssignmentIds.has(a.id),
+                      )
+                    : courseAssignments
                   const hasUnassignedEnrollment = myEnrollments.some(
                     (enrollment) =>
                       enrollment.courseId === course.id &&
@@ -304,12 +312,12 @@ export function StudentEnrollCourse() {
                         <h4 className="font-display text-[12px] font-bold tracking-wide text-text-secondary">
                           AVAILABLE SECTIONS
                         </h4>
-                        {courseAssignments.length === 0 ? (
+                        {visibleAssignments.length === 0 ? (
                           <p className="font-display text-[13px] leading-relaxed text-text-secondary">
                             No instructor sections are available for enrollment yet.
                           </p>
                         ) : (
-                          courseAssignments.map((assignment) => {
+                          visibleAssignments.map((assignment) => {
                             const alreadyEnrolled = enrolledAssignmentIds.has(assignment.id)
                             const isThisEnrolling = enrollingAssignmentId === assignment.id
                             const sectionDisabled = isEnrolled || alreadyEnrolled || isThisEnrolling
