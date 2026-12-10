@@ -25,13 +25,21 @@ export function StudentModules() {
 
   useEffect(() => {
     let active = true
-    Promise.all([backend.getCourses(), backend.getCourseAssignments()])
-      .then(([data, loadedAssignments]) => {
+    Promise.all([
+      backend.getCourses(),
+      backend.getCourseAssignments(),
+      backend.getMyEnrollments(),
+    ])
+      .then(([data, loadedAssignments, enrollments]) => {
         if (!active) return
-        setCourses(data)
+        const enrolledIds = new Set(enrollments.map((e) => e.courseId))
+        const enrolledCourses = data.filter((course) => enrolledIds.has(course.id))
+        setCourses(enrolledCourses)
         setAssignments(loadedAssignments)
         setSelected(
-          data.find((course) => course.id === requestedCourseId) ?? data[0] ?? null,
+          enrolledCourses.find((course) => course.id === requestedCourseId) ??
+            enrolledCourses[0] ??
+            null,
         )
         setStatus('ready')
       })

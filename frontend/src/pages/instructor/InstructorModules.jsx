@@ -140,6 +140,26 @@ function isSequenceOrderConflict(cause) {
   )
 }
 
+function fieldLabel(field) {
+  return String(field)
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/^\w/, (char) => char.toUpperCase())
+}
+
+function moduleCreationErrorMessage(backendError, fieldErrors) {
+  // Backend validation responses carry the real reason in `error` and the
+  // offending fields in `details`; surface both so the reviewer can act on them.
+  const message = backendError || 'We couldn’t create that module. Please try again.'
+  if (!fieldErrors || typeof fieldErrors !== 'object' || Array.isArray(fieldErrors)) {
+    return message
+  }
+  const details = Object.entries(fieldErrors)
+    .filter((entry) => typeof entry[1] === 'string')
+    .map(([field, fieldMessage]) => `${fieldLabel(field)}: ${fieldMessage}`)
+    .join(' ')
+  return details ? `${message} — ${details}` : message
+}
+
 function sortActivities(activities) {
   return [...activities].sort((first, second) => {
     const firstOrder = Number.isInteger(first.sequenceOrder)
@@ -344,8 +364,8 @@ export function InstructorModules() {
       markCreated(created)
       return
     } catch (cause) {
-      const message =
-        cause instanceof BackendRequestError ? cause.message : 'We couldn’t create that module. Please try again.'
+      const backendError = cause instanceof BackendRequestError ? cause.message : null
+      const message = moduleCreationErrorMessage(backendError, cause.fieldErrors)
       if (!isSequenceOrderConflict(cause)) {
         setError(message)
         return
@@ -359,8 +379,12 @@ export function InstructorModules() {
           return
         } catch (retryCause) {
           if (!isSequenceOrderConflict(retryCause)) {
-            const retryMessage =
-              retryCause instanceof BackendRequestError ? retryCause.message : ''
+            const retryBackendError =
+              retryCause instanceof BackendRequestError ? retryCause.message : null
+            const retryMessage = moduleCreationErrorMessage(
+              retryBackendError,
+              retryCause instanceof BackendRequestError ? retryCause.fieldErrors : {},
+            )
             setError(retryMessage || message)
             return
           }

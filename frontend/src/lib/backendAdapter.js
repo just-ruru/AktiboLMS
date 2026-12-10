@@ -457,7 +457,7 @@ async function createCourseModule(courseId, moduleRequest) {
     method: 'POST',
     body: JSON.stringify(moduleRequest),
     failureMessage: 'We couldn\'t connect to the module service. Please try again.',
-  }, 'We couldn\'t create that module. Review the details and try again.')
+  }, (payload) => payload?.error || 'We couldn\'t create that module. Review the details and try again.')
 
   return payload
 }

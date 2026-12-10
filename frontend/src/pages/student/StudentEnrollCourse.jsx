@@ -312,6 +312,7 @@ export function StudentEnrollCourse() {
                           courseAssignments.map((assignment) => {
                             const alreadyEnrolled = enrolledAssignmentIds.has(assignment.id)
                             const isThisEnrolling = enrollingAssignmentId === assignment.id
+                            const sectionDisabled = isEnrolled || alreadyEnrolled || isThisEnrolling
                             const details = [
                               assignment.instructorName,
                               assignment.semester,
@@ -336,13 +337,13 @@ export function StudentEnrollCourse() {
                                 <Button
                                   type="button"
                                   variant="primary"
-                                  disabled={alreadyEnrolled || isThisEnrolling}
+                                  disabled={sectionDisabled}
                                   onClick={() => beginEnrollment(course, assignment)}
                                   className="min-w-[160px]"
                                 >
                                   {isThisEnrolling
                                     ? 'ENROLLING…'
-                                    : alreadyEnrolled
+                                    : isEnrolled || alreadyEnrolled
                                       ? 'ENROLLED'
                                       : 'ENROLL IN SECTION'}
                                 </Button>

@@ -85,17 +85,7 @@ public class SampleCourseDataInitializer implements ApplicationRunner {
                         "Compute a mean",
                         "[{\"prompt\":\"Which measure is the sum divided by the number of values?\",\"options\":[\"Mean\",\"Range\"],\"correctIndex\":0}]",
                         "Python",
-                        "values = [4, 6, 8]\nmean = sum(values) / len(values)\nprint(mean)"),
-                new SampleCourse(
-                        "CSIT003",
-                        "Java Programming OOP",
-                        "Explore object-oriented programming with a runnable Java example.",
-                        "Objects and methods",
-                        "An object combines state and behavior. A class defines the fields and methods used to create objects.",
-                        "Run the class example",
-                        "[{\"prompt\":\"What defines the state and behavior of objects?\",\"options\":[\"A class\",\"A loop\"],\"correctIndex\":0}]",
-                        "Java",
-                        "class Main {\n  public static void main(String[] args) {\n    Student student = new Student(\"Maya\");\n    System.out.println(student.greeting());\n  }\n}\n\nclass Student {\n  private final String name;\n\n  Student(String name) {\n    this.name = name;\n  }\n\n  String greeting() {\n    return \"Hello, \" + name;\n  }\n}"));
+                        "values = [4, 6, 8]\nmean = sum(values) / len(values)\nprint(mean)"));
 
         for (SampleCourse sample : samples) {
             if (!courseRepository.existsByCourseCode(sample.courseCode())) {
