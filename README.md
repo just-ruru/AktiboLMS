@@ -1,138 +1,95 @@
 # AktiboLMS
 
-## Getting started
+AktiboLMS is a web-based learning management system for creating and completing interactive course lessons. Instructors manage courses, modules, lessons, and activities; students enroll in courses, work through lesson content, complete quick checks, submit code, and track progress.
 
-For the complete Windows setup, including MySQL Workbench, backend secrets,
-frontend setup, login, and troubleshooting, see the [local setup guide](./SETUP.md).
+For full Windows prerequisites, MySQL setup, local secrets, first login, and troubleshooting, see the [local setup guide](./SETUP.md).
 
-Run the backend from `backend/` and the frontend from `frontend/` in separate
-terminals.
+## Current architecture
 
-## Group Name:
+```text
+React frontend (Vite, :5173)
+        │ JSON/HTTP API requests, JWT bearer token
+        ▼
+Spring Boot REST API (:8080)
+        ├── Spring Security, JWT authentication and role/ownership checks
+        ├── Services and Spring Data JPA repositories
+        ├── MySQL database
+        └── Wandbox code-execution API (code submissions)
+```
 
-Nnyl Jake G. Rayos
-Jhon Kyle Po
-Johnler Cabo
+The browser app calls the backend through a shared API adapter. The backend handles authentication and authorization, application workflows, persistence, and code-submission grading. It stores user and learning data in MySQL; it does not use Supabase.
 
----
+### Technology
 
-## AktiboLMS: Interactive Learning, Made Active
+| Area | Current implementation |
+|---|---|
+| Frontend | React 19, JavaScript, Vite 8, React Router 7, Tailwind CSS |
+| Code editor | Monaco Editor |
+| Backend | Java 25, Spring Boot 4.1.2, Maven |
+| API and persistence | Spring MVC REST endpoints, Spring Data JPA, Hibernate |
+| Database | MySQL 8 for the application; H2 for backend tests |
+| Authentication | Spring Security, stateless JWT bearer tokens, BCrypt password hashing |
+| Code execution | Backend submissions to Wandbox; expected-output comparison is used for grading |
 
-## Pain Point:
+Hibernate updates the development schema at startup, and the backend also has custom schema-migration runners. Flyway is not used.
 
-    Traditional Learning Management System (LMS) materials rely heavily on static, text-dense modules, leading to cognitive overload. This 'wall of text' approach forces passive consumption, causing students to quickly become fatigued and disengaged.
+## Implemented functionality
 
-## Proposed Solution:
+- Student and instructor registration/login with role-aware access controls.
+- Course discovery and enrollment, including enrollment codes when required.
+- Instructor management of course sections, modules, lessons, quizzes, and ordered lesson activities, with draft preview and publishing.
+- Lesson activities for text, images, video, code, and quick checks.
+- Student lesson access controls, progress tracking, quiz attempts, and code-submission results.
+- Instructor course analytics and learner progress views.
 
-    Our solution modernizes the LMS experience by replacing static digital textbooks with an interactive, rich-media content delivery system. By integrating embedded coding environments directly into the reading materials and deploying rapid practice questions immediately after non-technical lessons, we eliminate user friction and boredom. This transition not only caters to the habits of digitally-native modern learners by allowing them to instantly apply what they read, but it also translates directly into higher course completion rates and measurable increases in active user engagement.
+Code activities are submitted by the backend to Wandbox for execution. A successful result is graded against the activity's expected output. If the external runner is unavailable, the submission fails; the frontend's optional local preview is static and does not execute code locally. The current service calls Wandbox directly; the `CODE_RUNNER_URL` example property is not currently wired into that service.
 
-## Description of the Proposed Solution:
+On startup, the backend seeds the sample courses CSIT001 Information Management, CSIT002 Data Analytics, and CSIT003 Java Programming OOP when they are not already present. Disable seeding with `SAMPLE_DATA_ENABLED=false`.
 
-    AktiboLMS is an interactive Learning Management System designed to make digital learning more engaging, practical, and learner-centered. Instead of presenting lessons as long, static blocks of text, the platform combines structured reading materials with multimedia content, interactive activities, practice questions, and embedded coding environments.
+## Run locally
 
-    For technical subjects, students can read a concept and immediately write, execute, and test code without leaving the lesson. For non-technical subjects, short quizzes and practice questions can appear after key sections to reinforce understanding while the information is still fresh. The platform can also track learner interactions, quiz performance, and lesson progress, providing measurable engagement data that can help instructors identify areas where students may be struggling or disengaging.
+The backend and frontend run in separate PowerShell terminals. Complete the database and backend configuration in the [local setup guide](./SETUP.md) first.
 
-## Interactive lesson implementation
+**Terminal 1 — backend** (from the repository root):
 
-The current interactive-lesson flow organizes course content as modules,
-published lessons, and ordered activities. Instructors can create text, image,
-video, code, and quick-check activities; use drag-and-drop or keyboard controls
-to add and reorder them; preview draft content; and publish lessons. Students
-answer quick checks and run supported languages in the lesson view, with
-activity and lesson completion tracked. Courses can require an enrollment code,
-and modules/lessons can use sequential access with instructor lock overrides.
+```powershell
+Set-Location .\backend
+mvn.cmd test
+mvn.cmd spring-boot:run
+```
 
-The backend seeds CSIT001 Information Management, CSIT002 Data Analytics, and
-CSIT003 Java Programming OOP on normal startup when those course codes are not
-already present. The seed can be disabled with `SAMPLE_DATA_ENABLED=false`.
-The code editor is currently a browser text area, and activities count as
-complete after successful execution; Monaco editing and expected-output grading
-are future work. See the [local setup guide](./SETUP.md) for startup and
-sample-course details.
+**Terminal 2 — frontend** (from the repository root):
 
-## Functional Requirements:
+```powershell
+Set-Location .\frontend
+npm.cmd ci
+npm.cmd run dev
+```
 
-### Must-have:
+Vite normally serves the frontend at <http://localhost:5173>; the backend API is at <http://localhost:8080>. The frontend's `VITE_API_BASE_URL` defaults to the local backend URL. See the setup guide for required MySQL credentials and JWT configuration.
 
-    The system must allow instructors to create, organize, and publish interactive lessons containing text, images, videos, and other learning materials. It must provide embedded coding environments for programming-related lessons, allowing students to write and execute code directly within the LMS. The system must also support short quizzes and practice questions that students can answer immediately after relevant lessons. Student progress, completed lessons, and quiz results must be recorded and accessible through the system.
+## Checks and API documentation
 
+Run frontend checks from `frontend/`:
 
-### Should-have:
+```powershell
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run test:e2e
+```
 
-    The system should provide interactive lesson elements such as expandable sections, clickable content, and multimedia activities to make lessons less text-heavy. It should provide immediate feedback after students answer practice questions or complete coding activities. Instructors should be able to review student performance and identify lessons or activities where students commonly encounter difficulties. The platform should also provide a progress dashboard showing completion rates, activity history, and learning performance.
+Run backend tests from `backend/`:
 
-### Nice-to-have:
+```powershell
+mvn.cmd test
+```
 
-    The system may include gamification features such as points, badges, streaks, or achievement milestones to encourage continued participation. It may provide personalized recommendations based on a student's progress, quiz performance, and previously completed activities. The platform could also support collaborative learning features such as discussion threads, peer activities, or shared coding exercises. Additional analytics could be implemented to visualize learner engagement patterns and help instructors improve their course materials.
+Backend tests use embedded H2 and do not require a running MySQL server. The API documentation is served by the backend at <http://localhost:8080/swagger-ui.html> while the backend is running.
 
----
+## Repository layout
 
-# Design Document & Implementation Plan
-
-## 1. Intent & Why
-
-**Problem**: Traditional LMS platforms present content as static "walls of text" leading to cognitive overload and disengagement.
-
-**Solution**: An interactive LMS where lessons combine rich content (text, video, images) with **embedded activities** — Monaco code editors for programming, instant-feedback quizzes for concepts — all within the same view. Progress is tracked per-activity, giving instructors actionable analytics.
-
-**Why this approach**: Students learn by doing. Immediate application (code execution, quiz feedback) within the lesson eliminates context switching and reinforces learning while context is fresh.
-
----
-
-## 2. Goals, Non-Goals, Anti-Goals
-
-### Goals (Must-Have for v1)
-
-- [ ] Instructor can choose a catalog course and create a section assignment with modules/lessons containing rich content blocks
-- [ ] Lessons support: text, images, videos, code editor blocks, quiz blocks
-- [ ] Students can write/run code in Monaco editor (via Piston API)
-- [ ] Students can answer quizzes with immediate feedback
-- [ ] Progress tracked per activity (lesson completion, quiz scores, code submissions)
-- [ ] Student dashboard: progress overview, continue learning
-- [ ] Instructor dashboard: course analytics, student performance
-- [ ] Authentication: register/login, role-based access (instructor/student)
-- [ ] Deployed and accessible via public URLs
-
-### Non-Goals (Explicitly Out of Scope for v1)
-
-- Collaborative editing (multi-user code editing)
-- Discussion forums / peer review
-- Gamification (badges, streaks, points)
-- AI-powered recommendations
-- Mobile app
-- Offline support
-- Multi-language UI (English only for v1)
-- Video hosting (embed YouTube/Vimeo URLs only)
-- Custom code runner infrastructure (use Piston API)
-
-### Anti-Goals (What Would Make This a Failure)
-
-- Requiring students to leave the lesson page to write code or take quizzes
-- Instructor cannot see which activities students struggle with
-- Code execution takes >10 seconds or frequently fails
-- Progress data is not queryable for analytics
-- Deployment requires paid services or complex DevOps
-
----
-
-## 3. Constraints
-
-| Constraint                     | Value                                     |
-| ------------------------------ | ----------------------------------------- |
-| **Team**                       | 3 third-year IT students                  |
-| **Timeline**                   | ~4 weeks (1 month)                        |
-| **Budget**                     | $0 (free tiers only)                      |
-| **Frontend**                   | React 18 + Vite + TypeScript              |
-| **Backend**                    | Spring Boot 4.1.2 + Maven                 |
-| **State Management**           | TanStack Query (React Query)              |
-| **Database**                   | PostgreSQL (Supabase free tier)           |
-| **Migrations**                 | Flyway                                    |
-| **Code Editor**                | Monaco Editor                             |
-| **Code Execution**             | Piston API (piston.rs)                    |
-| **Auth**                       | Spring Security + JWT (users in Supabase) |
-| **Realtime**                   | Supabase Realtime (Postgres changes)      |
-| **Hosting (FE)**               | Vercel                                    |
-| **Hosting (BE)**               | Render                                    |
-| **Hosting (DB/Auth/Realtime)** | Supabase                                  |
-
----
+```text
+backend/   Spring Boot application, tests, and backend startup scripts
+frontend/  React application, browser tests, and Vite configuration
+SETUP.md   Complete Windows local setup guide
+```
