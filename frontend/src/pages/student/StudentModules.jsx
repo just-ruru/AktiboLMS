@@ -113,30 +113,31 @@ export function StudentModules() {
           {selected ? `COURSES  /  ${selected.courseCode}` : 'COURSES'}
         </p>
 
-        <div className="flex min-h-[62px] flex-col items-start gap-4 pt-[6px] sm:flex-col">
-          <div className="flex items-center gap-2">
-            <Link
-              to="/courses"
-              className="flex items-center gap-1.5 font-display text-[13px] font-bold text-aktif-gold hover:text-aktif-gold/80 transition-colors"
-            >
-              ← Courses
-            </Link>
-            {selected && (
-              <>
-                <span className="text-aktif-gold/50">/</span>
-                <span className="font-display text-[13px] font-bold text-text-inverse">{selected.courseCode}</span>
-              </>
-            )}
+        <div className="flex min-h-[62px] items-start gap-4 pt-[6px] sm:flex-row sm:justify-between sm:items-start">
+          <div className="flex flex-col items-start gap-4">
+            <div className="flex items-center gap-2">
+              <Link
+                to="/courses"
+                className="flex items-center gap-1.5 font-display text-[13px] font-bold text-aktif-gold hover:text-aktif-gold/80 transition-colors"
+              >
+                ← Courses
+              </Link>
+              {selected && (
+                <>
+                  <span className="text-aktif-gold/50">/</span>
+                  <span className="font-display text-[13px] font-bold text-text-inverse">{selected.courseCode}</span>
+                </>
+              )}
+            </div>
+            <h1 className="font-['Castoro_Titling'] text-[32px] leading-tight text-text-inverse sm:text-[38px]">
+              {selected?.courseTitle ?? 'Course modules'}
+            </h1>
           </div>
-          <h1 className="font-['Castoro_Titling'] text-[32px] leading-tight text-text-inverse sm:text-[38px]">
-            {selected?.courseTitle ?? 'Course modules'}
-          </h1>
-
           <Link
             to={
               resumeHref
             }
-            className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[13px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+            className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[13px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
           >
             RESUME LEARNING
           </Link>
