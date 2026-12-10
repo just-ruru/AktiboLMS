@@ -4,11 +4,8 @@ backend/src/main/resources/application.properties
 frontend/node_modules/
 frontend/dist/
 frontend/*.log
-frontend/test-results/
-frontend/test-results-*/
-frontend/playwright-report/
-frontend/blob-report/
-frontend/.playwright/
+frontend/test-results
+frontend/tests
 
 # Environment files
 .env

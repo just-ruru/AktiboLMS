@@ -23,7 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# Consolidated AI artifacts and test files
-ai-artifacts/
-.impeccable
-scripts
+
+frontend/test-results
+frontend/tests
