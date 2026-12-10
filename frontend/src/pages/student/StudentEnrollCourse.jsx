@@ -266,14 +266,19 @@ export function StudentEnrollCourse() {
                 visibleCourses.map((course) => {
                   const courseAssignments = assignmentsByCourseId.get(course.id) ?? []
                   const isEnrolled = enrolledCourseIds.includes(course.id)
-                  // When already enrolled in this course, show only the section(s)
-                  // the student holds an active enrolment for, avoiding duplicate
-                  // section cards both marked as ENROLLED.
-                  const visibleAssignments = isEnrolled
-                    ? courseAssignments.filter((a) =>
-                        enrolledAssignmentIds.has(a.id),
-                      )
-                    : courseAssignments
+                  // When already enrolled in this course, show only the first
+                  // section the student holds an active enrolment for. A student
+                  // should belong to one section per course, so rendering every
+                  // enrolled section (e.g. two "Section A" cards) would be a
+                  // confusing duplicate. If the enrolment is unassigned (legacy),
+                  // fall back to showing all sections so one can be chosen.
+                  const enrolledSections = courseAssignments.filter((a) =>
+                    enrolledAssignmentIds.has(a.id),
+                  )
+                  const visibleAssignments =
+                    isEnrolled && enrolledSections.length > 0
+                      ? enrolledSections.slice(0, 1)
+                      : courseAssignments
                   const hasUnassignedEnrollment = myEnrollments.some(
                     (enrollment) =>
                       enrollment.courseId === course.id &&
