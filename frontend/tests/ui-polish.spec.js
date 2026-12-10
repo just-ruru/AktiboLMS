@@ -180,3 +180,75 @@ test('page and control motion honor the reduced-motion preference', async ({ pag
   expect(motion.pageAnimation).toBe('none')
   expect(motion.controlTransition).toBe('0s')
 })
+
+test('course modules page shows breadcrumb above course title with proper hierarchy', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem(
+      'aktibo.session',
+      JSON.stringify({
+        accessToken: 'e2e-token',
+        tokenType: 'Bearer',
+        role: 'STUDENT',
+        user: { id: 12, firstName: 'Demo', lastName: 'Student' },
+      }),
+    )
+  })
+
+  // Mock backend responses so the page renders course data without a live backend.
+  await page.route('http://localhost:8080/api/courses', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ id: 3, courseCode: 'CSIT003', courseTitle: 'Java Programming OOP', units: 3 }]),
+    })
+  })
+
+  await page.route('http://localhost:8080/api/courses/assignments', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ courseId: 3, section: 'A', instructorName: 'Demo Instructor', semester: 'First', academicYear: '2026-2027' }]),
+    })
+  })
+
+  await page.route('http://localhost:8080/api/courses/3/modules', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ id: 1, moduleTitle: 'Module 1', published: true, sequenceOrder: 1 }]),
+    })
+  })
+
+  await page.route('**/api/courses/3/modules/1/lessons**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ id: 1, title: 'Lesson 1' }]),
+    })
+  })
+
+  await page.route('http://localhost:8080/api/students/12/progress', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([]),
+    })
+  })
+
+  await page.goto('/courses/modules?courseId=3')
+
+  // Bread crumb appears before the course title in the DOM/visual hierarchy.
+  const breadcrumb = page.getByRole('link', { name: '← Courses' })
+  await expect(breadcrumb).toBeVisible()
+
+  const courseTitle = page.locator('h1')
+  await expect(courseTitle).toBeVisible()
+  await expect(courseTitle).toHaveText('Java Programming OOP')
+
+  const breadcrumbBox = await breadcrumb.boundingBox()
+  const titleBox = await courseTitle.boundingBox()
+  expect(breadcrumbBox).not.toBeNull()
+  expect(titleBox).not.toBeNull()
+  expect(breadcrumbBox.y).toBeLessThan(titleBox.y)
+})

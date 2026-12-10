@@ -113,7 +113,7 @@ export function StudentModules() {
           {selected ? `COURSES  /  ${selected.courseCode}` : 'COURSES'}
         </p>
 
-        <div className="flex min-h-[62px] flex-col items-start gap-4 pt-[6px] sm:flex-row">
+        <div className="flex min-h-[62px] flex-col items-start gap-4 pt-[6px] sm:flex-col">
           <div className="flex items-center gap-2">
             <Link
               to="/courses"
@@ -136,7 +136,7 @@ export function StudentModules() {
             to={
               resumeHref
             }
-            className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[13px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:ml-auto"
+            className="flex h-12 w-full max-w-[264px] items-center justify-center rounded-[9px] border border-black bg-aktif-gold font-display text-[13px] font-bold leading-[1.5] text-black transition-colors duration-200 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             RESUME LEARNING
           </Link>
