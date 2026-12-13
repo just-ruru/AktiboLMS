@@ -15,6 +15,11 @@ const NAV_LINKS = [
   },
 ]
 
+/**
+ * Responsive public/account navigation. Session role and profile are read
+ * from the shared session store; `activePath`, `accountPath`, `contentAligned`,
+ * and `navIndicator` tune the rendered links, with other props passed to header.
+ */
 export function Navbar({
   className = '',
   activePath,

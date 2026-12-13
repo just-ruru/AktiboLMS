@@ -16,6 +16,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * Application service for lesson progress use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class LessonProgressService {
@@ -53,6 +56,9 @@ public class LessonProgressService {
         this.moduleProgressRepository = moduleProgressRepository;
     }
 
+    /**
+     * Records activity-block completion and updates lesson progress when its completion rules are met.
+     */
     public Map<String, Object> completeBlock(
             Long courseId, Long moduleId, Long lessonId, Long blockId, Long studentId) {
         Lesson lesson = accessService.findPublishedLesson(courseId, moduleId, lessonId);
@@ -73,6 +79,9 @@ public class LessonProgressService {
         return getProgress(courseId, moduleId, lessonId, studentId);
     }
 
+    /**
+     * Returns the student's progress for the specified lesson.
+     */
     @Transactional(readOnly = true)
     public Map<String, Object> getProgress(Long courseId, Long moduleId, Long lessonId, Long studentId) {
         Lesson lesson = accessService.findPublishedLesson(courseId, moduleId, lessonId);
@@ -126,6 +135,9 @@ public class LessonProgressService {
         );
     }
 
+    /**
+     * Recalculates lesson completion from the student's activity state.
+     */
     public void refreshLessonProgress(Lesson lesson, Student student) {
         Long lessonId = lesson.getId();
         List<LessonContentBlock> blocks = blockRepository
@@ -199,6 +211,9 @@ public class LessonProgressService {
         return passed;
     }
 
+    /**
+     * Marks a code activity complete after successful evaluation.
+     */
     public void completeSuccessfulCodeActivity(Student student, LessonContentBlock block) {
         if (block.getLesson() == null) return;
         saveBlockProgress(student, block);

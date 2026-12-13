@@ -1,3 +1,4 @@
+/** Surface container (`default`, `surface`, or `outlined`) with forwarded div props. */
 export function Card({ children, variant = 'default', className = '', ...props }) {
   const variants = {
     default:

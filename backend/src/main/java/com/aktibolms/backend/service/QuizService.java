@@ -18,6 +18,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Application service for quiz use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class QuizService {
@@ -49,6 +52,9 @@ public class QuizService {
         this.lessonProgressService = lessonProgressService;
     }
 
+    /**
+     * Creates a quiz in the specified course module.
+     */
     public QuizResponse create(Long courseId, Long moduleId, QuizRequest request) {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
@@ -69,6 +75,9 @@ public class QuizService {
         return new QuizResponse(quizRepository.save(quiz));
     }
 
+    /**
+     * Updates the specified quiz in the module.
+     */
     public QuizResponse update(Long courseId, Long moduleId, Long quizId, QuizRequest request) {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
@@ -95,6 +104,9 @@ public class QuizService {
         return new QuizResponse(quizRepository.save(quiz));
     }
 
+    /**
+     * Removes the specified quiz from the module.
+     */
     public void delete(Long courseId, Long moduleId, Long quizId) {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module not found"));
@@ -105,6 +117,9 @@ public class QuizService {
         quizRepository.delete(quiz);
     }
 
+    /**
+     * Lists quizzes in the specified module.
+     */
     @Transactional(readOnly = true)
     public List<QuizResponse> list(Long courseId, Long moduleId) {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
@@ -114,12 +129,18 @@ public class QuizService {
                 .stream().map(this::toStudentResponse).toList();
     }
 
+    /**
+     * Lists quizzes in the specified module.
+     */
     @Transactional(readOnly = true)
     public List<QuizResponse> list(Long courseId, Long moduleId, Long studentId) {
         lessonAccessService.ensureModuleAccess(courseId, moduleId, studentId);
         return list(courseId, moduleId);
     }
 
+    /**
+     * Lists quizzes in the module for instructor management.
+     */
     @Transactional(readOnly = true)
     public List<QuizResponse> listForManagement(Long courseId, Long moduleId) {
         moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
@@ -128,6 +149,9 @@ public class QuizService {
                 .stream().map(QuizResponse::new).toList();
     }
 
+    /**
+     * Lists published quizzes for the specified lesson.
+     */
     @Transactional(readOnly = true)
     public List<QuizResponse> listPublishedForLesson(
             Long courseId, Long moduleId, Long lessonId, Long studentId) {
@@ -141,6 +165,9 @@ public class QuizService {
                 .stream().map(this::toStudentResponse).toList();
     }
 
+    /**
+     * Lists quizzes for instructor management of the lesson.
+     */
     @Transactional(readOnly = true)
     public List<QuizResponse> listForLessonManagement(Long courseId, Long moduleId, Long lessonId) {
         moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
@@ -150,11 +177,17 @@ public class QuizService {
                 .stream().map(QuizResponse::new).toList();
     }
 
+    /**
+     * Returns the specified quiz.
+     */
     @Transactional(readOnly = true)
     public QuizResponse get(Long quizId) {
         return get(quizId, null);
     }
 
+    /**
+     * Returns the specified quiz.
+     */
     public QuizResponse get(Long quizId, Long studentId) {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
@@ -175,6 +208,9 @@ public class QuizService {
         return toStudentResponse(quiz);
     }
 
+    /**
+     * Evaluates and records the student's quiz attempt.
+     */
     public Map<String, Object> submit(Long quizId, QuizSubmissionRequest request) {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
@@ -322,6 +358,9 @@ public class QuizService {
         }
     }
 
+    /**
+     * Lists quiz attempts for the specified student.
+     */
     @Transactional(readOnly = true)
     public List<QuizAttemptResponse> getStudentQuizAttempts(Long studentId) {
         if (!studentRepository.existsById(studentId)) {

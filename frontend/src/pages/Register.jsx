@@ -81,6 +81,7 @@ const fields = [
   },
 ]
 
+/** Registers a student account, then signs in to establish the normal session. */
 export function Register() {
   const navigate = useNavigate()
   const [form, setForm] = useState(INITIAL_FORM)
@@ -140,7 +141,7 @@ export function Register() {
     }
 
     try {
-      // Sign in automatically so the new account has an active session.
+      // Registration does not return the authenticated session; establish it with login.
       await backend.registerStudent(request)
       await backend.login({ email: form.email.trim(), password: form.password })
       navigate('/courses', { replace: true })

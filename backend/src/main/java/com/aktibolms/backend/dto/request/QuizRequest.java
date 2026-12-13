@@ -2,6 +2,9 @@ package com.aktibolms.backend.dto.request;
 
 import jakarta.validation.constraints.*;
 
+/**
+ * Validated request data accepted by the quiz API.
+ */
 public class QuizRequest {
     @NotBlank @Size(max = 200) private String title;
     @NotBlank private String questionsJson;

@@ -32,11 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
- * Tests for {@link InstructorController} using mocked services.
- * No database is required for these tests.
- *
- * Note: Spring Boot 4.1.2 removed {@code @WebMvcTest} and {@code @MockBean};
- * we use standalone {@code MockMvc} with Mockito mocks instead.
+ * Tests for instructor controller, covering its externally observable behavior.
  */
 @DisplayName("InstructorController")
 class InstructorControllerTest {
@@ -70,6 +66,9 @@ class InstructorControllerTest {
         return request;
     }
 
+    /**
+     * Verifies create instructor_returns created.
+     */
     @Test
     @DisplayName("POST /api/instructors should create an instructor and return 201")
     void createInstructor_returnsCreated() throws Exception {
@@ -89,6 +88,9 @@ class InstructorControllerTest {
                 .andExpect(jsonPath("$.active").value(true));
     }
 
+    /**
+     * Verifies get instructor by id_returns ok.
+     */
     @Test
     @DisplayName("GET /api/instructors/{id} should return an instructor and return 200")
     void getInstructorById_returnsOk() throws Exception {
@@ -104,6 +106,9 @@ class InstructorControllerTest {
                 .andExpect(jsonPath("$.email").value("maria@example.com"));
     }
 
+    /**
+     * Verifies get all instructors_returns ok.
+     */
     @Test
     @DisplayName("GET /api/instructors should return a paginated list and return 200")
     void getAllInstructors_returnsOk() throws Exception {
@@ -117,6 +122,9 @@ class InstructorControllerTest {
         verify(instructorService).getAllInstructors(any(Pageable.class));
     }
 
+    /**
+     * Verifies update instructor_returns ok.
+     */
     @Test
     @DisplayName("PUT /api/instructors/{id} should update an instructor and return 200")
     void updateInstructor_returnsOk() throws Exception {
@@ -132,6 +140,9 @@ class InstructorControllerTest {
                 .andExpect(jsonPath("$.id").value(1));
     }
 
+    /**
+     * Verifies deactivate instructor_returns ok.
+     */
     @Test
     @DisplayName("DELETE /api/instructors/{id} should deactivate and return 200")
     void deactivateInstructor_returnsOk() throws Exception {

@@ -46,6 +46,9 @@ public class InstructorController {
     @Autowired
     private InstructorService instructorService;
 
+    /**
+     * Creates an instructor using the validated request. Via <code>POST /api/instructors</code>.
+     */
     @Operation(summary = "Create instructor profile", description = "Registers a new instructor. Instructor ID and email must be unique.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Instructor created",
@@ -59,6 +62,9 @@ public class InstructorController {
         return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
+    /**
+     * Returns the requested instructor data. Via <code>GET /api/instructors/{id}</code>.
+     */
     @Operation(summary = "Get instructor profile by ID", description = "Returns a single active instructor's profile. Does not include password.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Instructor found",
@@ -74,6 +80,9 @@ public class InstructorController {
         return ResponseEntity.ok(instructor);
     }
 
+    /**
+     * Lists instructor records. Via <code>GET /api/instructors</code>.
+     */
     @Operation(summary = "List all active instructors", description = "Returns a paginated list of active instructors. Default page size is 20, sorted by createdAt descending.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Paginated list of instructors",
@@ -89,6 +98,9 @@ public class InstructorController {
         return ResponseEntity.ok(instructors);
     }
 
+    /**
+     * Updates the specified instructor. Via <code>PUT /api/instructors/{id}</code>.
+     */
     @Operation(summary = "Update instructor profile", description = "Updates an active instructor's profile. Password is re-hashed only if a new one is provided.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Instructor updated",
@@ -106,6 +118,9 @@ public class InstructorController {
         return ResponseEntity.ok(updated);
     }
 
+    /**
+     * Deactivates the specified instructor account without deleting it. Via <code>DELETE /api/instructors/{id}</code>.
+     */
     @Operation(summary = "Deactivate instructor account", description = "Soft-deletes an instructor by setting isActive = false.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Instructor deactivated"),

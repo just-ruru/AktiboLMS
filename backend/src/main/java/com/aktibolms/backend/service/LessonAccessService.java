@@ -16,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Application service for lesson access use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional(readOnly = true)
 public class LessonAccessService {
@@ -35,6 +38,9 @@ public class LessonAccessService {
         this.enrollmentRepository = enrollmentRepository;
     }
 
+    /**
+     * Reports whether the student may access the lesson under current enrollment and progression rules.
+     */
     public boolean canAccess(Lesson lesson, Long studentId) {
         CourseModule module = lesson.getModule();
         Course course = module.getCourse();
@@ -45,6 +51,9 @@ public class LessonAccessService {
                 && canAccessModule(module, studentId);
     }
 
+    /**
+     * Reports whether the student may access the module under current enrollment rules.
+     */
     public boolean canAccessModule(Long courseId, Long moduleId, Long studentId) {
         return moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .filter(CourseModule::isPublished)
@@ -53,6 +62,9 @@ public class LessonAccessService {
                 .orElse(false);
     }
 
+    /**
+     * Rejects access unless the student is authorized for the specified module.
+     */
     public void ensureModuleAccess(Long courseId, Long moduleId, Long studentId) {
         if (!canAccessModule(courseId, moduleId, studentId)) {
             throw new ResourceNotFoundException("Published module not found or unavailable");
@@ -71,12 +83,18 @@ public class LessonAccessService {
                         .orElse(false);
     }
 
+    /**
+     * Rejects access unless the student may access the lesson.
+     */
     public void ensureAccess(Lesson lesson, Long studentId) {
         if (!canAccess(lesson, studentId)) {
             throw new ResourceNotFoundException("Published lesson not found or is unavailable");
         }
     }
 
+    /**
+     * Returns the published lesson in the specified course and module.
+     */
     public Lesson findPublishedLesson(Long courseId, Long moduleId, Long lessonId) {
         CourseModule module = moduleRepository.findByIdAndCourseIdAndIsArchivedFalse(moduleId, courseId)
                 .filter(CourseModule::isPublished)

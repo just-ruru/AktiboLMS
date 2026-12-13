@@ -187,6 +187,7 @@ function getNextActivitySequence(activities, lessonId, excludedActivity = null) 
   return Math.max(0, ...lessonActivities.map((activity) => Number(activity.sequenceOrder) || 0)) + 1
 }
 
+/** Parse quiz configuration for the authoring form; malformed JSON has no editable questions. */
 function getQuizQuestions(questionsJson) {
   try {
     const questions = JSON.parse(questionsJson)
@@ -200,6 +201,7 @@ function getQuizQuestions(questionsJson) {
   }
 }
 
+/** Build the API payload for either block or quiz updates, preserving shared ordering fields. */
 function activityUpdateRequest(activity, sequenceOrder) {
   return activity.activityKind === 'QUIZ'
     ? {
@@ -222,7 +224,10 @@ function activityUpdateRequest(activity, sequenceOrder) {
       }
 }
 
-/** Manage modules and activities within the selected course. */
+/**
+ * Instructor editor for a course's modules, lessons, blocks, and quizzes.
+ * The required course id is read from the `courseId` query parameter.
+ */
 
 export function InstructorModules() {
   const [searchParams] = useSearchParams()
@@ -302,6 +307,7 @@ export function InstructorModules() {
     if (Object.prototype.hasOwnProperty.call(activitiesByModule, key)) return
 
     let active = true
+    // Load both activity types and lessons together so the editor can build one ordered view.
     Promise.all([
       backend.getManageModuleContentBlocks(courseId, expandedModuleId),
       backend.getManageModuleQuizzes(courseId, expandedModuleId),
@@ -1888,10 +1894,10 @@ export function InstructorModules() {
                                 <>
                                   <MonacoCodeEditor
                                     value={activityForm.content}
-                                    onChange={(event) =>
+                                    onChange={(content) =>
                                       setActivityForm((current) => ({
                                         ...current,
-                                        content: event.target.value,
+                                        content,
                                       }))
                                     }
                                     language={activityForm.language}

@@ -9,6 +9,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+/**
+ * REST endpoints for lesson progress; application services perform the use cases, and security rules enforce
+ * access control.
+ */
 @RestController
 @RequestMapping("/api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}")
 public class LessonProgressController {
@@ -18,6 +22,10 @@ public class LessonProgressController {
         this.lessonProgressService = lessonProgressService;
     }
 
+    /**
+     * Returns progress for the specified student or lesson. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}/progress</code>.
+     */
     @GetMapping("/progress")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId) "
             + "and @apiAccess.canAccessModule(#courseId, #moduleId)")
@@ -29,6 +37,10 @@ public class LessonProgressController {
         return ResponseEntity.ok(lessonProgressService.getProgress(courseId, moduleId, lessonId, studentId));
     }
 
+    /**
+     * Records completion of the specified activity block. Via <code>POST
+     * /api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}/blocks/{blockId}/completion</code>.
+     */
     @PostMapping("/blocks/{blockId}/completion")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId) "
             + "and @apiAccess.canAccessModule(#courseId, #moduleId)")

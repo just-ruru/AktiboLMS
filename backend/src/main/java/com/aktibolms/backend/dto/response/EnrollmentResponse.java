@@ -4,6 +4,9 @@ import com.aktibolms.backend.entity.CourseEnrollment;
 import com.aktibolms.backend.entity.EnrollmentStatus;
 import java.time.LocalDateTime;
 
+/**
+ * Response data exposed by the enrollment API.
+ */
 public class EnrollmentResponse {
     private Long id;
     private Long studentId;

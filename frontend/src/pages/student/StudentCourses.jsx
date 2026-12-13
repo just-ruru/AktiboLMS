@@ -12,6 +12,7 @@ const CARD_STATUS = {
   ARCHIVED: 'Archived',
 }
 
+/** Student course list filtered to active enrollments, with search, status, and module summaries. */
 export function StudentCourses() {
   const [courses, setCourses] = useState([])
 
@@ -44,6 +45,7 @@ export function StudentCourses() {
       .then(([data, loadedAssignments, enrollments]) => {
         if (!active) return
 
+        // A course is part of the student's workspace only when an active section enrollment exists.
         const activeEnrollments = enrollments.filter(
           (enrollment) => enrollment.status !== 'CANCELLED' && enrollment.assignmentId != null,
         )

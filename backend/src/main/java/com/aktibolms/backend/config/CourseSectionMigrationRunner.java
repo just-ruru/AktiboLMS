@@ -16,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Backfills missing sections and legacy enrollments; an unassigned enrollment is migrated only when its course has one active section.
+ */
 @Component
 @ConditionalOnProperty(name = "spring.jpa.hibernate.ddl-auto", havingValue = "update", matchIfMissing = true)
 public class CourseSectionMigrationRunner implements ApplicationRunner {

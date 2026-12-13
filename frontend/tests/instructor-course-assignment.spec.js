@@ -1,3 +1,4 @@
+/** Exercises instructor course-assignment creation against mocked catalog APIs. */
 import { expect, test } from '@playwright/test'
 
 test('instructor creates an assignment by choosing a catalog course and section', async ({ page }) => {

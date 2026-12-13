@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 
+/** Recovery placeholder that clearly reports the current lack of reset-service support. */
 export function ForgotPassword() {
   return (
     <div className="flex min-h-screen flex-col bg-aktif-navy animate-page-fade">

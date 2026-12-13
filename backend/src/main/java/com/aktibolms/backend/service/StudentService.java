@@ -32,7 +32,7 @@ public class StudentService {
     }
 
     /**
-     * Create a new student account.
+     * Creates a student account, rejects duplicate email or student ID, and stores the password as a BCrypt hash.
      */
     public StudentResponse createStudent(StudentRequest request) {
         if (studentRepository.existsByEmail(request.getEmail())) {
@@ -56,7 +56,7 @@ public class StudentService {
     }
 
     /**
-     * Get a student by ID (only active students).
+     * Returns the specified active student.
      */
     @Transactional(readOnly = true)
     public StudentResponse getStudentById(Long id) {
@@ -68,7 +68,7 @@ public class StudentService {
     }
 
     /**
-     * Get all active students, paginated.
+     * Lists active students using the supplied pagination.
      */
     @Transactional(readOnly = true)
     public Page<StudentResponse> getAllStudents(Pageable pageable) {
@@ -77,8 +77,7 @@ public class StudentService {
     }
 
     /**
-     * Update an existing student's profile. Only active students can be updated.
-     * The studentId and email cannot be changed here — use dedicated endpoints if needed.
+     * Updates the specified active student profile and hashes a replacement password when provided.
      */
     public StudentResponse updateStudent(Long id, StudentRequest request) {
         Student student = studentRepository.findById(id)
@@ -116,7 +115,7 @@ public class StudentService {
     }
 
     /**
-     * Deactivate (soft delete) a student account. Sets isActive = false.
+     * Deactivates the student account without deleting it.
      */
     public void deactivateStudent(Long id) {
         Student student = studentRepository.findById(id)

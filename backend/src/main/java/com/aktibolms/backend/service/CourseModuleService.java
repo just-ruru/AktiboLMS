@@ -16,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Application service for course module use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class CourseModuleService {
@@ -33,10 +36,16 @@ public class CourseModuleService {
         this.instructorRepository = instructorRepository;
     }
 
+    /**
+     * Creates a module in the specified course.
+     */
     public CourseModuleResponse createModule(Long courseId, CourseModuleRequest request) {
         return createModule(courseId, request, null);
     }
 
+    /**
+     * Creates a module in the specified course.
+     */
     public CourseModuleResponse createModule(
             Long courseId, CourseModuleRequest request, Long instructorId) {
         Course course = findAvailableCourse(courseId);
@@ -51,6 +60,9 @@ public class CourseModuleService {
         return new CourseModuleResponse(moduleRepository.save(module));
     }
 
+    /**
+     * Lists non-archived modules for the course.
+     */
     @Transactional(readOnly = true)
     public List<CourseModuleResponse> getModules(Long courseId) {
         findAvailableCourse(courseId);
@@ -60,6 +72,9 @@ public class CourseModuleService {
                 .toList();
     }
 
+    /**
+     * Lists published, non-archived modules available to students.
+     */
     @Transactional(readOnly = true)
     public List<CourseModuleResponse> getPublishedModules(Long courseId) {
         Course course = courseRepository.findById(courseId)
@@ -71,6 +86,9 @@ public class CourseModuleService {
                 .toList();
     }
 
+    /**
+     * Lists published, non-archived modules available to students.
+     */
     @Transactional(readOnly = true)
     public List<CourseModuleResponse> getPublishedModules(Long courseId, Long studentId) {
         Course course = courseRepository.findById(courseId)
@@ -85,6 +103,9 @@ public class CourseModuleService {
                 .toList();
     }
 
+    /**
+     * Lists non-archived modules for instructor management.
+     */
     @Transactional(readOnly = true)
     public List<CourseModuleResponse> getManageModules(Long courseId) {
         findAvailableCourse(courseId);
@@ -94,6 +115,9 @@ public class CourseModuleService {
                 .toList();
     }
 
+    /**
+     * Lists non-archived modules for instructor management.
+     */
     @Transactional(readOnly = true)
     public List<CourseModuleResponse> getManageModules(Long courseId, Long instructorId) {
         findAvailableCourse(courseId);
@@ -104,6 +128,9 @@ public class CourseModuleService {
                 .toList();
     }
 
+    /**
+     * Returns the specified non-archived module in the course.
+     */
     @Transactional(readOnly = true)
     public CourseModuleResponse getModule(Long courseId, Long moduleId) {
         Course course = courseRepository.findById(courseId)
@@ -116,6 +143,9 @@ public class CourseModuleService {
         return new CourseModuleResponse(module);
     }
 
+    /**
+     * Updates the specified module in the course.
+     */
     public CourseModuleResponse updateModule(Long courseId, Long moduleId, CourseModuleRequest request) {
         findAvailableCourse(courseId);
         CourseModule module = findAvailableModule(courseId, moduleId);
@@ -125,6 +155,9 @@ public class CourseModuleService {
         return new CourseModuleResponse(moduleRepository.save(module));
     }
 
+    /**
+     * Updates the specified module in the course.
+     */
     public CourseModuleResponse updateModule(
             Long courseId, Long moduleId, CourseModuleRequest request, Long instructorId) {
         findAvailableCourse(courseId);
@@ -134,6 +167,9 @@ public class CourseModuleService {
         return new CourseModuleResponse(moduleRepository.save(module));
     }
 
+    /**
+     * Archives the specified module rather than deleting its learning history.
+     */
     public void archiveModule(Long courseId, Long moduleId) {
         findAvailableCourse(courseId);
         CourseModule module = findAvailableModule(courseId, moduleId);
@@ -142,6 +178,9 @@ public class CourseModuleService {
         moduleRepository.save(module);
     }
 
+    /**
+     * Archives the specified module rather than deleting its learning history.
+     */
     public void archiveModule(Long courseId, Long moduleId, Long instructorId) {
         CourseModule module = findOwnedModule(courseId, moduleId, instructorId);
         module.setPublished(false);
@@ -149,6 +188,9 @@ public class CourseModuleService {
         moduleRepository.save(module);
     }
 
+    /**
+     * Reports whether the instructor owns the specified module in the course.
+     */
     @Transactional(readOnly = true)
     public boolean isOwnedBy(Long courseId, Long moduleId, Long instructorId) {
         return moduleRepository.existsByIdAndCourseIdAndInstructorIdAndIsArchivedFalse(

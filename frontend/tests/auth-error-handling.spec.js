@@ -1,3 +1,4 @@
+/** Verifies that sign-in forms surface API validation failures rather than crashing. */
 import { expect, test } from '@playwright/test'
 
 test('login displays backend error when details are null', async ({ page }) => {

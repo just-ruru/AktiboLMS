@@ -3,6 +3,9 @@ package com.aktibolms.backend.dto.response;
 import com.aktibolms.backend.entity.CourseModule;
 import java.time.LocalDateTime;
 
+/**
+ * Response data exposed by the course module API.
+ */
 public class CourseModuleResponse {
 
     private Long id;

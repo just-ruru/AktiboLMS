@@ -3,6 +3,9 @@ package com.aktibolms.backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing code submission state and its persistence relationships.
+ */
 @Entity
 @Table(name = "code_submissions")
 public class CodeSubmission {

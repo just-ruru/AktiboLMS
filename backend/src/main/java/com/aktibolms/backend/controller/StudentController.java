@@ -44,6 +44,9 @@ public class StudentController {
     @Autowired
     private StudentService studentService;
 
+    /**
+     * Creates a student using the validated request. Via <code>POST /api/students</code>.
+     */
     @Operation(summary = "Create student account", description = "Registers a new student. Student ID and email must be unique.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Student created",
@@ -57,6 +60,9 @@ public class StudentController {
         return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
+    /**
+     * Returns the requested student data. Via <code>GET /api/students/{id}</code>.
+     */
     @Operation(summary = "Get student profile by ID", description = "Returns a single active student's profile. Does not include password.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Student found",
@@ -72,6 +78,9 @@ public class StudentController {
         return ResponseEntity.ok(student);
     }
 
+    /**
+     * Lists student records. Via <code>GET /api/students</code>.
+     */
     @Operation(summary = "List all active students", description = "Returns a paginated list of active students. Default page size is 20, sorted by createdAt descending.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Paginated list of students",
@@ -87,6 +96,9 @@ public class StudentController {
         return ResponseEntity.ok(students);
     }
 
+    /**
+     * Updates the specified student. Via <code>PUT /api/students/{id}</code>.
+     */
     @Operation(summary = "Update student profile", description = "Updates an active student's profile. Password is re-hashed only if a new one is provided.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Student updated",
@@ -104,6 +116,9 @@ public class StudentController {
         return ResponseEntity.ok(updated);
     }
 
+    /**
+     * Deactivates the specified student account without deleting it. Via <code>DELETE /api/students/{id}</code>.
+     */
     @Operation(summary = "Deactivate student account", description = "Soft-deletes a student by setting isActive = false.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Student deactivated"),

@@ -1,9 +1,12 @@
 package com.aktibolms.backend.entity;
 
 import jakarta.persistence.*;
-import com.aktibolms.backend.entity.Instructor;
+// import com.aktibolms.backend.entity.Instructor;
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing course module state and its persistence relationships.
+ */
 @Entity
 @Table(name = "modules")
 public class CourseModule {

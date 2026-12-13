@@ -23,6 +23,10 @@ const SECTIONS = [
   },
 ]
 
+/**
+ * Account-area navigation with an optional contextual guidance panel.
+ * `active` selects a section id; `guidance` may provide `title` and `body`.
+ */
 export function AccountSidebar({ active, guidance }) {
   return (
     <aside className="flex w-full shrink-0 flex-col gap-4 rounded-lg border border-[#dfe5f0] bg-surface-white p-6 lg:h-[748px] lg:w-[288px]">

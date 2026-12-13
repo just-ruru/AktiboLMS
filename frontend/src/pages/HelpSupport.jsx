@@ -40,6 +40,7 @@ const HELP_TOPICS = [
   },
 ]
 
+/** Help center with a single selected topic and only currently supported actions. */
 export function HelpSupport() {
   const [activeTopicId, setActiveTopicId] = useState(HELP_TOPICS[0].id)
   const activeTopic = HELP_TOPICS.find((topic) => topic.id === activeTopicId) ?? HELP_TOPICS[0]

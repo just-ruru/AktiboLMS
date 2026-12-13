@@ -3,6 +3,9 @@ package com.aktibolms.backend.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * Validated request data accepted by the code submission API.
+ */
 public class CodeSubmissionRequest {
     @NotNull private Long studentId;
     @NotBlank private String language;

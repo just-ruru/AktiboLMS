@@ -4,6 +4,7 @@ import { Navbar } from '../components/ui/Navbar'
 import { SiteFooter } from '../components/ui/SiteFooter'
 import { BackendRequestError, backend } from '../lib/backendAdapter'
 
+/** Signs in through the backend adapter and replaces history with the role workspace. */
 export function Login() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')

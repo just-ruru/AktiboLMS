@@ -16,6 +16,9 @@ import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.stream.Collectors;
 
+/**
+ * Application service for progress use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class ProgressService {
@@ -55,6 +58,9 @@ public class ProgressService {
         this.assignmentService = assignmentService;
     }
 
+    /**
+     * Updates the student's progress for the specified module.
+     */
     public ProgressResponse update(Long courseId, Long moduleId, ProgressRequest request) {
         Student student = studentRepository.findById(request.getStudentId())
                 .filter(Student::isActive)
@@ -89,6 +95,9 @@ public class ProgressService {
         return new ProgressResponse(progressRepository.save(progress));
     }
 
+    /**
+     * Lists progress records for the specified student.
+     */
     @Transactional(readOnly = true)
     public List<ProgressResponse> getStudentProgress(Long studentId) {
         if (!studentRepository.existsById(studentId)) {
@@ -98,6 +107,9 @@ public class ProgressService {
                 .stream().map(ProgressResponse::new).toList();
     }
 
+    /**
+     * Returns progress analytics for the specified course and instructor.
+     */
     @Transactional(readOnly = true)
     public Map<String, Object> getCourseAnalytics(Long courseId, Long instructorId) {
         Course course = courseRepository.findById(courseId)

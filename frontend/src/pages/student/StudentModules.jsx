@@ -3,7 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Navbar } from '../../components/ui/Navbar'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { backend } from '../../lib/backendAdapter'
-/** Student course modules and their published content. */
+/**
+ * Student view of enrolled courses and published modules/lessons.
+ * An optional `courseId` query parameter selects the initial course.
+ */
 
 export function StudentModules() {
   const [searchParams] = useSearchParams()
@@ -106,6 +109,7 @@ export function StudentModules() {
       (lessonsByModule[module.id] ?? [])
         .map((lesson) => ({ module, lesson })),
     )[0]
+  // Resume at the first available published lesson, or the first module if it has no lessons.
   const resumeHref = firstLesson
     ? `/courses/lessons?courseId=${selected?.id}&moduleId=${firstLesson.module.id}&lessonId=${firstLesson.lesson.id}`
     : publishedModules[0]

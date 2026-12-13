@@ -1,3 +1,7 @@
+/**
+ * Declares the application routes and the role-based authentication boundaries
+ * shared by student and instructor workspaces.
+ */
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Login } from './pages/Login'
 import { Register } from './pages/Register'
@@ -29,6 +33,7 @@ import './App.css'
 function HomeRoute() {
   const session = getSession()
 
+  // Keep the landing page public, but resume signed-in users in their workspace.
   if (session) {
     return <Navigate to={session.role === 'INSTRUCTOR' ? '/instructor/courses' : '/courses'} replace />
   }
@@ -38,9 +43,11 @@ function HomeRoute() {
 
 function LegacyStudentModulesRoute() {
   const location = useLocation()
+  // Retain query parameters when old course URLs are redirected.
   return <Navigate to={`/courses/modules${location.search}`} replace />
 }
 
+/** Top-level router; unknown paths are handled by the NotFound route. */
 function App() {
   return (
     <BrowserRouter>

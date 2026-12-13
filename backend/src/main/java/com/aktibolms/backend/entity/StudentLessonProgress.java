@@ -4,10 +4,14 @@ import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing student lesson progress state and its persistence relationships.
+ */
 @Entity
 @Table(name = "student_lesson_progress", uniqueConstraints = {
         @UniqueConstraint(name = "uk_student_lesson_progress", columnNames = {"student_id", "lesson_id"})
 })
+
 public class StudentLessonProgress {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

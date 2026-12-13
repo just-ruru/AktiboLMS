@@ -25,6 +25,7 @@ const MONACO_LANGUAGE_MAP = {
  *   minHeight        minimum editor height (css value)
  *   className        extra classes forwarded to the editor container
  *   disabled         whether the editor is read-only
+ * The selected language value must be one of `LANGUAGES`; unknown values use JavaScript.
  */
 export function MonacoCodeEditor({
   value = '',
@@ -47,12 +48,12 @@ export function MonacoCodeEditor({
     editorInstance.focus()
     // Expose editor instance for E2E testing (contenteditable div can't be
     // driven by Playwright's fill()/click() due to Monaco's event interception).
-    if (typeof window !== 'undefined' && window.__monacoEditor === undefined) {
+    if (typeof window !== 'undefined') {
       window.__monacoEditor = editorInstance
     }
   }
 
-  // Sync externally-driven value changes (e.g. initial block content)
+  // Monaco owns its model after mount, so controlled prop updates are applied explicitly.
   useEffect(() => {
     if (!editor || !isMounted.current) return
     const model = editor.getModel()
@@ -102,7 +103,7 @@ export function MonacoCodeEditor({
           defaultLanguage={MONACO_LANGUAGE_MAP[language] || 'javascript'}
           defaultValue={value}
           onChange={onChange ? (newValue) => onChange(newValue) : undefined}
-          editorDidMount={handleEditorDidMount}
+          onMount={handleEditorDidMount}
           theme="vs-dark"
           options={{
             lineNumbers: true,

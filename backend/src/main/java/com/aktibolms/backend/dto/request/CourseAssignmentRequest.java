@@ -4,6 +4,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Positive;
 
+/**
+ * Validated request data accepted by the course assignment API.
+ */
 public class CourseAssignmentRequest {
 
     @Positive

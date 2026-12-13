@@ -4,6 +4,9 @@ import com.aktibolms.backend.entity.Course;
 import com.aktibolms.backend.entity.CourseStatus;
 import java.time.LocalDateTime;
 
+/**
+ * Response data exposed by the course API.
+ */
 public class CourseResponse {
 
     private Long id;

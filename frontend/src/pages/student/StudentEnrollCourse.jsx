@@ -6,7 +6,11 @@ import { Label } from '../../components/ui/Label'
 import { Input } from '../../components/ui/Input'
 import { Button } from '../../components/ui/Button'
 import { backend } from '../../lib/backendAdapter'
-/** Published course catalogue and enrollment flow for students. */
+/**
+ * Published course catalogue and enrollment flow for students.
+ * Course/section data and existing enrollments are loaded together so duplicate
+ * enrollment choices can be filtered before a student confirms.
+ */
 
 export function StudentEnrollCourse() {
   const [courses, setCourses] = useState([])

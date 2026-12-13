@@ -26,6 +26,9 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
 
+/**
+ * Application service for auth use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class AuthService {
@@ -48,6 +51,9 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
+    /**
+     * Authenticates an active student or instructor and returns a role-bearing access token.
+     */
     public AuthResponse login(LoginRequest request) {
         String email = request.getEmail() == null ? "" : request.getEmail().trim();
         Student student = studentRepository.findByEmailIgnoreCase(email)
@@ -78,6 +84,9 @@ public class AuthService {
         return passwordEncoder.matches(rawPassword, storedHash);
     }
 
+    /**
+     * Verifies the current password and stores a BCrypt hash of the replacement password.
+     */
     public Map<String, String> changePassword(String email, String role, ChangePasswordRequest request) {
         if ("STUDENT".equals(role)) {
             Student student = studentRepository.findByEmail(email)
@@ -109,6 +118,10 @@ public class AuthService {
         persistAccount.run();
     }
 
+    /**
+     * Creates a short-lived reset token for a known active account without revealing whether the email is
+     * registered.
+     */
     public Map<String, String> forgotPassword(ForgotPasswordRequest request) {
         Student student = studentRepository.findByEmail(request.getEmail())
                 .filter(Student::isActive).orElse(null);
@@ -130,6 +143,9 @@ public class AuthService {
         return Map.of("message", "If the email is registered, a password reset link has been sent");
     }
 
+    /**
+     * Validates and consumes a non-expired reset token, then stores the new password hash.
+     */
     public Map<String, String> resetPassword(ResetPasswordRequest request) {
         String hash = hash(request.getToken());
         PasswordResetToken token = resetTokenRepository.findByTokenHash(hash)

@@ -16,6 +16,7 @@ import { backend } from '../../lib/backendAdapter'
  *
  * Layout notes: containers use max-width and side-by-side regions stack below the
  * lg breakpoint so the page stays within the viewport at narrow widths.
+ * Loads progress, enrollments, submissions, and quiz attempts for the signed-in student.
  */
 
 export function StudentProgress() {

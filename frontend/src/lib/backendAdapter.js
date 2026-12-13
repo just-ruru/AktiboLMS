@@ -3,6 +3,7 @@
  *
  * The adapter is the frontend's single boundary to the live backend API.
  */
+/** API/transport failure exposing HTTP `status` and normalized `fieldErrors`. */
 export class BackendRequestError extends Error {
   status
   fieldErrors
@@ -48,10 +49,12 @@ function saveSession(session) {
   window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
 }
 
+/** Returns the validated session currently stored for this tab, or null. */
 export function getSession() {
   return readSession()
 }
 
+/** Clear the tab-scoped session; this does not navigate or dispatch an event. */
 export function logout() {
   window.sessionStorage.removeItem(SESSION_KEY)
 }
@@ -66,8 +69,8 @@ function readFieldErrors(payload) {
 
   return Object.fromEntries(Object.entries(details).filter((entry) => typeof entry[1] === 'string'))
 }
-/** Spring `Page` responses wrap the records in `content`. */
 
+/** Spring `Page` responses wrap the records in `content`. */
 function readPageContent(payload) {
   if (Array.isArray(payload)) return payload
 
@@ -80,6 +83,7 @@ function readPageContent(payload) {
   return []
 }
 
+/** Attach the current bearer token and signal a still-current session's 401. */
 async function sendRequest(path, init) {
   const failureMessage = init.failureMessage
   const headers = init.headers
@@ -106,6 +110,7 @@ async function sendRequest(path, init) {
       session &&
       readSession()?.accessToken === session.accessToken
     ) {
+      // Do not clear a newer login if an older in-flight request expires.
       logout()
       window.dispatchEvent(
         new CustomEvent('aktibo:session-expired', {
@@ -870,6 +875,12 @@ async function getCourseEnrollments(courseId) {
   return Array.isArray(payload) ? payload : []
 }
 
+/**
+ * Frontend API contract: methods return parsed records (paged endpoints are
+ * unwrapped to arrays) and throw BackendRequestError for transport/API errors.
+ * Authenticated operations use the current session; student history methods
+ * additionally reject requests for another student's id.
+ */
 export const backend = {
   login,
   logout,

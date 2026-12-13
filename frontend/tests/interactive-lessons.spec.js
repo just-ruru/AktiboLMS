@@ -1,3 +1,7 @@
+/**
+ * Covers instructor lesson-authoring workflows and student execution/progress
+ * across ordered content blocks, including pointer and accessible controls.
+ */
 import { expect, test } from '@playwright/test'
 
 async function openInstructorModuleEditor(page) {
@@ -181,9 +185,42 @@ test('palette blocks can be added without dragging', async ({ page }) => {
   await expect(page.getByLabel('Question')).toBeVisible()
 })
 
+test('instructor can create a code block with Monaco editor content', async ({ page }) => {
+  let createdBlock
+  await openInstructorModuleEditor(page)
+  await page.route('**/api/courses/1/modules/10/blocks', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.fallback()
+      return
+    }
+
+    createdBlock = route.request().postDataJSON()
+    await route.fulfill({
+      json: {
+        ...createdBlock,
+        id: 33,
+        lessonId: 20,
+        published: false,
+      },
+    })
+  })
+
+  await page.getByRole('button', { name: 'Code block' }).click()
+  await page.getByLabel('Activity title').fill('Practice code')
+  await page.waitForFunction(() => !!window.__monacoEditor)
+  await page.evaluate(() => {
+    window.__monacoEditor.setValue('console.log("Instructor default")')
+  })
+  await page.getByRole('button', { name: 'SAVE ACTIVITY' }).click()
+
+  await expect.poll(() => createdBlock?.content).toBe('console.log("Instructor default")')
+  await expect(page.getByText('Practice code').first()).toBeVisible()
+})
+
 test('student can pass a recall check and run lesson code with inline progress', async ({ page }) => {
   let quizPassed = false
   let codeCompleted = false
+  let submittedSource
   await page.addInitScript(() => {
     window.sessionStorage.setItem(
       'aktibo.session',
@@ -259,6 +296,7 @@ test('student can pass a recall check and run lesson code with inline progress',
       pathname === '/api/courses/1/modules/10/submissions' &&
       request.method() === 'POST'
     ) {
+      submittedSource = request.postDataJSON().sourceCode
       codeCompleted = true
       response = {
         status: 'COMPLETED',
@@ -287,9 +325,20 @@ test('student can pass a recall check and run lesson code with inline progress',
   await page.getByRole('button', { name: 'CHECK ANSWERS' }).click()
   await expect(page.getByText('Correct', { exact: true })).toBeVisible()
 
+  await page.waitForFunction(() => !!window.__monacoEditor)
+  await page.evaluate(() => {
+    window.__monacoEditor.setValue('console.log("Student practice")')
+  })
   await page.getByRole('button', { name: 'RUN CODE' }).click()
   await expect(page.getByText('Passed ✓')).toBeVisible()
   await expect(page.getByText('LESSON COMPLETED', { exact: true })).toBeVisible()
+  await expect.poll(() => submittedSource).toBe('console.log("Student practice")')
+
+  await page.reload()
+  await page.waitForFunction(() => !!window.__monacoEditor)
+  await expect
+    .poll(() => page.evaluate(() => window.__monacoEditor.getValue()))
+    .toBe('console.log("Hello, learner!")')
 })
 
 test('palette component buttons show icons', async ({ page }) => {

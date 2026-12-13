@@ -13,6 +13,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Application service for course use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class CourseService {
@@ -30,6 +33,9 @@ public class CourseService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * Creates a course from the supplied request.
+     */
     public CourseResponse createCourse(CourseRequest request) {
         if (courseRepository.existsByCourseCode(request.getCourseCode())) {
             throw new IllegalArgumentException("Course code already exists: " + request.getCourseCode());
@@ -40,28 +46,43 @@ public class CourseService {
         return new CourseResponse(courseRepository.save(course));
     }
 
+    /**
+     * Returns the specified course.
+     */
     @Transactional(readOnly = true)
     public CourseResponse getCourseById(Long id) {
         return new CourseResponse(findPublishedCourse(id));
     }
 
+    /**
+     * Returns course details for instructor management.
+     */
     @Transactional(readOnly = true)
     public CourseResponse getManageCourseById(Long id) {
         return new CourseResponse(findAvailableCourse(id));
     }
 
+    /**
+     * Returns course details for instructor management.
+     */
     @Transactional(readOnly = true)
     public CourseResponse getManageCourseById(Long id, Long instructorId) {
         ensureInstructorAssigned(instructorId, id);
         return new CourseResponse(findAvailableCourse(id));
     }
 
+    /**
+     * Lists courses using the supplied pagination.
+     */
     @Transactional(readOnly = true)
     public Page<CourseResponse> getAllCourses(Pageable pageable) {
         return courseRepository.findByStatusNot(CourseStatus.ARCHIVED, pageable)
                 .map(CourseResponse::new);
     }
 
+    /**
+     * Lists courses assigned to the specified instructor.
+     */
     @Transactional(readOnly = true)
     public Page<CourseResponse> getInstructorCourses(Long instructorId, Pageable pageable) {
         return assignmentRepository.findCoursesForInstructor(
@@ -69,12 +90,18 @@ public class CourseService {
                 .map(CourseResponse::new);
     }
 
+    /**
+     * Lists published courses using the supplied pagination.
+     */
     @Transactional(readOnly = true)
     public Page<CourseResponse> getPublishedCourses(Pageable pageable) {
         return courseRepository.findByStatus(CourseStatus.PUBLISHED, pageable)
                 .map(CourseResponse::new);
     }
 
+    /**
+     * Updates the specified course.
+     */
     public CourseResponse updateCourse(Long id, CourseRequest request) {
         Course course = findAvailableCourse(id);
         if (!course.getCourseCode().equals(request.getCourseCode())
@@ -86,17 +113,26 @@ public class CourseService {
         return new CourseResponse(courseRepository.save(course));
     }
 
+    /**
+     * Updates the specified course.
+     */
     public CourseResponse updateCourse(Long id, CourseRequest request, Long instructorId) {
         ensureInstructorAssigned(instructorId, id);
         return updateCourse(id, request);
     }
 
+    /**
+     * Archives the specified course rather than deleting its history.
+     */
     public void archiveCourse(Long id) {
         Course course = findAvailableCourse(id);
         course.setStatus(CourseStatus.ARCHIVED);
         courseRepository.save(course);
     }
 
+    /**
+     * Archives the specified course rather than deleting its history.
+     */
     public void archiveCourse(Long id, Long instructorId) {
         ensureInstructorAssigned(instructorId, id);
         archiveCourse(id);

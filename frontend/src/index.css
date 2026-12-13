@@ -2,6 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Global theme tokens, resets, motion utilities, and accessibility defaults. */
 /* ── AKTIBO design tokens (CSS variables mirrored from tailwind.config.js) ── */
 :root {
   --aktif-navy: #000e53;

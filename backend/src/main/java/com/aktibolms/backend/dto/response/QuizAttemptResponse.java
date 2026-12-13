@@ -3,6 +3,9 @@ package com.aktibolms.backend.dto.response;
 import com.aktibolms.backend.entity.QuizAttempt;
 import java.time.LocalDateTime;
 
+/**
+ * Response data exposed by the quiz attempt API.
+ */
 public class QuizAttemptResponse {
     private Long attemptId;
     private Long quizId;

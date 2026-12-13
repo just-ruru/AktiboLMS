@@ -4,6 +4,9 @@ import com.aktibolms.backend.entity.ProgressStatus;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+/**
+ * Validated request data accepted by the progress API.
+ */
 public class ProgressRequest {
     @NotNull @Positive private Long studentId;
     @NotNull private ProgressStatus status;

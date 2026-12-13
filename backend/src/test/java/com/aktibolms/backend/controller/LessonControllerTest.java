@@ -29,6 +29,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
 
+/**
+ * Tests for lesson controller, covering its externally observable behavior.
+ */
 class LessonControllerTest {
     private MockMvc mockMvc;
     private LessonService lessonService;
@@ -44,6 +47,9 @@ class LessonControllerTest {
                 .build();
     }
 
+    /**
+     * Verifies create lesson returns created response.
+     */
     @Test
     void createLessonReturnsCreatedResponse() throws Exception {
         when(lessonService.create(eq(8L), eq(3L), any(LessonRequest.class)))
@@ -67,6 +73,9 @@ class LessonControllerTest {
                 .andExpect(jsonPath("$.accessOverride").doesNotExist());
     }
 
+    /**
+     * Verifies lesson read update and delete routes are wired.
+     */
     @Test
     void lessonReadUpdateAndDeleteRoutesAreWired() throws Exception {
         LessonResponse response = lessonResponse();

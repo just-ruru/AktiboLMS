@@ -12,6 +12,9 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.Locale;
 
+/**
+ * Creates and verifies signed JWTs; production secrets must be unique random values of at least 32 bytes.
+ */
 @Service
 public class JwtService {
     private final SecretKey key;
@@ -33,6 +36,9 @@ public class JwtService {
         this.expirationMinutes = expirationMinutes;
     }
 
+    /**
+     * Creates a signed bearer token with subject, role, user ID, issue time, and configured expiry.
+     */
     public String generateToken(String subject, String role, Long userId) {
         Instant now = Instant.now();
         return Jwts.builder()
@@ -45,6 +51,9 @@ public class JwtService {
                 .compact();
     }
 
+    /**
+     * Verifies the token signature and returns its claims; invalid or expired tokens are rejected.
+     */
     public Claims parseToken(String token) {
         return Jwts.parser()
                 .verifyWith(key)

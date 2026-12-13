@@ -23,6 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Seeds sample learning content when enabled. The demo instructor credentials are unsuitable for production.
+ */
 @Component
 @ConditionalOnProperty(name = "app.sample-data.enabled", havingValue = "true", matchIfMissing = true)
 public class SampleCourseDataInitializer implements ApplicationRunner {
@@ -152,6 +155,7 @@ public class SampleCourseDataInitializer implements ApplicationRunner {
         quizRepository.save(quiz);
     }
 
+    /** Supplies the course and lesson content used to seed one sample course. */
     private record SampleCourse(
             String courseCode,
             String courseTitle,

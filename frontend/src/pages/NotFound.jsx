@@ -4,6 +4,7 @@ import { SiteFooter } from '../components/ui/SiteFooter'
 /**
  * Fallback for an unknown address. It keeps the site's shell so a mistyped
  * link still lands somewhere useful instead of a blank page.
+ * No props are required; the page offers links to home and support.
  */
 
 export function NotFound() {

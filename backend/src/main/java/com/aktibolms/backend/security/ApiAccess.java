@@ -9,6 +9,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+/**
+ * Authorization predicates for the authenticated principal; identity-sensitive checks use verified JWT user IDs, never client-supplied identity.
+ */
 @Component("apiAccess")
 public class ApiAccess {
 
@@ -28,6 +31,10 @@ public class ApiAccess {
         this.lessonAccessService = lessonAccessService;
     }
 
+    /**
+     * Returns the positive user ID from verified authentication claims; rejects unauthenticated or incomplete
+     * principals.
+     */
     public Long currentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
@@ -41,6 +48,9 @@ public class ApiAccess {
         throw new AccessDeniedException("A valid authenticated user is required");
     }
 
+    /**
+     * Checks that the requested user ID matches the authenticated JWT user ID.
+     */
     public boolean ownsUser(Long userId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -57,14 +67,23 @@ public class ApiAccess {
         return false;
     }
 
+    /**
+     * Reports whether the authenticated principal has the instructor role.
+     */
     public boolean isInstructor() {
         return hasRole("ROLE_INSTRUCTOR");
     }
 
+    /**
+     * Reports whether the authenticated principal has the student role.
+     */
     public boolean isStudent() {
         return hasRole("ROLE_STUDENT");
     }
 
+    /**
+     * Checks that the authenticated instructor has an active assignment in the course.
+     */
     public boolean handlesCourse(Long courseId) {
         Long instructorId = authenticatedUserIdOrNull();
         return hasRole("ROLE_INSTRUCTOR")
@@ -72,6 +91,9 @@ public class ApiAccess {
                 && assignmentService.isInstructorAssigned(instructorId, courseId);
     }
 
+    /**
+     * Checks that the authenticated instructor owns the active course assignment.
+     */
     public boolean ownsAssignment(Long assignmentId) {
         Long instructorId = authenticatedUserIdOrNull();
         return hasRole("ROLE_INSTRUCTOR")
@@ -79,6 +101,9 @@ public class ApiAccess {
                 && assignmentService.isAssignmentOwnedBy(assignmentId, instructorId);
     }
 
+    /**
+     * Checks that the authenticated instructor owns the module in the course.
+     */
     public boolean ownsModule(Long courseId, Long moduleId) {
         Long instructorId = authenticatedUserIdOrNull();
         return hasRole("ROLE_INSTRUCTOR")
@@ -86,6 +111,9 @@ public class ApiAccess {
                 && moduleService.isOwnedBy(courseId, moduleId, instructorId);
     }
 
+    /**
+     * Checks student role and module access using the authenticated user ID.
+     */
     public boolean canAccessModule(Long courseId, Long moduleId) {
         Long studentId = authenticatedUserIdOrNull();
         return hasRole("ROLE_STUDENT")
@@ -93,6 +121,9 @@ public class ApiAccess {
                 && lessonAccessService.canAccessModule(courseId, moduleId, studentId);
     }
 
+    /**
+     * Checks course enrollment using the authenticated user ID, not a request-supplied student ID.
+     */
     public boolean isEnrolledInCourse(Long courseId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -110,6 +141,9 @@ public class ApiAccess {
         return false;
     }
 
+    /**
+     * Checks section enrollment using the authenticated user ID, not a request-supplied student ID.
+     */
     public boolean isEnrolledInAssignment(Long assignmentId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {

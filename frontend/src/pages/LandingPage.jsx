@@ -328,6 +328,7 @@ function LiveDemo() {
   )
 }
 
+/** Public product overview, including interactive demonstrations and workspace links. */
 export function LandingPage() {
   return (
     <div className="min-h-screen bg-white font-sans text-text-primary animate-page-fade">

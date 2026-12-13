@@ -1,3 +1,4 @@
+/** Verifies session-expiry recovery preserves the interrupted page after re-authentication. */
 import { expect, test } from '@playwright/test'
 
 test('an expired session requires sign-in and returns to the current page', async ({ page }) => {

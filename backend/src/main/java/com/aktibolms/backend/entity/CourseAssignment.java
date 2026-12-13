@@ -3,6 +3,9 @@ package com.aktibolms.backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing course assignment state and its persistence relationships.
+ */
 @Entity
 @Table(name = "course_assignments", uniqueConstraints = {
         @UniqueConstraint(
@@ -10,6 +13,7 @@ import java.time.LocalDateTime;
                 columnNames = {"course_id", "instructor_id", "semester", "academic_year", "section"}
         )
 })
+
 public class CourseAssignment {
 
     @Id

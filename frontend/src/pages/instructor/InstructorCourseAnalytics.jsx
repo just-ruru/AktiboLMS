@@ -7,6 +7,7 @@ import { backend } from '../../lib/backendAdapter'
  * Figma frame 140:506 — "Instructor · Course analytics".
  *
  * Shows instructor-scoped enrollment, module progress, quiz scores, and learner activity.
+ * Reads `courseId` from the query string and ignores stale responses after navigation.
  */
 
 export function InstructorCourseAnalytics() {

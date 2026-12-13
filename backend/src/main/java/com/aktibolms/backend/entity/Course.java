@@ -3,6 +3,9 @@ package com.aktibolms.backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing course state and its persistence relationships.
+ */
 @Entity
 @Table(name = "courses")
 public class Course {

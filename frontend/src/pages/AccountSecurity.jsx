@@ -56,6 +56,7 @@ function validate(values) {
   return errors
 }
 
+/** Password update screen; profile and password changes are persisted by the account API. */
 export function AccountSecurity() {
   const navigate = useNavigate()
 

@@ -9,6 +9,7 @@ import { backend } from '../../lib/backendAdapter'
 const WHITE_BUTTON =
   'h-11 rounded-[9px] border border-[#dfe5f0] bg-surface-white px-[10px] py-[10px] font-display text-[11px] font-bold text-aktif-navy flex items-center justify-center'
 
+/** Development preview for shared dialogs, populated from the live course catalog. */
 export function OverlayPreview() {
   const [formOpen, setFormOpen] = useState(false)
 
@@ -22,6 +23,7 @@ export function OverlayPreview() {
 
   useEffect(() => {
     let active = true
+    // Avoid applying catalog results after this preview screen has unmounted.
     backend
       .getCourses()
       .then((courses) => {

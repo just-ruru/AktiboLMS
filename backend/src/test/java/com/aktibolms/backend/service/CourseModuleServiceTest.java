@@ -47,6 +47,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Tests for course module service, covering its externally observable behavior.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:h2:mem:course-module-tests;DB_CLOSE_DELAY=-1",
@@ -57,6 +60,7 @@ import java.util.UUID;
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "app.jwt.secret=test-secret-test-secret-test-secret-test-secret-test-secret-test-secret"
 })
+
 @ActiveProfiles("test")
 @Transactional
 @DisplayName("Course and module services")
@@ -113,6 +117,9 @@ class CourseModuleServiceTest {
     @Autowired
     private ProgressService progressService;
 
+    /**
+     * Verifies course crud.
+     */
     @Test
     @DisplayName("course CRUD creates, updates, and archives without hard deletion")
     void courseCrud() {
@@ -138,6 +145,9 @@ class CourseModuleServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
+    /**
+     * Verifies course enrollment code.
+     */
     @Test
     @DisplayName("course access code is hashed and required only when enrolling")
     void courseEnrollmentCode() {
@@ -170,6 +180,9 @@ class CourseModuleServiceTest {
         assertThat(enrolled.getCourseId()).isEqualTo(created.getId());
     }
 
+    /**
+     * Verifies required enrollment code validation.
+     */
     @Test
     @DisplayName("required enrollment codes reject blank and too-short values")
     void requiredEnrollmentCodeValidation() {
@@ -187,6 +200,9 @@ class CourseModuleServiceTest {
                 .hasMessageContaining("4 characters");
     }
 
+    /**
+     * Verifies module crud.
+     */
     @Test
     @DisplayName("modules are ordered, reject duplicate sequence, and can be archived")
     void moduleCrud() {
@@ -218,6 +234,9 @@ class CourseModuleServiceTest {
         assertThat(moduleRepository.findById(later.getId()).orElseThrow().isArchived()).isTrue();
     }
 
+    /**
+     * Verifies instructor assignments.
+     */
     @Test
     @DisplayName("course assignments retain term details and can be removed and reactivated")
     void instructorAssignments() {
@@ -247,6 +266,9 @@ class CourseModuleServiceTest {
         assertThat(assignmentRepository.findById(created.getId()).orElseThrow().isActive()).isTrue();
     }
 
+    /**
+     * Verifies instructors have independent sections.
+     */
     @Test
     @DisplayName("different instructors can handle the same course and section label")
     void instructorsHaveIndependentSections() {
@@ -281,6 +303,9 @@ class CourseModuleServiceTest {
                 .containsExactly(courseId);
     }
 
+    /**
+     * Verifies activity publishing visibility.
+     */
     @Test
     @DisplayName("draft activities stay hidden until published with their course and module")
     void activityPublishingVisibility() {
@@ -363,6 +388,9 @@ class CourseModuleServiceTest {
                 .containsEntry("score", 1);
     }
 
+    /**
+     * Verifies lesson crud and publishing visibility.
+     */
     @Test
     @DisplayName("lessons are ordered and controlled by publication status")
     void lessonCrudAndPublishingVisibility() {
@@ -402,6 +430,9 @@ class CourseModuleServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
+    /**
+     * Verifies lesson activities are scoped to their lesson.
+     */
     @Test
     @DisplayName("activities can belong to a lesson and are listed only in its lesson route")
     void lessonActivitiesAreScopedToTheirLesson() {
@@ -478,6 +509,9 @@ class CourseModuleServiceTest {
                 .hasMessageContaining("Lesson not found");
     }
 
+    /**
+     * Verifies activity sequence positions are scoped to lessons.
+     */
     @Test
     @DisplayName("activity sequence positions are scoped to each lesson")
     void activitySequencePositionsAreScopedToLessons() {
@@ -538,6 +572,9 @@ class CourseModuleServiceTest {
                 .hasMessageContaining("sequence order");
     }
 
+    /**
+     * Verifies student modules are scoped to enrolled instructor.
+     */
     @Test
     @DisplayName("students can access only modules owned by their enrolled instructor")
     void studentModulesAreScopedToEnrolledInstructor() {
@@ -586,6 +623,9 @@ class CourseModuleServiceTest {
         assertThat(lessonAccessService.canAccessModule(courseId, legacyModuleId, student.getId())).isFalse();
     }
 
+    /**
+     * Verifies course analytics are scoped to instructor assignments.
+     */
     @Test
     @DisplayName("course analytics report only this instructor's learners and scores")
     void courseAnalyticsAreScopedToInstructorAssignments() {
@@ -654,6 +694,9 @@ class CourseModuleServiceTest {
         assertThat(((Map<?, ?>) learners.get(0)).get("studentId")).isEqualTo(firstStudent.getId());
     }
 
+    /**
+     * Verifies lesson progress does not lock later lessons.
+     */
     @Test
     @DisplayName("lesson completion tracks all activities without locking later published lessons")
     void lessonProgressDoesNotLockLaterLessons() {

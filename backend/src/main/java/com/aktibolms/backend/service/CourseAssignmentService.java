@@ -17,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Application service for course assignment use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class CourseAssignmentService {
@@ -37,6 +40,9 @@ public class CourseAssignmentService {
         this.instructorRepository = instructorRepository;
     }
 
+    /**
+     * Assigns an instructor to a course section.
+     */
     public CourseAssignmentResponse assignInstructor(Long courseId, CourseAssignmentRequest request) {
         Course course = findAvailableCourse(courseId);
         if (request.getInstructorId() == null) {
@@ -76,6 +82,9 @@ public class CourseAssignmentService {
                 });
     }
 
+    /**
+     * Lists active assignments for the specified course.
+     */
     @Transactional(readOnly = true)
     public List<CourseAssignmentResponse> getAssignments(Long courseId) {
         findPublishedCourse(courseId);
@@ -85,6 +94,9 @@ public class CourseAssignmentService {
                 .toList();
     }
 
+    /**
+     * Lists active course assignments.
+     */
     @Transactional(readOnly = true)
     public List<CourseAssignmentResponse> getAllAssignments() {
         return assignmentRepository.findByIsActiveTrueAndCourse_StatusOrderByCreatedAtAsc(CourseStatus.PUBLISHED)
@@ -93,6 +105,9 @@ public class CourseAssignmentService {
                 .toList();
     }
 
+    /**
+     * Lists active course assignments for the specified instructor.
+     */
     @Transactional(readOnly = true)
     public List<CourseAssignmentResponse> getInstructorAssignments(Long instructorId) {
         return assignmentRepository
@@ -103,16 +118,25 @@ public class CourseAssignmentService {
                 .toList();
     }
 
+    /**
+     * Reports whether the instructor has an active assignment in the course.
+     */
     @Transactional(readOnly = true)
     public boolean isInstructorAssigned(Long instructorId, Long courseId) {
         return assignmentRepository.existsByInstructorIdAndCourseIdAndIsActiveTrue(instructorId, courseId);
     }
 
+    /**
+     * Reports whether the instructor owns the active assignment.
+     */
     @Transactional(readOnly = true)
     public boolean isAssignmentOwnedBy(Long assignmentId, Long instructorId) {
         return assignmentRepository.existsByIdAndInstructorIdAndIsActiveTrue(assignmentId, instructorId);
     }
 
+    /**
+     * Returns the active course assignment with the specified ID.
+     */
     @Transactional(readOnly = true)
     public CourseAssignment findActiveAssignment(Long assignmentId) {
         return assignmentRepository.findById(assignmentId)
@@ -121,6 +145,9 @@ public class CourseAssignmentService {
                         "Active course section not found with id: " + assignmentId));
     }
 
+    /**
+     * Lists active assignments for the specified course.
+     */
     @Transactional(readOnly = true)
     public List<CourseAssignment> findActiveAssignments(Long courseId) {
         return assignmentRepository.findByCourseIdAndIsActiveTrueOrderByCreatedAtAsc(courseId);
@@ -139,6 +166,9 @@ public class CourseAssignmentService {
         enrollmentRepository.saveAll(unassignedEnrollments);
     }
 
+    /**
+     * Deactivates the course assignment while preserving its enrollment history.
+     */
     public void removeAssignment(Long courseId, Long assignmentId) {
         findAvailableCourse(courseId);
         CourseAssignment assignment = assignmentRepository
@@ -149,6 +179,9 @@ public class CourseAssignmentService {
         assignmentRepository.save(assignment);
     }
 
+    /**
+     * Deactivates the course assignment while preserving its enrollment history.
+     */
     public void removeAssignment(Long courseId, Long assignmentId, Long instructorId) {
         findAvailableCourse(courseId);
         CourseAssignment assignment = assignmentRepository

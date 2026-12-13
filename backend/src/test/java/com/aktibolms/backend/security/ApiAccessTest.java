@@ -19,6 +19,9 @@ import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests for api access, covering its externally observable behavior.
+ */
 class ApiAccessTest {
 
     private final EnrollmentService enrollmentService = mock(EnrollmentService.class);
@@ -33,6 +36,9 @@ class ApiAccessTest {
         SecurityContextHolder.clearContext();
     }
 
+    /**
+     * Verifies student can own only matching user id.
+     */
     @Test
     void studentCanOwnOnlyMatchingUserId() {
         Claims claims = mock(Claims.class);
@@ -45,6 +51,9 @@ class ApiAccessTest {
         assertFalse(apiAccess.isInstructor());
     }
 
+    /**
+     * Verifies anonymous cannot own resource.
+     */
     @Test
     void anonymousCannotOwnResource() {
         SecurityContextHolder.clearContext();
@@ -52,6 +61,9 @@ class ApiAccessTest {
         assertFalse(apiAccess.ownsUser(42L));
     }
 
+    /**
+     * Verifies student enrolled in course returns true.
+     */
     @Test
     void studentEnrolledInCourseReturnsTrue() {
         Claims claims = mock(Claims.class);
@@ -62,6 +74,9 @@ class ApiAccessTest {
         assertTrue(apiAccess.isEnrolledInCourse(100L));
     }
 
+    /**
+     * Verifies student not enrolled in course returns false.
+     */
     @Test
     void studentNotEnrolledInCourseReturnsFalse() {
         Claims claims = mock(Claims.class);

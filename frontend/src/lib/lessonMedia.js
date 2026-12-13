@@ -1,5 +1,9 @@
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/
 
+/**
+ * Convert IMAGE/VIDEO block content into a safe render descriptor. Returns
+ * `{ kind, source }` for supported HTTP(S) URLs, or null for invalid input.
+ */
 export function getLessonMedia(blockType, content) {
   try {
     const url = new URL(content.trim())

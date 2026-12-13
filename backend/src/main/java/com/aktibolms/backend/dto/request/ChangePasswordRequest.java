@@ -3,6 +3,9 @@ package com.aktibolms.backend.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Validated request data accepted by the change password API.
+ */
 public class ChangePasswordRequest {
     @NotBlank
     @Size(max = 255)

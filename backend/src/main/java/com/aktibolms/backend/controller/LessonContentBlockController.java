@@ -13,6 +13,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * REST endpoints for lesson content block; application services perform the use cases, and security rules enforce
+ * access control.
+ */
 @RestController
 @RequestMapping("/api/courses/{courseId}/modules/{moduleId}")
 public class LessonContentBlockController {
@@ -24,6 +28,10 @@ public class LessonContentBlockController {
         this.apiAccess = apiAccess;
     }
 
+    /**
+     * Creates a lesson content block using the validated request. Via <code>POST
+     * /api/courses/{courseId}/modules/{moduleId}/blocks</code>.
+     */
     @PostMapping("/blocks")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<ContentBlockResponse> create(
@@ -32,6 +40,10 @@ public class LessonContentBlockController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(courseId, moduleId, request));
     }
 
+    /**
+     * Returns the requested lesson content block data. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/blocks</code>.
+     */
     @GetMapping("/blocks")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.canAccessModule(#courseId, #moduleId)")
     public ResponseEntity<List<ContentBlockResponse>> list(
@@ -39,6 +51,10 @@ public class LessonContentBlockController {
         return ResponseEntity.ok(service.listPublished(courseId, moduleId, apiAccess.currentUserId()));
     }
 
+    /**
+     * Lists learning content for instructor management. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/blocks/manage</code>.
+     */
     @GetMapping("/blocks/manage")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<List<ContentBlockResponse>> listForManagement(
@@ -46,6 +62,10 @@ public class LessonContentBlockController {
         return ResponseEntity.ok(service.listForManagement(courseId, moduleId));
     }
 
+    /**
+     * Returns the requested lesson content block data. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}/blocks</code>.
+     */
     @GetMapping("/lessons/{lessonId}/blocks")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId) "
             + "and @apiAccess.canAccessModule(#courseId, #moduleId)")
@@ -55,6 +75,10 @@ public class LessonContentBlockController {
         return ResponseEntity.ok(service.listPublishedForLesson(courseId, moduleId, lessonId, studentId));
     }
 
+    /**
+     * Lists lesson content block records for instructor management. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}/blocks/manage</code>.
+     */
     @GetMapping("/lessons/{lessonId}/blocks/manage")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<List<ContentBlockResponse>> listForLessonManagement(
@@ -62,6 +86,10 @@ public class LessonContentBlockController {
         return ResponseEntity.ok(service.listForLessonManagement(courseId, moduleId, lessonId));
     }
 
+    /**
+     * Returns the requested lesson content block data. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/blocks/{blockId}</code>.
+     */
     @GetMapping("/blocks/{blockId}")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId) "
             + "and @apiAccess.canAccessModule(#courseId, #moduleId)")
@@ -71,6 +99,10 @@ public class LessonContentBlockController {
         return ResponseEntity.ok(service.get(courseId, moduleId, blockId, studentId));
     }
 
+    /**
+     * Updates the specified lesson content block. Via <code>PUT
+     * /api/courses/{courseId}/modules/{moduleId}/blocks/{blockId}</code>.
+     */
     @PutMapping("/blocks/{blockId}")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<ContentBlockResponse> update(
@@ -79,6 +111,10 @@ public class LessonContentBlockController {
         return ResponseEntity.ok(service.update(courseId, moduleId, blockId, request));
     }
 
+    /**
+     * Removes the specified lesson content block through its lifecycle rules. Via <code>DELETE
+     * /api/courses/{courseId}/modules/{moduleId}/blocks/{blockId}</code>.
+     */
     @DeleteMapping("/blocks/{blockId}")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<Map<String, String>> delete(

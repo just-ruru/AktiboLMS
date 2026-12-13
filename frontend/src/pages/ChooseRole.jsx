@@ -24,6 +24,7 @@ const ROLE_CHOICES = [
   },
 ]
 
+/** Public role-selection landing screen; account routes remain protected by RequireAuth. */
 export function ChooseRole() {
   const navigate = useNavigate()
 

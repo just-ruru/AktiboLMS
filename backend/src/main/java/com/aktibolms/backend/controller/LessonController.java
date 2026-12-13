@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * REST endpoints for lesson; application services perform the use cases, and security rules enforce access
+ * control.
+ */
 @RestController
 @RequestMapping("/api/courses/{courseId}/modules/{moduleId}/lessons")
 public class LessonController {
@@ -21,6 +25,10 @@ public class LessonController {
         this.lessonService = lessonService;
     }
 
+    /**
+     * Creates a lesson using the validated request. Via <code>POST
+     * /api/courses/{courseId}/modules/{moduleId}/lessons</code>.
+     */
     @PostMapping
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<LessonResponse> create(
@@ -31,6 +39,10 @@ public class LessonController {
                 .body(lessonService.create(courseId, moduleId, request));
     }
 
+    /**
+     * Lists published learning content available to the specified student. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/lessons</code>.
+     */
     @GetMapping
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId) "
             + "and @apiAccess.canAccessModule(#courseId, #moduleId)")
@@ -39,6 +51,10 @@ public class LessonController {
         return ResponseEntity.ok(lessonService.listPublished(courseId, moduleId, studentId));
     }
 
+    /**
+     * Lists learning content for instructor management. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/lessons/manage</code>.
+     */
     @GetMapping("/manage")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<List<LessonResponse>> listForManagement(
@@ -46,6 +62,10 @@ public class LessonController {
         return ResponseEntity.ok(lessonService.listForManagement(courseId, moduleId));
     }
 
+    /**
+     * Returns the requested published learning content after applying student access rules. Via <code>GET
+     * /api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}</code>.
+     */
     @GetMapping("/{lessonId}")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId) "
             + "and @apiAccess.canAccessModule(#courseId, #moduleId)")
@@ -55,6 +75,10 @@ public class LessonController {
         return ResponseEntity.ok(lessonService.getPublished(courseId, moduleId, lessonId, studentId));
     }
 
+    /**
+     * Updates the specified lesson. Via <code>PUT
+     * /api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}</code>.
+     */
     @PutMapping("/{lessonId}")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<LessonResponse> update(
@@ -65,6 +89,10 @@ public class LessonController {
         return ResponseEntity.ok(lessonService.update(courseId, moduleId, lessonId, request));
     }
 
+    /**
+     * Removes the specified lesson through its lifecycle rules. Via <code>DELETE
+     * /api/courses/{courseId}/modules/{moduleId}/lessons/{lessonId}</code>.
+     */
     @DeleteMapping("/{lessonId}")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsModule(#courseId, #moduleId)")
     public ResponseEntity<Map<String, String>> delete(

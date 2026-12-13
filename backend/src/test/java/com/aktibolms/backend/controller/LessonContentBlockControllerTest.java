@@ -13,6 +13,9 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Tests for lesson content block controller, covering its externally observable behavior.
+ */
 class LessonContentBlockControllerTest {
 
     private MockMvc mockMvc;
@@ -27,6 +30,9 @@ class LessonContentBlockControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(new LessonContentBlockController(service, apiAccess)).build();
     }
 
+    /**
+     * Verifies lesson content routes are mapped outside the legacy blocks path.
+     */
     @Test
     void lessonContentRoutesAreMappedOutsideTheLegacyBlocksPath() throws Exception {
         when(service.listPublishedForLesson(8L, 3L, 5L, 14L)).thenReturn(java.util.List.of());

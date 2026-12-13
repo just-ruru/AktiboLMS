@@ -3,6 +3,9 @@ package com.aktibolms.backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing quiz attempt state and its persistence relationships.
+ */
 @Entity
 @Table(name = "quiz_attempts")
 public class QuizAttempt {

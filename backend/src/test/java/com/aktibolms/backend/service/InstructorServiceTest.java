@@ -18,12 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Tests for {@link InstructorService}.
- *
- * Uses an embedded database (H2) so no MySQL instance is required to run these tests.
- *
- * Note: Spring Boot 4.1.2 removed {@code @DataJpaTest} and {@code @MockBean}; we use
- * {@code @SpringBootTest} with the {@code test} profile (H2) instead.
+ * Tests for instructor service, covering its externally observable behavior.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("test")
@@ -55,6 +50,9 @@ class InstructorServiceTest {
         return request;
     }
 
+    /**
+     * Verifies create instructor_success.
+     */
     @Test
     @DisplayName("createInstructor should persist and return a response without password")
     void createInstructor_success() {
@@ -67,6 +65,9 @@ class InstructorServiceTest {
         assertThat(response.getCreatedAt()).isNotNull();
     }
 
+    /**
+     * Verifies create instructor_hashes password.
+     */
     @Test
     @DisplayName("createInstructor should hash the password before storing")
     void createInstructor_hashesPassword() {
@@ -77,6 +78,9 @@ class InstructorServiceTest {
         assertThat(passwordEncoder.matches("password123", saved.getPassword())).isTrue();
     }
 
+    /**
+     * Verifies create instructor_duplicate email.
+     */
     @Test
     @DisplayName("createInstructor should reject duplicate email")
     void createInstructor_duplicateEmail() {
@@ -90,6 +94,9 @@ class InstructorServiceTest {
                 .hasMessageContaining("already registered");
     }
 
+    /**
+     * Verifies create instructor_duplicate instructor id.
+     */
     @Test
     @DisplayName("createInstructor should reject duplicate instructorId")
     void createInstructor_duplicateInstructorId() {
@@ -103,6 +110,9 @@ class InstructorServiceTest {
                 .hasMessageContaining("already exists");
     }
 
+    /**
+     * Verifies get instructor by id_active instructor.
+     */
     @Test
     @DisplayName("getInstructorById should return active instructor")
     void getInstructorById_activeInstructor() {
@@ -117,6 +127,9 @@ class InstructorServiceTest {
         assertThat(response.isActive()).isTrue();
     }
 
+    /**
+     * Verifies get instructor by id_inactive instructor.
+     */
     @Test
     @DisplayName("getInstructorById should throw when instructor is inactive")
     void getInstructorById_inactiveInstructor() {
@@ -131,6 +144,9 @@ class InstructorServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
+    /**
+     * Verifies get instructor by id_not found.
+     */
     @Test
     @DisplayName("getInstructorById should throw when instructor does not exist")
     void getInstructorById_notFound() {
@@ -138,6 +154,9 @@ class InstructorServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
+    /**
+     * Verifies update instructor_success.
+     */
     @Test
     @DisplayName("updateInstructor should update profile fields")
     void updateInstructor_success() {
@@ -157,6 +176,9 @@ class InstructorServiceTest {
         assertThat(response.getEmail()).isEqualTo("maria@example.com");
     }
 
+    /**
+     * Verifies update instructor_new password.
+     */
     @Test
     @DisplayName("updateInstructor should re-hash password when a new one is provided")
     void updateInstructor_newPassword() {
@@ -175,6 +197,9 @@ class InstructorServiceTest {
         assertThat(passwordEncoder.matches("oldPassword", refreshed.getPassword())).isFalse();
     }
 
+    /**
+     * Verifies deactivate instructor_success.
+     */
     @Test
     @DisplayName("deactivateInstructor should set isActive to false")
     void deactivateInstructor_success() {

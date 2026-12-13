@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef } from 'react'
  * and it carries role="dialog" + aria-modal="true" + an accessible name.
  *
  * The owning account page clears the active session after confirmation.
+ * Props: `open` controls visibility; `onClose` dismisses; `onLogout` confirms.
  */
 
 export function ConfirmLogoutDialog({ open, onClose, onLogout }) {

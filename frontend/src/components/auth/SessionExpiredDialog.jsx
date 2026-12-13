@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { backend, BackendRequestError } from '../../lib/backendAdapter'
 
+/**
+ * Re-authenticates after the adapter broadcasts an expired session, returning
+ * to the interrupted URL only when the same account signs back in.
+ */
 export function SessionExpiredDialog() {
   const location = useLocation()
   const locationRef = useRef(location)
@@ -25,6 +29,7 @@ export function SessionExpiredDialog() {
         userId: event.detail?.userId ?? null,
         returnTo: `${currentLocation.pathname}${currentLocation.search}${currentLocation.hash}`,
       })
+      // Remember the original identity separately because the email field is editable.
       setPassword('')
       setError('')
     }
@@ -55,6 +60,7 @@ export function SessionExpiredDialog() {
           : !expiredSession.originalEmail ||
             session.user.email?.toLowerCase() === expiredSession.originalEmail.toLowerCase()
 
+      // Reload the interrupted route only for the same account; another login starts at its home.
       window.location.assign(matchesAccount ? expiredSession.returnTo : home)
     } catch (cause) {
       setError(

@@ -3,6 +3,9 @@ package com.aktibolms.backend.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Validated request data accepted by the reset password API.
+ */
 public class ResetPasswordRequest {
     @NotBlank private String token;
     @NotBlank @Size(min = 6, max = 255) private String newPassword;

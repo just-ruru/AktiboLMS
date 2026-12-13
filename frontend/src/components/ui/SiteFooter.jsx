@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 
+/** Shared page footer with configurable account label and destination. */
 export function SiteFooter({ accountLabel = 'Log in', accountPath = '/login' }) {
   const links = [
     {

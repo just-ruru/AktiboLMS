@@ -1,3 +1,4 @@
+/** Covers student enrollment and course-card filtering for assigned sections. */
 import { expect, test } from '@playwright/test'
 
 test('student can enroll in a specific published course section', async ({

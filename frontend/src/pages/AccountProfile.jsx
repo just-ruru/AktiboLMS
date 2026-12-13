@@ -20,9 +20,11 @@ const INSTRUCTOR_DETAILS = [
   [{ label: 'Email address', valueKey: 'email' }],
 ]
 
+/** Loads the signed-in user's profile and presents role-specific account details. */
 export function AccountProfile() {
   const navigate = useNavigate()
   const location = useLocation()
+  // The shared profile route also serves instructors under their distinct URL.
   const isInstructor = location.pathname.includes('/instructor/')
 
   const [profile, setProfile] = useState(null)

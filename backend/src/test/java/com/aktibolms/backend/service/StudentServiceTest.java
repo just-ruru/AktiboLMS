@@ -18,12 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Tests for {@link StudentService}.
- *
- * Uses an embedded database (H2) so no MySQL instance is required to run these tests.
- *
- * Note: Spring Boot 4.1.2 removed {@code @DataJpaTest} and {@code @MockBean}; we use
- * {@code @SpringBootTest} with the {@code test} profile (H2) instead.
+ * Tests for student service, covering its externally observable behavior.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("test")
@@ -55,6 +50,9 @@ class StudentServiceTest {
         return request;
     }
 
+    /**
+     * Verifies create student_success.
+     */
     @Test
     @DisplayName("createStudent should persist and return a response without password")
     void createStudent_success() {
@@ -67,6 +65,9 @@ class StudentServiceTest {
         assertThat(response.getCreatedAt()).isNotNull();
     }
 
+    /**
+     * Verifies create student_hashes password.
+     */
     @Test
     @DisplayName("createStudent should hash the password before storing")
     void createStudent_hashesPassword() {
@@ -77,6 +78,9 @@ class StudentServiceTest {
         assertThat(passwordEncoder.matches("password123", saved.getPassword())).isTrue();
     }
 
+    /**
+     * Verifies create student_duplicate email.
+     */
     @Test
     @DisplayName("createStudent should reject duplicate email")
     void createStudent_duplicateEmail() {
@@ -90,6 +94,9 @@ class StudentServiceTest {
                 .hasMessageContaining("already registered");
     }
 
+    /**
+     * Verifies create student_duplicate student id.
+     */
     @Test
     @DisplayName("createStudent should reject duplicate studentId")
     void createStudent_duplicateStudentId() {
@@ -103,6 +110,9 @@ class StudentServiceTest {
                 .hasMessageContaining("already exists");
     }
 
+    /**
+     * Verifies get student by id_active student.
+     */
     @Test
     @DisplayName("getStudentById should return active student")
     void getStudentById_activeStudent() {
@@ -117,6 +127,9 @@ class StudentServiceTest {
         assertThat(response.isActive()).isTrue();
     }
 
+    /**
+     * Verifies get student by id_inactive student.
+     */
     @Test
     @DisplayName("getStudentById should throw when student is inactive")
     void getStudentById_inactiveStudent() {
@@ -131,6 +144,9 @@ class StudentServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
+    /**
+     * Verifies get student by id_not found.
+     */
     @Test
     @DisplayName("getStudentById should throw when student does not exist")
     void getStudentById_notFound() {
@@ -138,6 +154,9 @@ class StudentServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
+    /**
+     * Verifies update student_success.
+     */
     @Test
     @DisplayName("updateStudent should update profile fields")
     void updateStudent_success() {
@@ -157,6 +176,9 @@ class StudentServiceTest {
         assertThat(response.getEmail()).isEqualTo("juan@example.com");
     }
 
+    /**
+     * Verifies update student_new password.
+     */
     @Test
     @DisplayName("updateStudent should re-hash password when a new one is provided")
     void updateStudent_newPassword() {
@@ -175,6 +197,9 @@ class StudentServiceTest {
         assertThat(passwordEncoder.matches("oldPassword", refreshed.getPassword())).isFalse();
     }
 
+    /**
+     * Verifies deactivate student_success.
+     */
     @Test
     @DisplayName("deactivateStudent should set isActive to false")
     void deactivateStudent_success() {

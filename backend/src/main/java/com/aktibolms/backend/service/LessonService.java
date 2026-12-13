@@ -14,6 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Application service for lesson use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class LessonService {
@@ -30,6 +33,9 @@ public class LessonService {
         this.accessService = accessService;
     }
 
+    /**
+     * Creates a lesson in the specified course module.
+     */
     public LessonResponse create(Long courseId, Long moduleId, LessonRequest request) {
         CourseModule module = findModule(courseId, moduleId);
         ensureSequenceAvailable(moduleId, request.getSequenceOrder(), null);
@@ -39,6 +45,9 @@ public class LessonService {
         return new LessonResponse(lessonRepository.save(lesson));
     }
 
+    /**
+     * Lists published lessons for the specified module.
+     */
     @Transactional(readOnly = true)
     public List<LessonResponse> listPublished(Long courseId, Long moduleId) {
         CourseModule module = findModule(courseId, moduleId);
@@ -47,6 +56,9 @@ public class LessonService {
                 .stream().map(LessonResponse::new).toList();
     }
 
+    /**
+     * Lists published lessons for the specified module.
+     */
     @Transactional(readOnly = true)
     public List<LessonResponse> listPublished(Long courseId, Long moduleId, Long studentId) {
         CourseModule module = findModule(courseId, moduleId);
@@ -58,6 +70,9 @@ public class LessonService {
                 .toList();
     }
 
+    /**
+     * Lists lessons in the module for instructor management.
+     */
     @Transactional(readOnly = true)
     public List<LessonResponse> listForManagement(Long courseId, Long moduleId) {
         findModule(courseId, moduleId);
@@ -65,6 +80,9 @@ public class LessonService {
                 .stream().map(LessonResponse::new).toList();
     }
 
+    /**
+     * Returns the specified published lesson when student access rules are met.
+     */
     @Transactional(readOnly = true)
     public LessonResponse getPublished(Long courseId, Long moduleId, Long lessonId) {
         CourseModule module = findModule(courseId, moduleId);
@@ -76,6 +94,9 @@ public class LessonService {
         return new LessonResponse(lesson);
     }
 
+    /**
+     * Returns the specified published lesson when student access rules are met.
+     */
     @Transactional(readOnly = true)
     public LessonResponse getPublished(Long courseId, Long moduleId, Long lessonId, Long studentId) {
         Lesson lesson = accessService.findPublishedLesson(courseId, moduleId, lessonId);
@@ -83,6 +104,9 @@ public class LessonService {
         return new LessonResponse(lesson);
     }
 
+    /**
+     * Updates the specified lesson.
+     */
     public LessonResponse update(Long courseId, Long moduleId, Long lessonId, LessonRequest request) {
         findModule(courseId, moduleId);
         Lesson lesson = findLesson(moduleId, lessonId);
@@ -91,6 +115,9 @@ public class LessonService {
         return new LessonResponse(lessonRepository.save(lesson));
     }
 
+    /**
+     * Removes the lesson through the applicable lifecycle rules.
+     */
     public void delete(Long courseId, Long moduleId, Long lessonId) {
         findModule(courseId, moduleId);
         lessonRepository.delete(findLesson(moduleId, lessonId));

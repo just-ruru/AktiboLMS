@@ -4,6 +4,9 @@ import com.aktibolms.backend.entity.Lesson;
 
 import java.time.LocalDateTime;
 
+/**
+ * Response data exposed by the lesson API.
+ */
 public class LessonResponse {
     private Long id;
     private Long moduleId;

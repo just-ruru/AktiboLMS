@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom'
  * content. Publishing uses create/update/deleteCourse, but no course is ready
  * to publish here, so the screen renders its Figma shape without inventing
  * course records.
+ * This presentation-only page accepts no props and performs no publish action.
  */
 
 export function InstructorPublishReview() {

@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Validated request data accepted by the content block API.
+ */
 public class ContentBlockRequest {
     @NotNull private ContentBlockType blockType;
     @Size(max = 200) private String title;

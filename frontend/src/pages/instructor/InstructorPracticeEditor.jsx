@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom'
  * and answer-options editing, feedback configuration, SAVE QUESTION action)
  * with neutral content. The backend has no practice-question endpoint, so the
  * editor regions render their Figma shape without inventing question records.
+ * This presentation-only page accepts no props and does not persist edits.
  */
 
 export function InstructorPracticeEditor() {

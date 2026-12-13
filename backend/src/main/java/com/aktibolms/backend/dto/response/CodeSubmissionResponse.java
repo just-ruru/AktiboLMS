@@ -4,6 +4,9 @@ import com.aktibolms.backend.entity.CodeSubmission;
 import com.aktibolms.backend.entity.CodeSubmissionStatus;
 import java.time.LocalDateTime;
 
+/**
+ * Response data exposed by the code submission API.
+ */
 public class CodeSubmissionResponse {
     private Long id;
     private CodeSubmissionStatus status;

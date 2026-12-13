@@ -19,6 +19,10 @@ import com.aktibolms.backend.security.ApiAccess;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * REST endpoints for course; application services perform the use cases, and security rules enforce access
+ * control.
+ */
 @RestController
 @RequestMapping("/api/courses")
 public class CourseController {
@@ -36,17 +40,26 @@ public class CourseController {
         this.apiAccess = apiAccess;
     }
 
+    /**
+     * Returns the requested course data. Via <code>GET /api/courses/{courseId}</code>.
+     */
     @GetMapping("/{courseId}")
     public ResponseEntity<CourseResponse> getCourse(@PathVariable Long courseId) {
         return ResponseEntity.ok(courseService.getCourseById(courseId));
     }
 
+    /**
+     * Returns course details for instructor management. Via <code>GET /api/courses/manage/{courseId}</code>.
+     */
     @GetMapping("/manage/{courseId}")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<CourseResponse> getCourseForManagement(@PathVariable Long courseId) {
         return ResponseEntity.ok(courseService.getManageCourseById(courseId, apiAccess.currentUserId()));
     }
 
+    /**
+     * Lists course records for instructor management. Via <code>GET /api/courses/manage</code>.
+     */
     @GetMapping("/manage")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<Page<CourseResponse>> getCoursesForManagement(
@@ -55,6 +68,9 @@ public class CourseController {
         return ResponseEntity.ok(courseService.getInstructorCourses(apiAccess.currentUserId(), pageable));
     }
 
+    /**
+     * Lists course records. Via <code>GET /api/courses</code>.
+     */
     @GetMapping
     public ResponseEntity<Page<CourseResponse>> getCourses(
             @PageableDefault(size = 20, sort = "createdAt",
@@ -62,6 +78,9 @@ public class CourseController {
         return ResponseEntity.ok(courseService.getPublishedCourses(pageable));
     }
 
+    /**
+     * Updates the specified course. Via <code>PUT /api/courses/{courseId}</code>.
+     */
     @PutMapping("/{courseId}")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<CourseResponse> updateCourse(
@@ -69,6 +88,9 @@ public class CourseController {
         return ResponseEntity.ok(courseService.updateCourse(courseId, request, apiAccess.currentUserId()));
     }
 
+    /**
+     * Archives the specified course while preserving its history. Via <code>DELETE /api/courses/{courseId}</code>.
+     */
     @DeleteMapping("/{courseId}")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<Map<String, String>> archiveCourse(@PathVariable Long courseId) {
@@ -76,6 +98,9 @@ public class CourseController {
         return ResponseEntity.ok(Map.of("message", "Course archived successfully", "id", courseId.toString()));
     }
 
+    /**
+     * Assigns an instructor to the specified course. Via <code>POST /api/courses/{courseId}/assignments</code>.
+     */
     @PostMapping("/{courseId}/assignments")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<CourseAssignmentResponse> assignInstructor(
@@ -86,11 +111,18 @@ public class CourseController {
                 .body(assignmentService.assignInstructor(courseId, request));
     }
 
+    /**
+     * Lists assignments for the specified course. Via <code>GET /api/courses/{courseId}/assignments</code>.
+     */
     @GetMapping("/{courseId}/assignments")
     public ResponseEntity<List<CourseAssignmentResponse>> getAssignments(@PathVariable Long courseId) {
         return ResponseEntity.ok(assignmentService.getAssignments(courseId));
     }
 
+    /**
+     * Removes the specified course through its lifecycle rules. Via <code>DELETE
+     * /api/courses/{courseId}/assignments/{assignmentId}</code>.
+     */
     @DeleteMapping("/{courseId}/assignments/{assignmentId}")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.ownsAssignment(#assignmentId)")
     public ResponseEntity<Map<String, String>> removeAssignment(
@@ -102,17 +134,28 @@ public class CourseController {
         ));
     }
 
+    /**
+     * Lists active course assignments. Via <code>GET /api/courses/assignments</code>.
+     */
     @GetMapping("/assignments")
     public ResponseEntity<List<CourseAssignmentResponse>> getAllAssignments() {
         return ResponseEntity.ok(assignmentService.getAllAssignments());
     }
 
+    /**
+     * Lists active course assignments belonging to the authenticated instructor. Via <code>GET
+     * /api/courses/assignments/mine</code>.
+     */
     @GetMapping("/assignments/mine")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<List<CourseAssignmentResponse>> getMyAssignments() {
         return ResponseEntity.ok(assignmentService.getInstructorAssignments(apiAccess.currentUserId()));
     }
 
+    /**
+     * Provides the compatibility endpoint for assigning an instructor to a course. Via <code>POST
+     * /api/courses/assignments</code>.
+     */
     @PostMapping("/assignments")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<CourseAssignmentResponse> assignInstructorCompat(
@@ -128,6 +171,9 @@ public class CourseController {
                 .body(assignmentService.assignInstructor(courseId, request));
     }
 
+    /**
+     * Deactivates the specified assignment while preserving its enrollment history. Via <code>DELETE /api/courses/assignments</code>.
+     */
     @DeleteMapping("/assignments")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public ResponseEntity<Map<String, String>> removeAssignmentCompat(

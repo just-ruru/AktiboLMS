@@ -1,3 +1,4 @@
+/** Shared form label; native label attributes (including `htmlFor`) are forwarded. */
 export function Label({ children, className = '', ...props }) {
   return (
     <label

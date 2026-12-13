@@ -32,7 +32,8 @@ public class InstructorService {
     }
 
     /**
-     * Create a new instructor profile/account.
+     * Creates an instructor account, rejects duplicate email or instructor ID, and stores the password as a BCrypt
+     * hash.
      */
     public InstructorResponse createInstructor(InstructorRequest request) {
         if (instructorRepository.existsByEmail(request.getEmail())) {
@@ -56,7 +57,7 @@ public class InstructorService {
     }
 
     /**
-     * Get an instructor by ID (only active instructors).
+     * Returns the specified active instructor.
      */
     @Transactional(readOnly = true)
     public InstructorResponse getInstructorById(Long id) {
@@ -68,7 +69,7 @@ public class InstructorService {
     }
 
     /**
-     * Get all active instructors, paginated.
+     * Lists active instructors using the supplied pagination.
      */
     @Transactional(readOnly = true)
     public Page<InstructorResponse> getAllInstructors(Pageable pageable) {
@@ -77,7 +78,7 @@ public class InstructorService {
     }
 
     /**
-     * Update an existing instructor's profile. Only active instructors can be updated.
+     * Updates the specified active instructor and hashes a replacement password when provided.
      */
     public InstructorResponse updateInstructor(Long id, InstructorRequest request) {
         Instructor instructor = instructorRepository.findById(id)
@@ -112,7 +113,7 @@ public class InstructorService {
     }
 
     /**
-     * Deactivate (soft delete) an instructor account. Sets isActive = false.
+     * Deactivates the instructor account without deleting it.
      */
     public void deactivateInstructor(Long id) {
         Instructor instructor = instructorRepository.findById(id)

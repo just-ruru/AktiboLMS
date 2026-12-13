@@ -14,6 +14,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Normalizes sequence numbers across lesson content blocks and quizzes in one transaction, using deterministic ordering to resolve collisions.
+ */
 @Component
 public class ActivitySequenceSchemaMigration implements ApplicationRunner {
     private static final String TABLE_NAME = "lesson_content_blocks";
@@ -139,5 +142,6 @@ public class ActivitySequenceSchemaMigration implements ApplicationRunner {
         return false;
     }
 
+    /** Identifies an activity and its sequence position while normalizing lesson ordering. */
     private record ActivitySequence(String tableName, long id, int sequenceOrder) {}
 }

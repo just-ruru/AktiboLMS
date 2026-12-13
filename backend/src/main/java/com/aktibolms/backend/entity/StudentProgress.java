@@ -3,10 +3,14 @@ package com.aktibolms.backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing student progress state and its persistence relationships.
+ */
 @Entity
 @Table(name = "student_progress", uniqueConstraints = {
     @UniqueConstraint(name = "uk_progress_student_module", columnNames = {"student_id", "module_id"})
 })
+
 public class StudentProgress {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

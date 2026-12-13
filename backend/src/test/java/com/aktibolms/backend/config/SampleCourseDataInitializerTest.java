@@ -17,6 +17,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Tests for sample course data initializer, covering its externally observable behavior.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:h2:mem:sample-course-tests;DB_CLOSE_DELAY=-1",
@@ -28,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "app.sample-data.enabled=true",
         "app.jwt.secret=test-secret-test-secret-test-secret-test-secret-test-secret-test-secret"
 })
+
 class SampleCourseDataInitializerTest {
 
     @Autowired
@@ -48,6 +52,9 @@ class SampleCourseDataInitializerTest {
     @Autowired
     private SampleCourseDataInitializer initializer;
 
+    /**
+     * Verifies seeds published sample courses and is idempotent.
+     */
     @Test
     void seedsPublishedSampleCoursesAndIsIdempotent() throws Exception {
         List<String> expectedCodes = List.of("CSIT001", "CSIT002", "CSIT003");

@@ -3,10 +3,14 @@ package com.aktibolms.backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing course enrollment state and its persistence relationships.
+ */
 @Entity
 @Table(name = "course_enrollments", uniqueConstraints = {
     @UniqueConstraint(name = "uk_enrollment_student_assignment", columnNames = {"student_id", "assignment_id"})
 })
+
 public class CourseEnrollment {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

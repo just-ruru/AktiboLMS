@@ -14,6 +14,7 @@ const VARIANTS = {
     'bg-state-danger border border-state-danger border-solid text-text-inverse hover:bg-[#ff4044] active:bg-[#e83a3d] transition-colors duration-200',
 }
 
+/** Native button with shared variant/size styling; remaining props pass through. */
 export function Button({
   variant = 'primary',
   size = 'default',

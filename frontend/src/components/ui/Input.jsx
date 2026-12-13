@@ -1,3 +1,8 @@
+/**
+ * Styled native input with optional label/error text; pass a matching `id`
+ * when using `label`; `inputSize` selects default/auth/register height, and
+ * native input props are forwarded to the control.
+ */
 export function Input({
   label,
   error,

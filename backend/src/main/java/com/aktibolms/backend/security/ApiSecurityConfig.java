@@ -20,11 +20,18 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * Stateless HTTP security rules; only explicitly permitted routes bypass authentication, and all other
+ * requests require JWT authentication.
+ */
 @Configuration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableMethodSecurity
 public class ApiSecurityConfig {
 
+    /**
+     * Configures stateless JWT authentication, public routes, CORS, and authorization for all remaining requests.
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {

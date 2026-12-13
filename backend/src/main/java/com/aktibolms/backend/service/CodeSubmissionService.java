@@ -18,6 +18,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Application service for code submission use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class CodeSubmissionService {
@@ -53,6 +56,9 @@ public class CodeSubmissionService {
         this.lessonProgressService = lessonProgressService;
     }
 
+    /**
+     * Records the student's code submission for the specified course module.
+     */
     public CodeSubmissionResponse submit(Long courseId, Long moduleId,
                                          CodeSubmissionRequest request) {
         Student student = studentRepository.findById(request.getStudentId())
@@ -132,6 +138,9 @@ public class CodeSubmissionService {
         return new CodeSubmissionResponse(saved);
     }
 
+    /**
+     * Lists code submissions belonging to the specified student.
+     */
     @Transactional(readOnly = true)
     public List<CodeSubmissionResponse> getStudentSubmissions(Long studentId) {
         if (!studentRepository.existsById(studentId)) {

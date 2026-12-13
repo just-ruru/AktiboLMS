@@ -16,6 +16,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Tests for auth service, covering its externally observable behavior.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("test")
 @Transactional
@@ -40,6 +43,9 @@ class AuthServiceTest {
         ));
     }
 
+    /**
+     * Verifies login includes role and user.
+     */
     @Test
     void loginIncludesRoleAndUser() {
         LoginRequest request = new LoginRequest();
@@ -52,6 +58,9 @@ class AuthServiceTest {
         assertThat(response.getAccessToken()).isNotBlank();
     }
 
+    /**
+     * Verifies change password requires current password and stores new hash.
+     */
     @Test
     void changePasswordRequiresCurrentPasswordAndStoresNewHash() {
         ChangePasswordRequest request = new ChangePasswordRequest();
@@ -65,6 +74,9 @@ class AuthServiceTest {
         assertThat(passwordEncoder.matches("current-pass-1", updated.getPassword())).isFalse();
     }
 
+    /**
+     * Verifies change password rejects incorrect current password.
+     */
     @Test
     void changePasswordRejectsIncorrectCurrentPassword() {
         ChangePasswordRequest request = new ChangePasswordRequest();

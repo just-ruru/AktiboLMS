@@ -42,6 +42,7 @@ function validate(values) {
   return errors
 }
 
+/** Loads an account profile, validates editable fields, and saves through the backend adapter. */
 export function EditProfile() {
   const navigate = useNavigate()
 

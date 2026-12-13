@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * REST endpoints for code submission; application services perform the use cases, and security rules enforce
+ * access control.
+ */
 @RestController
 public class CodeSubmissionController {
     private final CodeSubmissionService service;
@@ -19,6 +23,10 @@ public class CodeSubmissionController {
         this.service = service;
     }
 
+    /**
+     * Records the code submission for the student. Via <code>POST
+     * /api/courses/{courseId}/modules/{moduleId}/submissions</code>.
+     */
     @PostMapping("/api/courses/{courseId}/modules/{moduleId}/submissions")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId) "
             + "and @apiAccess.canAccessModule(#courseId, #moduleId)")
@@ -30,6 +38,9 @@ public class CodeSubmissionController {
                 .body(service.submit(courseId, moduleId, request));
     }
 
+    /**
+     * Lists code submissions for the specified student. Via <code>GET /api/students/{studentId}/submissions</code>.
+     */
     @GetMapping("/api/students/{studentId}/submissions")
     @PreAuthorize("(hasRole('STUDENT') and @apiAccess.ownsUser(#studentId)) or hasRole('INSTRUCTOR')")
     public ResponseEntity<List<CodeSubmissionResponse>> getStudentSubmissions(

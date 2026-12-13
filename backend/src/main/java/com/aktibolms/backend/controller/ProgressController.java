@@ -12,6 +12,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * REST endpoints for progress; application services perform the use cases, and security rules enforce access
+ * control.
+ */
 @RestController
 public class ProgressController {
     private final ProgressService progressService;
@@ -22,6 +26,9 @@ public class ProgressController {
         this.apiAccess = apiAccess;
     }
 
+    /**
+     * Updates the specified progress. Via <code>PUT /api/courses/{courseId}/modules/{moduleId}/progress</code>.
+     */
     @PutMapping("/api/courses/{courseId}/modules/{moduleId}/progress")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#request.studentId)")
     public ResponseEntity<ProgressResponse> update(
@@ -30,12 +37,18 @@ public class ProgressController {
         return ResponseEntity.ok(progressService.update(courseId, moduleId, request));
     }
 
+    /**
+     * Returns the requested progress data. Via <code>GET /api/students/{studentId}/progress</code>.
+     */
     @GetMapping("/api/students/{studentId}/progress")
     @PreAuthorize("hasRole('STUDENT') and @apiAccess.ownsUser(#studentId)")
     public ResponseEntity<List<ProgressResponse>> getStudentProgress(@PathVariable Long studentId) {
         return ResponseEntity.ok(progressService.getStudentProgress(studentId));
     }
 
+    /**
+     * Returns progress analytics for the specified course. Via <code>GET /api/courses/{courseId}/analytics</code>.
+     */
     @GetMapping("/api/courses/{courseId}/analytics")
     @PreAuthorize("hasRole('INSTRUCTOR') and @apiAccess.handlesCourse(#courseId)")
     public ResponseEntity<Map<String, Object>> getCourseAnalytics(@PathVariable Long courseId) {

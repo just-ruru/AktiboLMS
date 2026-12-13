@@ -13,6 +13,7 @@ const COURSE_STATUS = {
   ARCHIVED: 'Archived',
 }
 
+/** Instructor course dashboard with publishing, filters, section counts, and module summaries. */
 export function InstructorCourses() {
   const [courses, setCourses] = useState([])
   const [assignments, setAssignments] = useState([])
@@ -64,6 +65,7 @@ export function InstructorCourses() {
     if (courses.length === 0) return
 
     let active = true
+    // Load module counts independently so a single course's inaccessible modules do not fail the list.
     Promise.all(
       courses.map(async (course) => {
         try {

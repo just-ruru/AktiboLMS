@@ -4,6 +4,9 @@ import com.aktibolms.backend.entity.ProgressStatus;
 import com.aktibolms.backend.entity.StudentProgress;
 import java.time.LocalDateTime;
 
+/**
+ * Response data exposed by the progress API.
+ */
 public class ProgressResponse {
     private Long id;
     private Long studentId;

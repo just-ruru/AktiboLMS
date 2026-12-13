@@ -1,5 +1,8 @@
 package com.aktibolms.backend.dto.response;
 
+/**
+ * Response data exposed by the auth API.
+ */
 public class AuthResponse {
     private String accessToken;
     private String tokenType = "Bearer";

@@ -32,11 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
- * Tests for {@link StudentController} using mocked services.
- * No database is required for these tests.
- *
- * Note: Spring Boot 4.1.2 removed {@code @WebMvcTest} and {@code @MockBean};
- * we use standalone {@code MockMvc} with Mockito mocks instead.
+ * Tests for student controller, covering its externally observable behavior.
  */
 @DisplayName("StudentController")
 class StudentControllerTest {
@@ -70,6 +66,9 @@ class StudentControllerTest {
         return request;
     }
 
+    /**
+     * Verifies create student_returns created.
+     */
     @Test
     @DisplayName("POST /api/students should create a student and return 201")
     void createStudent_returnsCreated() throws Exception {
@@ -89,6 +88,9 @@ class StudentControllerTest {
                 .andExpect(jsonPath("$.active").value(true));
     }
 
+    /**
+     * Verifies get student by id_returns ok.
+     */
     @Test
     @DisplayName("GET /api/students/{id} should return a student and return 200")
     void getStudentById_returnsOk() throws Exception {
@@ -104,6 +106,9 @@ class StudentControllerTest {
                 .andExpect(jsonPath("$.email").value("juan@example.com"));
     }
 
+    /**
+     * Verifies get all students_returns ok.
+     */
     @Test
     @DisplayName("GET /api/students should return a paginated list and return 200")
     void getAllStudents_returnsOk() throws Exception {
@@ -117,6 +122,9 @@ class StudentControllerTest {
         verify(studentService).getAllStudents(any(Pageable.class));
     }
 
+    /**
+     * Verifies update student_returns ok.
+     */
     @Test
     @DisplayName("PUT /api/students/{id} should update a student and return 200")
     void updateStudent_returnsOk() throws Exception {
@@ -132,6 +140,9 @@ class StudentControllerTest {
                 .andExpect(jsonPath("$.id").value(1));
     }
 
+    /**
+     * Verifies deactivate student_returns ok.
+     */
     @Test
     @DisplayName("DELETE /api/students/{id} should deactivate and return 200")
     void deactivateStudent_returnsOk() throws Exception {

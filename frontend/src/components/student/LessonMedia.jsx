@@ -1,5 +1,9 @@
 import { getLessonMedia } from '../../lib/lessonMedia'
 
+/**
+ * Renders a lesson IMAGE or VIDEO block after URL normalization; invalid or
+ * unsupported media URLs produce an actionable status message.
+ */
 export function LessonMedia({ block }) {
   const media = getLessonMedia(block.blockType, block.content)
 

@@ -14,6 +14,7 @@ import { backend } from '../../lib/backendAdapter'
  * Shows published lesson blocks, module navigation, and completion controls.
  *
  * Published lesson blocks and completion status are loaded from the backend.
+ * Query parameters select the course/module and optionally a lesson; no props are required.
  *
  * Layout notes: the desktop frame uses fixed pixel widths, but the page must stay
  * within the viewport at narrow widths, so containers use max-width and side-by-side
@@ -42,7 +43,9 @@ export function StudentInteractiveLesson() {
   const [quizResults, setQuizResults] = useState({})
   const [error, setError] = useState('')
   const [completed, setCompleted] = useState(false)
+  // Module completion is only enabled after every currently loaded quiz has a passing result.
   const quizzesPassed = quizzes.every((quiz) => quizResults[quiz.id]?.passed === true)
+  // Blocks and quizzes use separate endpoints, so combine them before ordering the lesson flow.
   const orderedActivities = [
     ...blocks.map((activity) => ({ ...activity, activityKind: 'BLOCK' })),
     ...quizzes.map((activity) => ({ ...activity, activityKind: 'QUIZ' })),
@@ -74,6 +77,7 @@ export function StudentInteractiveLesson() {
           backend.getModuleQuizzes(courseId, moduleId),
         ])
 
+    // The request shape differs for lesson detail versus legacy module-level content.
     lessonRequests
       .then((response) => {
         if (!active) return
@@ -125,6 +129,7 @@ export function StudentInteractiveLesson() {
     })
     setQuizResults((current) => {
       const next = { ...current }
+      // An edited answer invalidates that quiz's prior server result.
       delete next[quizId]
       return next
     })

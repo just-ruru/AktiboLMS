@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef } from 'react'
  *
  * The dialog reports what the owning form needs; it never claims a form was
  * submitted or a validation was persisted.
+ * Props: `open` controls visibility, `onClose` dismisses, and optional `title`
+ * and `message` replace the defaults.
  */
 
 export function FormValidationOverlay({

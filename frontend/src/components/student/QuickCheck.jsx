@@ -1,5 +1,9 @@
 import { parseQuickCheckQuestions, questionTypeLabel } from './quickCheckUtils'
 
+/**
+ * Renders quiz questions and feedback. Answers/results remain parent-owned;
+ * callbacks receive question/option indices and handle submission state.
+ */
 export function QuickCheck({ quiz, answers, result, submitting, onChooseAnswer, onSubmit }) {
   const questions = parseQuickCheckQuestions(quiz.questionsJson)
 

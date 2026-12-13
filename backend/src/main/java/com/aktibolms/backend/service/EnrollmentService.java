@@ -19,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Application service for enrollment use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class EnrollmentService {
@@ -40,6 +43,11 @@ public class EnrollmentService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * Enrolls an active student in a published course section; an existing active enrollment is returned rather
+     * than duplicated, cancelled enrollments are reactivated, and protected courses require a matching enrollment
+     * code.
+     */
     public EnrollmentResponse enroll(EnrollmentRequest request) {
         Student student = studentRepository.findById(request.getStudentId())
                 .filter(Student::isActive)
@@ -127,6 +135,9 @@ public class EnrollmentService {
         return assignments.get(0);
     }
 
+    /**
+     * Lists enrollments for the specified student, newest first.
+     */
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getStudentEnrollments(Long studentId) {
         if (!studentRepository.existsById(studentId)) {
@@ -136,6 +147,9 @@ public class EnrollmentService {
                 .stream().map(EnrollmentResponse::new).toList();
     }
 
+    /**
+     * Lists enrollments for the specified course, newest first.
+     */
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getCourseEnrollments(Long courseId) {
         if (!courseRepository.existsById(courseId)) {
@@ -145,6 +159,9 @@ public class EnrollmentService {
                 .stream().map(EnrollmentResponse::new).toList();
     }
 
+    /**
+     * Lists enrollments in the specified active course section, newest first.
+     */
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getAssignmentEnrollments(Long assignmentId) {
         assignmentService.findActiveAssignment(assignmentId);
@@ -152,6 +169,9 @@ public class EnrollmentService {
                 .stream().map(EnrollmentResponse::new).toList();
     }
 
+    /**
+     * Updates the student's course enrollment status when exactly one matching enrollment exists.
+     */
     public EnrollmentResponse updateStatus(Long studentId, Long courseId, EnrollmentStatus status) {
         List<CourseEnrollment> enrollments = enrollmentRepository.findByStudentIdAndCourseId(studentId, courseId);
         if (enrollments.size() != 1) {
@@ -164,6 +184,9 @@ public class EnrollmentService {
         return new EnrollmentResponse(enrollmentRepository.save(enrollment));
     }
 
+    /**
+     * Updates the student's enrollment status in the specified course section.
+     */
     public EnrollmentResponse updateAssignmentStatus(
             Long studentId, Long assignmentId, EnrollmentStatus status) {
         CourseEnrollment enrollment = enrollmentRepository.findByStudentIdAndAssignmentId(studentId, assignmentId)
@@ -173,12 +196,18 @@ public class EnrollmentService {
         return new EnrollmentResponse(enrollmentRepository.save(enrollment));
     }
 
+    /**
+     * Reports whether the student has an enrolled or completed enrollment in the course.
+     */
     @Transactional(readOnly = true)
     public boolean isStudentEnrolledInCourse(Long studentId, Long courseId) {
         return enrollmentRepository.existsByStudentIdAndCourseIdAndStatusIn(
                 studentId, courseId, List.of(EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED));
     }
 
+    /**
+     * Reports whether the student has an enrolled or completed enrollment in the section.
+     */
     @Transactional(readOnly = true)
     public boolean isStudentEnrolledInAssignment(Long studentId, Long assignmentId) {
         return enrollmentRepository.findByStudentIdAndAssignmentId(studentId, assignmentId)

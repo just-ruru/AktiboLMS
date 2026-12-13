@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef } from 'react'
  *
  * The options are supplied by the owning screen, so the overlay never offers
  * invented records; picking one only reports the choice back to that screen.
+ * Props: `open`, `onClose`, `onSelect(option)`, and optional title, description,
+ * and `options` (strings).
  */
 
 export function SelectOptionOverlay({

@@ -9,6 +9,7 @@ import { backend, BackendRequestError } from '../../lib/backendAdapter'
 const SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F']
 const CURRENT_YEAR = new Date().getFullYear()
 
+/** Assigns an existing catalog course to an instructor-owned section. */
 export function InstructorCreateCourse() {
   const navigate = useNavigate()
   const [courses, setCourses] = useState([])
@@ -56,6 +57,7 @@ export function InstructorCreateCourse() {
     setLoading(true)
 
     try {
+      // The form creates an assignment/section, not a new catalog course.
       await backend.assignCourse({
         courseId: Number(form.courseId),
         section: form.section,

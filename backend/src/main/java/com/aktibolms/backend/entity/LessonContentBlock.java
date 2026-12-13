@@ -3,12 +3,16 @@ package com.aktibolms.backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * JPA entity representing lesson content block state and its persistence relationships.
+ */
 @Entity
 @Table(name = "lesson_content_blocks", uniqueConstraints = {
     @UniqueConstraint(
         name = "uk_content_lesson_sequence",
         columnNames = {"module_id", "lesson_id", "sequence_order"})
 })
+
 public class LessonContentBlock {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -16,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Application service for lesson content block use cases, coordinating persistence and domain rules.
+ */
 @Service
 @Transactional
 public class LessonContentBlockService {
@@ -37,6 +40,9 @@ public class LessonContentBlockService {
         this.lessonAccessService = lessonAccessService;
     }
 
+    /**
+     * Creates a content block in the specified module.
+     */
     public ContentBlockResponse create(Long courseId, Long moduleId, ContentBlockRequest request) {
         CourseModule module = findModule(courseId, moduleId);
         ensureSequence(moduleId, request.getLessonId(), request.getSequenceOrder(), null);
@@ -47,6 +53,9 @@ public class LessonContentBlockService {
         return new ContentBlockResponse(blockRepository.save(block));
     }
 
+    /**
+     * Lists published content blocks visible to students.
+     */
     @Transactional(readOnly = true)
     public List<ContentBlockResponse> listPublished(Long courseId, Long moduleId) {
         CourseModule module = findModule(courseId, moduleId);
@@ -55,12 +64,18 @@ public class LessonContentBlockService {
                 .stream().map(ContentBlockResponse::new).toList();
     }
 
+    /**
+     * Lists published content blocks visible to students.
+     */
     @Transactional(readOnly = true)
     public List<ContentBlockResponse> listPublished(Long courseId, Long moduleId, Long studentId) {
         lessonAccessService.ensureModuleAccess(courseId, moduleId, studentId);
         return listPublished(courseId, moduleId);
     }
 
+    /**
+     * Lists content blocks for instructor management.
+     */
     @Transactional(readOnly = true)
     public List<ContentBlockResponse> listForManagement(Long courseId, Long moduleId) {
         findModule(courseId, moduleId);
@@ -68,6 +83,9 @@ public class LessonContentBlockService {
                 .stream().map(ContentBlockResponse::new).toList();
     }
 
+    /**
+     * Lists published content blocks for the specified lesson.
+     */
     @Transactional(readOnly = true)
     public List<ContentBlockResponse> listPublishedForLesson(
             Long courseId, Long moduleId, Long lessonId, Long studentId) {
@@ -80,6 +98,9 @@ public class LessonContentBlockService {
                 .stream().map(ContentBlockResponse::new).toList();
     }
 
+    /**
+     * Lists content blocks for instructor management of the lesson.
+     */
     @Transactional(readOnly = true)
     public List<ContentBlockResponse> listForLessonManagement(Long courseId, Long moduleId, Long lessonId) {
         findModule(courseId, moduleId);
@@ -88,11 +109,17 @@ public class LessonContentBlockService {
                 .stream().map(ContentBlockResponse::new).toList();
     }
 
+    /**
+     * Returns the requested content block.
+     */
     @Transactional(readOnly = true)
     public ContentBlockResponse get(Long courseId, Long moduleId, Long blockId) {
         return get(courseId, moduleId, blockId, null);
     }
 
+    /**
+     * Returns the requested content block.
+     */
     public ContentBlockResponse get(Long courseId, Long moduleId, Long blockId, Long studentId) {
         CourseModule module = findModule(courseId, moduleId);
         ensurePublished(module);
@@ -114,6 +141,9 @@ public class LessonContentBlockService {
         return new ContentBlockResponse(block);
     }
 
+    /**
+     * Updates the requested content block.
+     */
     public ContentBlockResponse update(Long courseId, Long moduleId, Long blockId, ContentBlockRequest request) {
         findModule(courseId, moduleId);
         LessonContentBlock block = blockRepository.findByIdAndModuleId(blockId, moduleId)
@@ -129,6 +159,9 @@ public class LessonContentBlockService {
         return new ContentBlockResponse(blockRepository.save(block));
     }
 
+    /**
+     * Deletes the requested content block.
+     */
     public void delete(Long courseId, Long moduleId, Long blockId) {
         findModule(courseId, moduleId);
         LessonContentBlock block = blockRepository.findByIdAndModuleId(blockId, moduleId)

@@ -1,3 +1,4 @@
+/** Checks responsive layout, navigation identity, keyboard access, and motion preferences. */
 import { expect, test } from '@playwright/test'
 
 test('signed-out course discovery links clearly require sign-in', async ({ page }) => {

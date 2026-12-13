@@ -1,5 +1,6 @@
 const QUESTION_TYPES = ['multiple-choice', 'true-false']
 
+/** Parse quiz JSON and normalize unsupported question types; malformed input returns null. */
 export function parseQuickCheckQuestions(questionsJson) {
   try {
     const questions = JSON.parse(questionsJson)
@@ -13,6 +14,7 @@ export function parseQuickCheckQuestions(questionsJson) {
   }
 }
 
+/** Create a blank authoring question with options appropriate to its type. */
 export function emptyQuestion(type = 'multiple-choice') {
   return {
     type,
@@ -22,6 +24,7 @@ export function emptyQuestion(type = 'multiple-choice') {
   }
 }
 
+/** Return the display label for a known type, defaulting to multiple choice. */
 export function questionTypeLabel(type) {
   const labels = {
     'multiple-choice': 'Multiple choice',

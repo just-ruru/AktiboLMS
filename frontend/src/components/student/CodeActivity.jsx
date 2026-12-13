@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { backend } from '../../lib/backendAdapter'
 import { MonacoCodeEditor } from './MonacoCodeEditor'
 
+/** Identify transport/auth failures that should offer a local static preview. */
 function isRunnerUnavailableError(cause) {
   const message = cause instanceof Error ? cause.message : String(cause)
   return (
@@ -12,6 +13,10 @@ function isRunnerUnavailableError(cause) {
   )
 }
 
+/**
+ * Extract simple declarations and console.log arguments for display only.
+ * This intentionally scans source lines; it does not parse or execute code.
+ */
 function analyzeJavaScript(code) {
   const lines = code.split('\n')
   const variables = new Set()
@@ -34,6 +39,10 @@ function analyzeJavaScript(code) {
   return { variables: Array.from(variables), functions: Array.from(functions), logs }
 }
 
+/**
+ * Code exercise bound to a course/module/block. Submits source and stdin to
+ * the backend; `onProgressUpdated` is optionally called after a passing run.
+ */
 export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUpdated }) {
   const [language, setLanguage] = useState(block.language || 'javascript')
   const [sourceCode, setSourceCode] = useState(block.content)
@@ -49,6 +58,7 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
     setRunning(true)
     setRunnerUnavailable(false)
     try {
+      // The service owns execution and grading; the local preview is never a runner substitute.
       const response = await backend.submitCode(
         courseId,
         moduleId,
@@ -89,9 +99,9 @@ export function CodeActivity({ courseId, moduleId, lessonId, block, onProgressUp
       </h2>
       <MonacoCodeEditor
         value={sourceCode}
-        onChange={(event) => setSourceCode(event.target.value)}
+        onChange={setSourceCode}
         language={language}
-        onLanguageChange={(event) => setLanguage(event.target.value)}
+        onLanguageChange={setLanguage}
         minHeight="320px"
       />
       <label className="mt-4 flex max-w-[480px] flex-col gap-2 font-display text-[14px] font-semibold text-text-primary">
