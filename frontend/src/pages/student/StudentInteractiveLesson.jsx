@@ -406,17 +406,18 @@ export function StudentInteractiveLesson() {
                           {activity.content}
                         </p>
                       )}
-                      {lessonId && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          disabled={isActivityCompleted('BLOCK', activity.id)}
-                          onClick={() => void completeBlock(activity)}
-                          className="mt-4 min-h-11 px-4 font-display text-[13px] font-bold text-aktif-navy border border-aktif-navy disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {isActivityCompleted('BLOCK', activity.id) ? 'COMPLETED' : 'MARK COMPLETE'}
-                        </Button>
-                      )}
+                      {lessonId &&
+                        (activity.blockType === 'IMAGE' || activity.blockType === 'VIDEO') && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            disabled={isActivityCompleted('BLOCK', activity.id)}
+                            onClick={() => void completeBlock(activity)}
+                            className="mt-4 min-h-11 px-4 font-display text-[13px] font-bold text-aktif-navy border border-aktif-navy disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {isActivityCompleted('BLOCK', activity.id) ? 'COMPLETED' : 'MARK COMPLETE'}
+                          </Button>
+                        )}
                     </article>
                   ),
                 )}

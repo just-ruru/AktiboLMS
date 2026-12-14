@@ -767,7 +767,7 @@ class CourseModuleServiceTest {
         assertThat(lessonProgressService.completeBlock(
                 courseId, moduleId, firstLesson.getId(), block.getId(), student.getId()))
                 .containsEntry("completed", false)
-                .containsEntry("completedActivities", 1);
+                .containsEntry("completedActivities", 0);
         assertThat(lessonAccessService.canAccess(secondLessonEntity, student.getId())).isTrue();
 
         QuizSubmissionRequest submission = new QuizSubmissionRequest();
@@ -777,10 +777,12 @@ class CourseModuleServiceTest {
         assertThat(lessonProgressService.getProgress(
                 courseId, moduleId, firstLesson.getId(), student.getId()))
                 .containsEntry("completed", true)
-                .containsEntry("completedActivities", 2);
+                .containsEntry("completedActivities", 1);
         assertThat(lessonProgressService.getProgress(
                 courseId, moduleId, secondLesson.getId(), student.getId()))
-                .containsEntry("completed", false);
+                .containsEntry("completed", true)
+                .containsEntry("completedActivities", 0)
+                .containsEntry("totalActivities", 0);
         assertThat(lessonAccessService.canAccess(secondLessonEntity, student.getId())).isTrue();
         assertThat(lessonProgressService.completeBlock(
                 courseId, moduleId, secondLesson.getId(), nextBlock.getId(), student.getId()))

@@ -88,7 +88,17 @@ public class SampleCourseDataInitializer implements ApplicationRunner {
                         "Compute a mean",
                         "[{\"prompt\":\"Which measure is the sum divided by the number of values?\",\"options\":[\"Mean\",\"Range\"],\"correctIndex\":0}]",
                         "Python",
-                        "values = [4, 6, 8]\nmean = sum(values) / len(values)\nprint(mean)"));
+                        "values = [4, 6, 8]\nmean = sum(values) / len(values)\nprint(mean)"),
+                new SampleCourse(
+                        "CSIT003",
+                        "Java Programming OOP",
+                        "Learn object-oriented programming with Java.",
+                        "Java Foundations",
+                        "Every Java app starts with a class and a main method. Variables store values you can reuse, and Java is statically typed.",
+                        "Your first program",
+                        "[{\"prompt\":\"What keyword starts a Java application?\",\"options\":[\"class\",\"main\"],\"correctIndex\":1}]",
+                        "Java",
+                        "public class Main {\n  public static void main(String[] args) {\n    System.out.println(\"Hello, Aktibo!\");\n  }\n}"));
 
         for (SampleCourse sample : samples) {
             if (!courseRepository.existsByCourseCode(sample.courseCode())) {

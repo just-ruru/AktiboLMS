@@ -82,7 +82,7 @@ public class LessonProgressService {
     /**
      * Returns the student's progress for the specified lesson.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public Map<String, Object> getProgress(Long courseId, Long moduleId, Long lessonId, Long studentId) {
         Lesson lesson = accessService.findPublishedLesson(courseId, moduleId, lessonId);
         accessService.ensureAccess(lesson, studentId);
@@ -90,7 +90,10 @@ public class LessonProgressService {
         List<Map<String, Object>> activities = new ArrayList<>();
         int completedCount = 0;
 
-        List<LessonContentBlock> blocks = blockRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId);
+        List<LessonContentBlock> blocks = blockRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId)
+                .stream()
+                .filter(block -> block.getBlockType() != ContentBlockType.TEXT)
+                .toList();
         List<Quiz> quizzes = quizRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId);
 
         Set<Long> completedBlockIds = completedBlockIds(student.getId(), blocks);
@@ -123,9 +126,16 @@ public class LessonProgressService {
                 sequenceByActivity.getOrDefault((Long) first.get("activityId"), Integer.MAX_VALUE),
                 sequenceByActivity.getOrDefault((Long) second.get("activityId"), Integer.MAX_VALUE)));
         int total = activities.size();
-        boolean completed = total > 0 && completedCount == total;
+        boolean completed = completedCount == total;
         boolean persistedCompletion = lessonProgressRepository
                 .existsByStudentIdAndLessonId(studentId, lessonId);
+        if (completed && !persistedCompletion) {
+            StudentLessonProgress lessonProgress = new StudentLessonProgress();
+            lessonProgress.setStudent(student);
+            lessonProgress.setLesson(lesson);
+            lessonProgressRepository.save(lessonProgress);
+            persistedCompletion = true;
+        }
         return Map.of(
                 "lessonId", lessonId,
                 "completed", completed || persistedCompletion,
@@ -141,10 +151,12 @@ public class LessonProgressService {
     public void refreshLessonProgress(Lesson lesson, Student student) {
         Long lessonId = lesson.getId();
         List<LessonContentBlock> blocks = blockRepository
-                .findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId);
+                .findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId)
+                .stream()
+                .filter(block -> block.getBlockType() != ContentBlockType.TEXT)
+                .toList();
         List<Quiz> quizzes = quizRepository.findByLessonIdAndPublishedTrueOrderBySequenceOrderAsc(lessonId);
         int total = blocks.size() + quizzes.size();
-        if (total == 0) return;
 
         Set<Long> completedBlockIds = completedBlockIds(student.getId(), blocks);
         Set<Long> passedQuizIds = passedQuizIds(student.getId(), quizzes);
